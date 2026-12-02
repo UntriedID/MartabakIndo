@@ -37,6 +37,10 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django_cas_ng",
+    "forums",
+    "accounts",
+    "articles",
 ]
 
 MIDDLEWARE = [
@@ -47,8 +51,20 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "django_cas_ng.middleware.CASMiddleware",
 ]
 
+AUTHENTICATION_BACKENDS = [
+    "django.contrib.auth.backends.ModelBackend",
+    "django_cas_ng.backends.CASBackend",
+]
+
+CAS_SERVER_URL = "https://sso.ui.ac.id/cas/"
+CAS_VERSION = "2"
+CAS_CREATE_USER = True
+CAS_CHECK_NEXT = False
+CAS_ADMIN_REDIRECT = False
+CAS_VERIFY_SSL_CERTIFICATE = False
 ROOT_URLCONF = "config.urls"
 
 TEMPLATES = [
