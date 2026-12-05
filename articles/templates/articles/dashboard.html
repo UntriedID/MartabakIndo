@@ -1,0 +1,62 @@
+{% extends "articles/base.html" %}
+{% load static %}
+
+{% block title %}Dashboard Saya · CatetPacil{% endblock %}
+{% block page_context %}Koleksi dan aktivitas catatanmu{% endblock %}
+
+{% block content %}
+  <section class="page-heading dashboard-title">
+    <div><span class="eyebrow">RUANG PRIBADI</span><h1>Catatan kamu<span class="title-period">.</span></h1><p>Hai, {{ user.get_username }}. Mau simpan ilmu baru hari ini?</p></div>
+    <div class="dashboard-mascot" aria-hidden="true"><img src="{% static 'articles/images/panda-mark-full.png' %}" alt=""></div>
+    <a class="button button-primary" href="{% url 'articles:create' %}"><span class="button-symbol">＋</span> Upload catatan</a>
+  </section>
+
+  <section class="stat-grid" aria-label="Statistik catatan">
+    <article class="stat-card"><div class="stat-card-top"><span class="stat-icon">▤</span><span class="stat-card-label">Catatan saya</span></div><strong>{{ stats.total|default:0 }}</strong><span class="stat-caption">semua catatan dan artikel</span></article>
+    <article class="stat-card"><div class="stat-card-top"><span class="stat-icon stat-icon-green">◉</span><span class="stat-card-label">Dilihat</span></div><strong>{{ stats.views|default:0 }}</strong><span class="stat-caption">total pembaca</span></article>
+    <article class="stat-card"><div class="stat-card-top"><span class="stat-icon stat-icon-yellow">↓</span><span class="stat-card-label">Diunduh</span></div><strong>{{ stats.downloads|default:0 }}</strong><span class="stat-caption">total unduhan</span></article>
+  </section>
+
+  <nav class="dashboard-tabs" aria-label="Bagian dashboard">
+    <a href="{% url 'articles:dashboard' %}?tab=mine" class="{% if tab == 'mine' %}is-active{% endif %}">Catatan saya <span>{{ stats.total|default:0 }}</span></a>
+    <a href="{% url 'articles:dashboard' %}?tab=drafts" class="{% if tab == 'drafts' %}is-active{% endif %}">Draf <span>{{ draft_count }}</span></a>
+    <a href="{% url 'articles:dashboard' %}?tab=saved" class="{% if tab == 'saved' %}is-active{% endif %}">Tersimpan <span>{{ saved_count }}</span></a>
+    <a href="{% url 'articles:dashboard' %}?tab=collections" class="{% if tab == 'collections' %}is-active{% endif %}">Folder koleksi <span>{{ collections|length }}</span></a>
+    <a href="{% url 'articles:dashboard' %}?tab=stats" class="{% if tab == 'stats' %}is-active{% endif %}">Statistik</a>
+  </nav>
+
+  {% if tab == "collections" %}
+    <section class="dashboard-panel">
+      <div class="section-heading"><div><span class="eyebrow">BIAR GAMPANG DICARI</span><h2>Folder tersimpan</h2></div></div>
+      <form method="post" action="{% url 'articles:collection_create' %}" class="inline-create-form">{% csrf_token %}{{ collection_form.name }}<button class="button button-primary" type="submit">Buat folder</button></form>
+      {% if collections %}<div class="collection-grid">{% for collection in collections %}<a class="collection-card" href="{% url 'articles:collection_detail' collection.pk %}"><span class="collection-icon">▧</span><strong>{{ collection.name }}</strong><small>{{ collection.notes.count }} catatan</small><span class="collection-open">↗</span></a>{% endfor %}</div>{% else %}<div class="friendly-empty"><span>▧</span><p>Belum ada folder. Buat folder buat persiapan kuis, UTS, UAS, matkul, atau topik favoritmu.</p></div>{% endif %}
+    </section>
+  {% elif tab == "stats" %}
+    <section class="dashboard-panel">
+      <div class="section-heading"><div><span class="eyebrow">SEBERAPA JAUH KAMU BERBAGI</span><h2>Statistik catatan</h2></div></div>
+      <div class="stats-detail-grid"><div><span>Catatan dipublikasikan</span><strong>{{ published_count }}</strong></div><div><span>Masih berupa draf</span><strong>{{ draft_count }}</strong></div><div><span>Jumlah dilihat</span><strong>{{ stats.views|default:0 }}</strong></div><div><span>Jumlah diunduh</span><strong>{{ stats.downloads|default:0 }}</strong></div></div>
+      <div class="contributor-badge"><span>✦</span><div><strong>{% if published_count >= 10 %}Teman Belajar Andalan{% else %}Kontributor Pacil{% endif %}</strong><p>{% if published_count >= 10 %}Keren, kamu sudah menerbitkan 10 catatan atau lebih!{% else %}Terus berbagi catatan bermanfaat untuk mendapatkan badge kontributor.{% endif %}</p></div></div>
+    </section>
+  {% else %}
+    <section class="dashboard-panel">
+      <div class="section-heading"><div><span class="eyebrow">{% if tab == "saved" %}BUAT DIBACA LAGI{% elif tab == "drafts" %}LANJUTKAN NANTI{% else %}KOLEKSI BELAJARMU{% endif %}</span><h2>{% if tab == "saved" %}Catatan tersimpan{% elif tab == "drafts" %}Draf kamu{% else %}Tulisan terbaru{% endif %}</h2></div><span class="section-aside">{{ posts|length }} catatan</span></div>
+      {% if posts %}
+        <div class="dashboard-note-list">
+          {% for post in posts %}
+            <article class="dashboard-note-row">
+              <span class="row-type-mark mark-{{ post.post_type }}">{% if post.post_type == "pdf" %}PDF{% else %}Aa{% endif %}</span>
+              <div class="dashboard-note-copy"><div class="library-row-meta"><span class="type-badge badge-{{ post.post_type }}">{{ post.get_post_type_display }}</span><span class="status-pill status-{{ post.status }}">{{ post.get_status_display }}</span>{% if post.semester %}<span>S{{ post.semester.number }}</span>{% endif %}</div><h3><a href="{% url 'articles:detail' post.pk %}">{{ post.title }}</a></h3><p>{% if post.course %}{{ post.course.name }}{% elif post.subject %}{{ post.subject }}{% else %}Tanpa mata kuliah{% endif %} · Diperbarui {{ post.updated_at|date:"d M Y" }}</p></div>
+              <div class="dashboard-actions">{% if post.author_id == user.id %}<a href="{% url 'articles:edit' post.pk %}">Edit</a><a href="{% url 'articles:delete' post.pk %}" class="delete-link">Hapus</a>{% endif %}<a class="action-arrow" href="{% url 'articles:detail' post.pk %}">↗</a></div>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="friendly-empty"><span>{% if tab == "saved" %}♡{% else %}✎{% endif %}</span><h2>{% if tab == "saved" %}Belum ada catatan tersimpan{% else %}Belum ada catatan di sini{% endif %}</h2><p>{% if tab == "saved" %}Simpan catatan yang ingin kamu baca lagi nanti.{% else %}Jadi yang pertama menambahkan catatan belajarmu?{% endif %}</p><a href="{% if tab == "saved" %}{% url 'articles:list' %}{% else %}{% url 'articles:create' %}{% endif %}">{% if tab == "saved" %}Jelajahi catatan{% else %}Upload catatan{% endif %} <b>→</b></a></div>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  {% if notifications %}
+    <section class="notification-panel"><div class="section-heading"><div><span class="eyebrow">KABAR TERBARU</span><h2>Notifikasi</h2></div></div>{% for notification in notifications %}<div class="notification-row"><span class="notification-dot"></span><span>{{ notification.message }}</span><small>{{ notification.created_at|date:"d M, H:i" }}</small></div>{% endfor %}</section>
+  {% endif %}
+{% endblock %}

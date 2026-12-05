@@ -1,0 +1,62 @@
+{% extends "articles/base.html" %}
+
+{% block title %}{{ page_title }} · MartabakIndo{% endblock %}
+{% block page_context %}Ruang menulis{% endblock %}
+
+{% block content %}
+  <section class="editor-page">
+    <a class="back-link" href="{% url 'articles:dashboard' %}">← Dashboard</a>
+    <div class="page-heading editor-heading">
+      <span class="eyebrow">RUANG MENULIS</span>
+      <h1>{{ page_title }}</h1>
+      <p>Catat ide yang ingin kamu simpan atau bagikan.</p>
+    </div>
+
+    <form class="editor-layout" method="post">
+      {% csrf_token %}
+      <div class="editor-main">
+        {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="form-field title-field">
+          <label for="{{ form.title.id_for_label }}">Judul tulisan</label>
+          {{ form.title }}
+          {% if form.title.errors %}<div class="field-errors">{{ form.title.errors }}</div>{% endif %}
+        </div>
+        <div class="form-field field-content">
+          <label for="{{ form.content.id_for_label }}">Isi tulisan</label>
+          {{ form.content }}
+          {% if form.content.errors %}<div class="field-errors">{{ form.content.errors }}</div>{% endif %}
+        </div>
+        <div class="form-field">
+          <label for="{{ form.summary.id_for_label }}">Ringkasan <span class="optional-label">OPSIONAL</span></label>
+          {{ form.summary }}
+          {% if form.summary.help_text %}<small class="help-text">{{ form.summary.help_text }}</small>{% endif %}
+          {% if form.summary.errors %}<div class="field-errors">{{ form.summary.errors }}</div>{% endif %}
+        </div>
+      </div>
+
+      <aside class="editor-settings">
+        <div class="settings-title"><span class="settings-icon">⚙</span><strong>Pengaturan</strong></div>
+        <div class="form-field">
+          <label for="{{ form.post_type.id_for_label }}">{{ form.post_type.label }}</label>
+          {{ form.post_type }}
+          {% if form.post_type.errors %}<div class="field-errors">{{ form.post_type.errors }}</div>{% endif %}
+        </div>
+        <div class="form-field">
+          <label for="{{ form.subject.id_for_label }}">{{ form.subject.label }}</label>
+          {{ form.subject }}
+          {% if form.subject.errors %}<div class="field-errors">{{ form.subject.errors }}</div>{% endif %}
+        </div>
+        <div class="form-field">
+          <label for="{{ form.status.id_for_label }}">{{ form.status.label }}</label>
+          {{ form.status }}
+          {% if form.status.help_text %}<small class="help-text">{{ form.status.help_text }}</small>{% endif %}
+          {% if form.status.errors %}<div class="field-errors">{{ form.status.errors }}</div>{% endif %}
+        </div>
+        <div class="editor-actions">
+          <button class="button button-primary button-wide" type="submit">Simpan tulisan</button>
+          <a class="button button-soft button-wide" href="{% url 'articles:dashboard' %}">Batal</a>
+        </div>
+      </aside>
+    </form>
+  </section>
+{% endblock %}

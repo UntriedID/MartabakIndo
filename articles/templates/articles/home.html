@@ -1,0 +1,63 @@
+{% extends "articles/base.html" %}
+{% load static %}
+
+{% block title %}CatetPacil · Catatan kuliah Fasilkom{% endblock %}
+{% block page_context %}Catatan kuliah dari teman ke teman{% endblock %}
+
+{% block content %}
+  <section class="hero-panel">
+    <div class="hero-copy">
+      <span class="hero-label"><span></span> CATETPACIL · FASILKOM UI</span>
+      <h1>Catatan kuliah,<br><em>lebih mudah ditemukan.</em></h1>
+      <p>Cari rangkuman dan materi dari teman. Kalau punya catatan yang berguna, bagikan di sini.</p>
+      <form class="hero-search" action="{% url 'articles:list' %}" method="get">
+        <span aria-hidden="true">⌕</span>
+        <input type="search" name="q" placeholder="Cari judul atau mata kuliah" aria-label="Cari catatan">
+        <button type="submit">Cari catatan <span>→</span></button>
+      </form>
+    </div>
+    <div class="hero-visual">
+      <button class="panda-scout" type="button" data-panda-scout aria-label="Klik untuk memberi panda dorongan" title="Klik untuk memberi panda dorongan">
+        {% include "articles/partials/panda_scout.html" %}
+        <span class="panda-spark panda-spark-one" aria-hidden="true">✦</span>
+        <span class="panda-spark panda-spark-two" aria-hidden="true">✦</span>
+        <span class="panda-hint" aria-hidden="true">klik panda · boost</span>
+      </button>
+      <div class="hero-study-chips" aria-hidden="true">
+        <span class="hero-study-chip chip-quiz">KUIS <b>✦</b></span>
+        <span class="hero-study-chip chip-uts">UTS <b>↗</b></span>
+        <span class="hero-study-chip chip-uas">UAS <b>✓</b></span>
+      </div>
+      <div class="hero-note-sheet">
+        <span class="hero-note-label">RANGKUMAN KULIAH</span>
+        <strong>Algoritma &amp;<br>Struktur Data</strong>
+        <span class="hero-note-rule"></span>
+        <span class="hero-note-line"></span>
+        <span class="hero-note-line short"></span>
+        <span class="hero-note-line"></span>
+        <span class="hero-note-footer">Semester 2 <b>PDF</b></span>
+      </div>
+      <span class="hero-note-tab" aria-hidden="true">Catatan teman</span>
+    </div>
+  </section>
+
+  <section class="home-section">
+    <div class="section-heading">
+      <div><span class="eyebrow">DARI TEMAN-TEMAN PACIL</span><h2>Catatan terbaru</h2></div>
+      <a class="section-link" href="{% url 'articles:list' %}">Lihat semua <span>→</span></a>
+    </div>
+    {% if latest %}
+      <div class="note-grid">
+        {% for note in latest %}
+          {% include "articles/partials/note_card.html" with post=note %}
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="friendly-empty">
+        <h2>Belum ada catatan yang dibagikan</h2>
+        <p>Kalau kamu punya rangkuman kuliah, kamu bisa mulai membagikannya.</p>
+        <a href="{% if user.is_authenticated %}{% url 'articles:create' %}{% else %}{% url 'account_login' %}{% endif %}">Bagikan catatan <b>→</b></a>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

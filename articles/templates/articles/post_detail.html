@@ -1,0 +1,30 @@
+{% extends "articles/base.html" %}
+
+{% block title %}{{ post.title }} · MartabakIndo{% endblock %}
+{% block page_context %}Membaca tulisan{% endblock %}
+
+{% block content %}
+  <article class="reading-page">
+    <a class="back-link" href="{% url 'articles:list' %}">← Kembali ke jelajahi</a>
+    <div class="reading-header">
+      <div class="card-topline">
+        <span class="type-pill {% if post.post_type == 'note' %}type-note{% endif %}">{{ post.get_post_type_display }}</span>
+        {% if post.subject %}<span class="subject-label">{{ post.subject }}</span>{% endif %}
+        {% if post.status == 'draft' %}<span class="status-pill status-draft"><span></span>Draf pribadi</span>{% endif %}
+      </div>
+      <h1>{{ post.title }}</h1>
+      {% if post.summary %}<p class="reading-summary">{{ post.summary }}</p>{% endif %}
+      <div class="reading-meta">
+        <span>Oleh {{ post.author.get_username }}</span>
+        <span>{{ post.updated_at|date:"d M Y" }}</span>
+      </div>
+    </div>
+    <div class="reading-paper"><div class="reading-content">{{ post.content|linebreaks }}</div></div>
+    {% if user.is_authenticated and user == post.author %}
+      <div class="reading-actions">
+        <a class="button button-primary" href="{% url 'articles:edit' post.pk %}">Edit tulisan</a>
+        <a class="button button-quiet" href="{% url 'articles:dashboard' %}">Ke dashboard</a>
+      </div>
+    {% endif %}
+  </article>
+{% endblock %}

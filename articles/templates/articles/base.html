@@ -1,0 +1,79 @@
+{% load static %}
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f8fc">
+  <title>{% block title %}CatetPacil · Catatan kuliah Fasilkom{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'articles/site.css' %}?v=11">
+  <script>
+    try {
+      const introKey = "catetpacil-intro-v4";
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches && !sessionStorage.getItem(introKey)) {
+        sessionStorage.setItem(introKey, "yes");
+        document.documentElement.classList.add("intro-active");
+      }
+    } catch (_) {}
+  </script>
+  <script defer src="{% static 'articles/site.js' %}?v=5"></script>
+</head>
+<body>
+  <div class="site-intro" data-site-intro role="status" aria-live="polite">
+    <div class="intro-content">
+      <div class="intro-scene" aria-hidden="true">
+        <span class="intro-orbit intro-orbit-one"></span>
+        <span class="intro-orbit intro-orbit-two"></span>
+        <svg class="intro-book" viewBox="0 0 120 76" focusable="false">
+          <path d="M8 20Q34 9 58 23v43Q34 52 8 62z" fill="#fff" stroke="#d8e6ff" stroke-width="3"/>
+          <path d="M112 20Q86 9 62 23v43q24-14 50-4z" fill="#e9f0ff" stroke="#d8e6ff" stroke-width="3"/>
+          <path d="M60 24v42" stroke="#8ea7e9" stroke-width="3" stroke-linecap="round"/>
+          <path d="M21 31q15-5 27 1M21 41q15-5 27 1M72 32q13-6 27-1M72 42q13-6 27-1" fill="none" stroke="#a8b9e5" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <span class="intro-panda">{% include "articles/partials/panda_scout.html" %}</span>
+        <span class="intro-star intro-star-one">✦</span><span class="intro-star intro-star-two">✧</span>
+      </div>
+      <p class="intro-eyebrow">CATETPACIL <span>·</span> RUANG BELAJAR</p>
+      <h1>Menyiapkan catatan,<br><em>menjemput semangat.</em></h1>
+      <p class="intro-caption">Panda lagi menata buku-bukumu...</p>
+      <div class="intro-progress" aria-hidden="true"><span></span></div>
+    </div>
+  </div>
+  <div class="app-layout">
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="brand" href="{% url 'articles:home' %}" aria-label="CatetPacil, beranda">
+          <span class="brand-mark"><img src="{% static 'articles/images/panda-mark-full.png' %}" alt=""></span>
+          <span class="brand-copy">CatetPacil<small>CATATAN FASILKOM</small></span>
+        </a>
+        <nav class="site-nav" aria-label="Navigasi utama">
+          <a href="{% url 'articles:home' %}" {% if request.path == '/' %}aria-current="page"{% endif %}>Beranda</a>
+          <a href="{% url 'articles:list' %}" {% if '/jelajahi/' in request.path %}aria-current="page"{% endif %}>Jelajahi catatan</a>
+          {% if user.is_authenticated %}<a href="{% url 'articles:dashboard' %}" {% if '/dashboard/' in request.path %}aria-current="page"{% endif %}>Dashboard</a>{% endif %}
+        </nav>
+        <div class="header-actions">
+          {% if user.is_authenticated %}
+            <a class="header-upload" href="{% url 'articles:create' %}">Tambah catatan</a>
+            <span class="header-username">{{ user.get_username }}</span>
+            <form method="post" action="{% url 'account_logout' %}">{% csrf_token %}<button class="header-login" type="submit">Keluar</button></form>
+          {% else %}
+            <a class="header-login" href="{% url 'account_login' %}">Masuk</a>
+            <a class="header-signup" href="{% url 'account_signup' %}">Buat akun</a>
+          {% endif %}
+        </div>
+      </div>
+    </header>
+
+    <div class="main-column">
+      <main class="page-content">
+        {% if messages %}<div class="messages" role="status">{% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+        {% block content %}{% endblock %}
+      </main>
+      <footer class="app-footer">CatetPacil <span>·</span> Catatan kuliah dari teman ke teman.</footer>
+    </div>
+  </div>
+</body>
+</html>

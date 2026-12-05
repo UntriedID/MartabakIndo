@@ -1,0 +1,180 @@
+from django import forms
+
+from .models import Collection, Comment, Rating, Report, Semester, StudyPost
+from .validators import validate_note_file
+
+
+class MultipleFileInput(forms.ClearableFileInput):
+    allow_multiple_selected = True
+
+
+class MultipleFileField(forms.FileField):
+    widget = MultipleFileInput
+
+    def clean(self, data, initial=None):
+        if not data:
+            return []
+        files = data if isinstance(data, (list, tuple)) else [data]
+        return [super(MultipleFileField, self).clean(item, initial) for item in files]
+
+
+class StudyPostForm(forms.ModelForm):
+    rights_confirmed = forms.BooleanField(
+        required=True,
+        label="Saya berhak membagikan catatan ini",
+        error_messages={"required": "Centang pernyataan hak berbagi sebelum menyimpan."},
+    )
+    files = MultipleFileField(
+        required=False,
+        label="Berkas PDF",
+        widget=MultipleFileInput(
+            attrs={
+                "class": "file-input",
+                "accept": ".pdf,application/pdf",
+                "data-file-input": "true",
+            }
+        ),
+    )
+    tags_text = forms.CharField(
+        required=False,
+        label="Tag",
+        max_length=240,
+        help_text="Pisahkan beberapa tag dengan koma.",
+        widget=forms.TextInput(
+            attrs={"class": "form-control", "placeholder": "contoh: kuis, UTS, UAS", "data-preset-tags": "true"}
+        ),
+    )
+
+    class Meta:
+        model = StudyPost
+        fields = (
+            "title",
+            "post_type",
+            "major",
+            "semester",
+            "academic_year",
+            "summary",
+            "content",
+        )
+        labels = {
+            "post_type": "Jenis catatan",
+            "major": "Jurusan",
+            "semester": "Semester",
+            "academic_year": "Tahun ajaran",
+            "summary": "Deskripsi singkat",
+            "content": "Isi artikel",
+        }
+        help_texts = {
+            "content": "Tulis isi artikel atau rangkuman catatan di sini.",
+        }
+        widgets = {
+            "title": forms.TextInput(
+                attrs={"class": "form-control title-input", "placeholder": "Contoh: Rangkuman struktur data", "data-autosave-field": "title"}
+            ),
+            "post_type": forms.Select(attrs={"class": "form-control", "data-post-type": "true"}),
+            "major": forms.Select(attrs={"class": "form-control"}),
+            "semester": forms.Select(attrs={"class": "form-control", "data-semester": "true"}),
+            "academic_year": forms.TextInput(
+                attrs={"class": "form-control", "placeholder": "Contoh: 2026/2027"}
+            ),
+            "summary": forms.TextInput(
+                attrs={"class": "form-control", "placeholder": "Gambaran isi catatan dalam satu kalimat", "data-autosave-field": "summary"}
+            ),
+            "content": forms.Textarea(
+                attrs={
+                    "class": "form-control form-content",
+                    "rows": 14,
+                    "placeholder": "Mulai tulis di sini...",
+                    "data-word-count": "true",
+                    "data-autosave-field": "content",
+                }
+            ),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["major"].required = True
+        self.fields["semester"].queryset = Semester.objects.all()
+        self.fields["semester"].required = True
+        self.fields["semester"].empty_label = "Pilih semester"
+        if self.instance and self.instance.pk:
+            self.fields["tags_text"].initial = ", ".join(
+                self.instance.tags.values_list("name", flat=True)
+            )
+
+    def clean_files(self):
+        files = self.cleaned_data.get("files", [])
+        post_type = self.data.get("post_type") or self.instance.post_type
+        for upload in files:
+            validate_note_file(upload, post_type)
+        return files
+
+    def clean(self):
+        cleaned = super().clean()
+        post_type = cleaned.get("post_type")
+        content = (cleaned.get("content") or "").strip()
+        files = cleaned.get("files", [])
+        has_existing_files = bool(
+            self.instance.pk and self.instance.files.exists()
+        )
+
+        if post_type == StudyPost.PostType.ARTICLE:
+            if not content:
+                self.add_error("content", "Isi tulisan belum diisi.")
+            if files:
+                self.add_error("files", "Artikel ditulis di kolom isi tanpa berkas PDF.")
+        elif post_type == StudyPost.PostType.PDF:
+            if not files and not has_existing_files:
+                self.add_error("files", "Pilih setidaknya satu file PDF.")
+
+        return cleaned
+
+
+class CommentForm(forms.ModelForm):
+    class Meta:
+        model = Comment
+        fields = ("body",)
+        labels = {"body": "Komentar"}
+        widgets = {
+            "body": forms.Textarea(
+                attrs={"class": "form-control", "rows": 3, "placeholder": "Tulis komentar yang sopan"}
+            )
+        }
+
+
+class RatingForm(forms.ModelForm):
+    class Meta:
+        model = Rating
+        fields = ("value",)
+        labels = {"value": "Nilai"}
+        widgets = {
+            "value": forms.Select(
+                choices=((5, "5 - Sangat membantu"), (4, "4"), (3, "3"), (2, "2"), (1, "1 - Kurang membantu")),
+                attrs={"class": "form-control"},
+            )
+        }
+
+
+class ReportForm(forms.ModelForm):
+    class Meta:
+        model = Report
+        fields = ("reason", "details")
+        labels = {"reason": "Alasan", "details": "Keterangan tambahan"}
+        widgets = {
+            "reason": forms.Select(attrs={"class": "form-control"}),
+            "details": forms.Textarea(
+                attrs={"class": "form-control", "rows": 3, "placeholder": "Jelaskan singkat (opsional)"}
+            ),
+        }
+
+
+class CollectionForm(forms.ModelForm):
+    class Meta:
+        model = Collection
+        fields = ("name",)
+        labels = {"name": "Nama koleksi"}
+        widgets = {
+            "name": forms.TextInput(
+                attrs={"class": "form-control", "placeholder": "Contoh: Persiapan kuis, UTS & UAS"}
+            )
+        }

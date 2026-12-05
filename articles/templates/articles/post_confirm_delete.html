@@ -1,0 +1,18 @@
+{% extends "articles/base.html" %}
+
+{% block title %}Hapus catatan · CatetPacil{% endblock %}
+{% block page_context %}Konfirmasi hapus catatan{% endblock %}
+
+{% block content %}
+  <section class="confirm-card">
+    <span class="eyebrow">KONFIRMASI</span>
+    <div class="empty-icon danger-icon">!</div>
+    <h1>Hapus catatan ini?</h1>
+    <p><strong>{{ post.title }}</strong> akan dihapus dari koleksimu. Tindakan ini tidak bisa dibatalkan.</p>
+    <form method="post" class="form-actions centered-actions">
+      {% csrf_token %}
+      <button class="button button-danger" type="submit">Ya, hapus</button>
+      <a class="button button-soft" href="{% url 'articles:dashboard' %}">Batal</a>
+    </form>
+  </section>
+{% endblock %}

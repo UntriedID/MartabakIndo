@@ -1,0 +1,25 @@
+<article class="note-card">
+  <a class="card-preview" href="{% url 'articles:detail' post.pk %}">
+      {% if post.post_type == "pdf" %}
+        <span class="file-sticker file-pdf">PDF<span>↗</span></span>
+        <span class="preview-lines"></span>
+      {% else %}
+        <span class="file-sticker file-article">Aa</span>
+        <span class="preview-lines"></span>
+      {% endif %}
+  </a>
+  <div class="note-card-body">
+    <div class="card-badges">
+      <span class="type-badge badge-{{ post.post_type }}">{{ post.get_post_type_display }}</span>
+      {% if post.major %}<span class="semester-badge">{{ post.get_major_display }}</span>{% endif %}
+      {% if post.semester %}<span class="semester-badge">S{{ post.semester.number }}</span>{% endif %}
+    </div>
+    <h3><a href="{% url 'articles:detail' post.pk %}">{{ post.title }}</a></h3>
+    <p class="note-card-course">{% if post.course %}{{ post.course.code }} · {{ post.course.name }}{% elif post.subject %}{{ post.subject }}{% else %}Catatan Pacil{% endif %}</p>
+    <p class="note-card-description">{{ post.summary|default:post.content|striptags|truncatechars:90 }}</p>
+    <div class="note-card-footer">
+      <span class="card-author"><span class="mini-avatar">{{ post.author.username|slice:":1"|upper }}</span>{{ post.author.username }}</span>
+      <span class="card-date">{{ post.created_at|date:"d M" }}</span>
+    </div>
+  </div>
+</article>

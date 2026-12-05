@@ -1,0 +1,16 @@
+{% extends "articles/base.html" %}
+
+{% block title %}{{ collection.name }} · CatetPacil{% endblock %}
+{% block page_context %}Folder catatan tersimpan{% endblock %}
+
+{% block content %}
+  <a class="back-link" href="{% url 'articles:dashboard' %}?tab=collections">← Kembali ke folder</a>
+  <section class="page-heading"><div><span class="eyebrow">FOLDER KOLEKSI</span><h1>{{ collection.name }}<span class="title-period">.</span></h1><p>{{ collection.notes.count }} catatan yang kamu simpan.</p></div></section>
+  <section class="workspace-section">
+    {% if notes %}
+      <div class="note-grid">{% for post in notes %}{% include "articles/partials/note_card.html" with post=post %}{% endfor %}</div>
+    {% else %}
+      <div class="friendly-empty"><span>▧</span><p>Folder ini masih kosong. Simpan catatan dari halaman detail.</p><a href="{% url 'articles:list' %}">Jelajahi catatan <b>→</b></a></div>
+    {% endif %}
+  </section>
+{% endblock %}
