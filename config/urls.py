@@ -22,6 +22,7 @@ from django.urls import include, path
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("", include("core.urls")),
+    path("akun/", include("accounts.urls")),
     path(
         "accounts/login", django_cas_ng.views.LoginView.as_view(), name="cas_ng_login"
     ),

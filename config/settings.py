@@ -62,9 +62,12 @@ AUTHENTICATION_BACKENDS = [
 CAS_SERVER_URL = "https://sso.ui.ac.id/cas/"
 CAS_VERSION = "2"
 CAS_CREATE_USER = True
-CAS_CHECK_NEXT = False
+CAS_CHECK_NEXT = True
 CAS_ADMIN_REDIRECT = False
-CAS_VERIFY_SSL_CERTIFICATE = False
+CAS_VERIFY_SSL_CERTIFICATE = True
+CAS_REDIRECT_URL = "articles:home"
+LOGIN_URL = "account_login"
+LOGIN_REDIRECT_URL = "articles:home"
 ROOT_URLCONF = "config.urls"
 
 TEMPLATES = [
@@ -101,16 +104,7 @@ DATABASES = {
 
 AUTH_PASSWORD_VALIDATORS = [
     {
-        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
-    },
-    {
         "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
-    },
-    {
-        "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
-    },
-    {
-        "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
     },
 ]
 
@@ -118,9 +112,9 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/6.1/topics/i18n/
 
-LANGUAGE_CODE = "en-us"
+LANGUAGE_CODE = "id"
 
-TIME_ZONE = "UTC"
+TIME_ZONE = "Asia/Jakarta"
 
 USE_I18N = True
 
@@ -131,6 +125,8 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = "static/"
+MEDIA_URL = "media/"
+MEDIA_ROOT = BASE_DIR / "media"
 
 
 # Email
