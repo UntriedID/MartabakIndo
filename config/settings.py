@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import os
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -27,6 +28,14 @@ DEBUG = True
 
 ALLOWED_HOSTS = []
 
+# Keep CAS enabled by default. Set CATETPACIL_DISABLE_CAS=1 in a local
+# development terminal when Windows blocks lxml, which CAS imports.
+CAS_ENABLED = os.environ.get("CATETPACIL_DISABLE_CAS", "").strip().lower() not in {
+    "1",
+    "true",
+    "yes",
+}
+
 
 # Application definition
 
@@ -37,11 +46,12 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    "django_cas_ng",
     "forums",
     "accounts",
     "articles",
 ]
+if CAS_ENABLED:
+    INSTALLED_APPS.insert(INSTALLED_APPS.index("forums"), "django_cas_ng")
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -51,20 +61,24 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
-    "django_cas_ng.middleware.CASMiddleware",
 ]
+if CAS_ENABLED:
+    MIDDLEWARE.append("django_cas_ng.middleware.CASMiddleware")
 
 AUTHENTICATION_BACKENDS = [
     "django.contrib.auth.backends.ModelBackend",
-    "django_cas_ng.backends.CASBackend",
 ]
+if CAS_ENABLED:
+    AUTHENTICATION_BACKENDS.append("django_cas_ng.backends.CASBackend")
 
 CAS_SERVER_URL = "https://sso.ui.ac.id/cas/"
 CAS_VERSION = "2"
 CAS_CREATE_USER = True
-CAS_CHECK_NEXT = True
 CAS_ADMIN_REDIRECT = False
 CAS_VERIFY_SSL_CERTIFICATE = True
+# Keep the requested destination in the local session. Some CAS installations
+# require an exact registered service URL and reject a callback with `next=`.
+CAS_STORE_NEXT = True
 CAS_REDIRECT_URL = "articles:home"
 LOGIN_URL = "account_login"
 LOGIN_REDIRECT_URL = "articles:home"
@@ -104,7 +118,16 @@ DATABASES = {
 
 AUTH_PASSWORD_VALIDATORS = [
     {
+        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
+    },
+    {
         "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+    },
+    {
+        "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
+    },
+    {
+        "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
     },
 ]
 

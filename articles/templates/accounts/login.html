@@ -1,34 +1,25 @@
 {% extends "articles/base.html" %}
 
 {% block title %}Masuk · CatetPacil{% endblock %}
+
 {% block content %}
-  <section class="auth-shell">
-    <div class="auth-intro">
-      <span>CATETPACIL</span>
-      <h1>Catatan kuliah, ada di satu tempat.</h1>
-      <p>Masuk untuk menyimpan, menulis, dan membagikan catatan.</p>
-    </div>
-    <div class="auth-card">
-      <h2>Masuk ke akun</h2>
-      <p class="auth-description">Pilih cara masuk yang kamu gunakan.</p>
-      <a class="sso-button" href="{% url 'cas_ng_login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">
-        <span class="sso-mark">UI</span><span>Masuk dengan SSO UI</span><span class="sso-arrow">→</span>
-      </a>
-      <div class="auth-divider"><span>atau akun CatetPacil</span></div>
-      <form method="post" class="auth-form">
-        {% csrf_token %}
-        <input type="hidden" name="next" value="{{ next }}">
-        {% if form.non_field_errors %}<div class="auth-errors">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
-        {% for field in form %}
-          <div class="auth-field">
-            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-            {{ field }}
-            {% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
-          </div>
-        {% endfor %}
-        <button class="auth-submit" type="submit">Masuk</button>
+  <div class="row justify-content-center align-items-center g-4 py-lg-4">
+    <div class="col-lg-5"><div class="p-3 p-lg-4"><span class="badge text-bg-primary mb-3">CATETPACIL</span><h1 class="display-6 fw-bold">Catatan kuliah, ada di satu tempat.</h1><p class="lead text-secondary">Masuk untuk menyimpan, menulis, dan membagikan catatan.</p></div></div>
+    <div class="col-md-9 col-lg-6 col-xl-5"><section class="card border-0 shadow-sm"><div class="card-body p-4 p-md-5">
+      <h2 class="h3 fw-bold">Masuk ke akun</h2><p class="text-secondary">Pilih cara masuk yang kamu gunakan.</p>
+      {% if cas_enabled %}
+        <a class="btn btn-outline-primary btn-lg w-100" href="{% url 'cas_ng_login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Masuk dengan SSO UI</a>
+        <div class="d-flex align-items-center gap-3 my-4"><hr class="flex-grow-1"><span class="small text-secondary text-nowrap">atau akun CatetPacil</span><hr class="flex-grow-1"></div>
+      {% else %}
+        <div class="alert alert-info" role="status">Mode lokal aktif. Login SSO sementara tidak tersedia.</div>
+      {% endif %}
+      <form method="post">
+        {% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+        {% if form.non_field_errors %}<div class="alert alert-danger">{% for error in form.non_field_errors %}<p class="mb-0">{{ error }}</p>{% endfor %}</div>{% endif %}
+        {% for field in form %}<div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>{% endfor %}
+        <button class="btn btn-primary btn-lg w-100" type="submit">Masuk</button>
       </form>
-      <p class="auth-switch">Belum punya akun? <a href="{% url 'account_signup' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Buat akun CatetPacil</a></p>
-    </div>
-  </section>
+      <p class="text-center small mt-4 mb-0">Belum punya akun? <a href="{% url 'account_signup' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Buat akun CatetPacil</a></p>
+    </div></section></div>
+  </div>
 {% endblock %}

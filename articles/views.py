@@ -3,8 +3,7 @@ from pathlib import Path
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Avg, Count, F, Q, Sum
-from django.http import FileResponse, Http404
-from django.http import JsonResponse
+from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.text import slugify
 from django.views.decorators.clickjacking import xframe_options_sameorigin
@@ -12,7 +11,6 @@ from django.views.decorators.http import require_POST
 
 from .forms import (
     CollectionForm,
-    CommentForm,
     RatingForm,
     ReportForm,
     StudyPostForm,
@@ -21,13 +19,11 @@ from .models import (
     Bookmark,
     Collection,
     CollectionItem,
-    Comment,
     Course,
     Notification,
     NoteFile,
     Rating,
     Report,
-    Semester,
     StudyPost,
     Tag,
 )
@@ -35,7 +31,7 @@ from .models import (
 def home(request):
     published = StudyPost.objects.filter(status=StudyPost.Status.PUBLISHED)
     latest = (
-        published.select_related("author", "course", "semester")
+        published.select_related("author", "course")
         .annotate(rating_average=Avg("ratings__value"))
         .order_by("-created_at")[:6]
     )
@@ -51,19 +47,12 @@ def home(request):
 def explore(request):
     posts = (
         StudyPost.objects.filter(status=StudyPost.Status.PUBLISHED)
-        .select_related("author", "course", "semester")
+        .select_related("author", "course")
         .prefetch_related("files", "tags")
         .annotate(rating_average=Avg("ratings__value"), rating_count=Count("ratings"))
     )
     query = request.GET.get("q", "").strip()
-    semester_values = [
-        value
-        for value in request.GET.getlist("semester")
-        if value.isdigit() and 1 <= int(value) <= 8
-    ]
-    major = request.GET.get("major", "")
-    if major not in dict(StudyPost.Major.choices):
-        major = ""
+    semester = request.GET.get("semester", "").strip()[:80]
     post_type = request.GET.get("type", "")
     academic_year = request.GET.get("year", "").strip()
     minimum_rating = request.GET.get("rating", "")
@@ -78,10 +67,8 @@ def explore(request):
             | Q(course__name__icontains=query)
             | Q(tags__name__icontains=query)
         )
-    if semester_values:
-        posts = posts.filter(semester__number__in=semester_values)
-    if major:
-        posts = posts.filter(major=major)
+    if semester:
+        posts = posts.filter(semester__icontains=semester)
     if post_type in StudyPost.PostType.values:
         posts = posts.filter(post_type=post_type)
     if academic_year:
@@ -101,6 +88,7 @@ def explore(request):
     page = Paginator(posts, 12).get_page(request.GET.get("page"))
     query_params = request.GET.copy()
     query_params.pop("page", None)
+    query_params.pop("major", None)
     query_params.pop("course", None)
     query_params.pop("lecturer", None)
     search_suggestions = list(
@@ -126,10 +114,7 @@ def explore(request):
             "page_obj": page,
             "posts": page.object_list,
             "query": query,
-            "semesters": Semester.objects.all(),
-            "selected_semesters": semester_values,
-            "majors": StudyPost.Major.choices,
-            "selected_major": major,
+            "semester": semester,
             "post_types": StudyPost.PostType.choices,
             "selected_type": post_type,
             "academic_year": academic_year,
@@ -148,7 +133,7 @@ def dashboard(request):
     tab = request.GET.get("tab", "mine")
     mine = (
         StudyPost.objects.filter(author=request.user)
-        .select_related("course", "semester")
+        .select_related("course")
         .annotate(rating_average=Avg("ratings__value"))
     )
     posts = mine
@@ -157,7 +142,7 @@ def dashboard(request):
     elif tab == "saved":
         posts = StudyPost.objects.filter(
             bookmarks__user=request.user, status=StudyPost.Status.PUBLISHED
-        ).select_related("author", "course", "semester").annotate(
+        ).select_related("author", "course").annotate(
             rating_average=Avg("ratings__value")
         )
     elif tab in {"stats", "collections"}:
@@ -194,7 +179,6 @@ def create_post(request):
         if form.is_valid():
             post = form.save(commit=False)
             post.author = request.user
-            post.subject = post.course.name if post.course else ""
             post.status = (
                 StudyPost.Status.PUBLISHED
                 if request.POST.get("action") == "publish"
@@ -221,7 +205,6 @@ def edit_post(request, pk):
         form = StudyPostForm(request.POST, request.FILES, instance=post)
         if form.is_valid():
             post = form.save(commit=False)
-            post.subject = post.course.name if post.course else ""
             post.status = (
                 StudyPost.Status.PUBLISHED
                 if request.POST.get("action") == "publish"
@@ -281,13 +264,16 @@ def _save_uploaded_files(post, uploads):
 
 
 def post_detail(request, pk):
-    note = get_object_or_404(StudyPost.objects.select_related("author", "course", "semester"), pk=pk)
+    note = get_object_or_404(StudyPost.objects.select_related("author", "course"), pk=pk)
     is_owner = request.user.is_authenticated and note.author_id == request.user.id
     if note.status != StudyPost.Status.PUBLISHED and not is_owner:
         raise Http404
-    if note.status == StudyPost.Status.PUBLISHED:
-        StudyPost.objects.filter(pk=note.pk).update(view_count=F("view_count") + 1)
-        note.refresh_from_db(fields=("view_count",))
+    if note.status == StudyPost.Status.PUBLISHED and request.method == "GET":
+        skip_key = f"catetpacil_skip_view_{note.pk}"
+        skip_view_increment = request.session.pop(skip_key, False)
+        if not skip_view_increment:
+            StudyPost.objects.filter(pk=note.pk).update(view_count=F("view_count") + 1)
+            note.refresh_from_db(fields=("view_count",))
 
     if request.method == "POST":
         if not request.user.is_authenticated:
@@ -307,36 +293,28 @@ def post_detail(request, pk):
         if action == "rate":
             form = RatingForm(request.POST)
             if form.is_valid():
-                Rating.objects.update_or_create(
+                rating, created = Rating.objects.update_or_create(
                     note=note,
                     author=request.user,
                     defaults={"value": form.cleaned_data["value"]},
                 )
-                if note.author_id != request.user.id:
+                if request.headers.get("x-requested-with") == "XMLHttpRequest":
+                    return JsonResponse(
+                        {
+                            "saved": True,
+                            "value": rating.value,
+                            "average": note.average_rating,
+                            "count": note.ratings.count(),
+                        }
+                    )
+                request.session[f"catetpacil_skip_view_{note.pk}"] = True
+                if created and note.author_id != request.user.id:
                     Notification.objects.create(
                         user=note.author,
                         note=note,
                         message=f"{request.user.get_username()} memberi nilai pada catatanmu.",
                     )
                 messages.success(request, "Nilaimu berhasil disimpan.")
-                return redirect("articles:detail", pk=note.pk)
-        elif action == "comment":
-            form = CommentForm(request.POST)
-            parent_id = request.POST.get("parent")
-            parent = Comment.objects.filter(note=note, pk=parent_id).first() if parent_id else None
-            if form.is_valid():
-                comment = form.save(commit=False)
-                comment.author = request.user
-                comment.note = note
-                comment.parent = parent
-                comment.save()
-                if note.author_id != request.user.id:
-                    Notification.objects.create(
-                        user=note.author,
-                        note=note,
-                        message=f"{request.user.get_username()} mengomentari catatanmu.",
-                    )
-                messages.success(request, "Komentarmu berhasil dikirim.")
                 return redirect("articles:detail", pk=note.pk)
         elif action == "report":
             form = ReportForm(request.POST)
@@ -367,24 +345,18 @@ def post_detail(request, pk):
         if request.user.is_authenticated
         else None
     )
-    related = (
-        StudyPost.objects.filter(
-            status=StudyPost.Status.PUBLISHED, semester=note.semester
-        )
-        .exclude(pk=note.pk)
-        .select_related("author", "course", "semester")
-        .annotate(rating_average=Avg("ratings__value"))[:4]
-        if note.semester_id
-        else StudyPost.objects.filter(status=StudyPost.Status.PUBLISHED)
-        .exclude(pk=note.pk)
-        .select_related("author", "course", "semester")
-        .annotate(rating_average=Avg("ratings__value"))[:4]
+    related_posts = StudyPost.objects.filter(status=StudyPost.Status.PUBLISHED).exclude(
+        pk=note.pk
     )
+    if note.semester:
+        related_posts = related_posts.filter(semester__iexact=note.semester)
+    related = related_posts.select_related("author", "course").annotate(
+        rating_average=Avg("ratings__value")
+    )[:4]
     context = {
         "post": note,
         "files": note.files.all(),
         "comments": note.comments.filter(parent__isnull=True).select_related("author").prefetch_related("replies__author"),
-        "comment_form": CommentForm(),
         "rating_form": RatingForm(instance=existing_rating),
         "report_form": ReportForm(),
         "is_saved": is_saved,
@@ -470,7 +442,7 @@ def collection_detail(request, pk):
     )
     notes = (
         collection.notes.filter(status=StudyPost.Status.PUBLISHED)
-        .select_related("author", "course", "semester")
+        .select_related("author", "course")
         .annotate(rating_average=Avg("ratings__value"))
     )
     return render(

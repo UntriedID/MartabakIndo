@@ -1,78 +1,58 @@
 {% extends "articles/base.html" %}
 
 {% block title %}{{ page_title }} · CatetPacil{% endblock %}
-{% block page_context %}Bagikan materi ke teman-teman Pacil{% endblock %}
 
 {% block content %}
-  <section class="upload-page">
-    <a class="back-link" href="{% url 'articles:dashboard' %}">← Kembali ke dashboard</a>
-    <div class="page-heading editor-heading"><div><span class="eyebrow">RUANG BERBAGI</span><h1>{{ page_title }}<span class="title-period">.</span></h1><p>Catatanmu bisa jadi penyelamat teman menjelang ujian.</p></div></div>
-    <div class="wizard-progress" aria-label="Langkah upload">
-      <div class="wizard-progress-line"><span data-progress-fill></span></div>
-      <div class="wizard-step-indicators"><span class="is-active" data-step-indicator="1"><b>1</b> Jenis</span><span data-step-indicator="2"><b>2</b> Konten</span><span data-step-indicator="3"><b>3</b> Info &amp; publikasi</span></div>
-    </div>
+  <a class="link-secondary text-decoration-none" href="{% url 'articles:dashboard' %}">← Kembali ke dashboard</a>
+  <div class="my-3"><p class="text-primary fw-semibold small text-uppercase mb-1">Ruang berbagi</p><h1 class="h2 fw-bold">{{ page_title }}</h1><p class="text-secondary">Catatanmu bisa membantu teman belajar.</p></div>
+  <div class="d-flex align-items-center gap-2 mb-3 small text-secondary" aria-label="Langkah upload"><span class="badge rounded-pill text-bg-primary" data-step-indicator="1">1 Jenis</span><span class="flex-grow-1 border-top"></span><span class="badge rounded-pill text-bg-secondary" data-step-indicator="2">2 Konten</span><span class="flex-grow-1 border-top"></span><span class="badge rounded-pill text-bg-secondary" data-step-indicator="3">3 Info</span></div>
 
-    <form id="upload-form" class="upload-form" action="{{ request.path }}" method="post" enctype="multipart/form-data" data-upload-form {% if post.status == "draft" %}data-autosave-url="{% url 'articles:autosave' post.pk %}"{% endif %}>
-      {% csrf_token %}
-      {% if post.status == "draft" %}<p class="autosave-status" data-autosave-status>Autosave aktif · tersimpan otomatis saat kamu mengetik</p>{% endif %}
-      <p class="field-error upload-network-error" data-upload-network-error role="alert" hidden>Unggahan gagal dikirim. File masih dipilih; periksa koneksi lalu coba lagi.</p>
-      {% if form.errors %}<div class="form-error-summary" role="alert"><strong>Periksa lagi ya.</strong><span>Ada isian yang masih perlu dilengkapi. Langkahnya akan ditandai.</span></div>{% endif %}
-      <section class="wizard-page is-active" data-wizard-page="1">
-        <div class="wizard-heading"><span class="eyebrow">LANGKAH 1 DARI 3</span><h2>Mau berbagi catatan jenis apa?</h2><p>Pilih format yang paling pas untuk materi kamu.</p></div>
-        <div class="type-choice-grid">
-          {% for value,label in form.post_type.field.choices %}
-            {% if value %}
-              <label class="type-choice {% if form.post_type.value == value %}is-selected{% endif %}">
-                <input type="radio" name="post_type" value="{{ value }}" {% if form.post_type.value == value %}checked{% endif %} required>
-                <span class="type-choice-icon type-{{ value }}">{% if value == "pdf" %}PDF{% else %}Aa{% endif %}</span>
-                <strong>{{ label }}</strong>
-                <small>{% if value == "pdf" %}Unggah materi kuliah dalam format PDF{% else %}Tulis rangkuman langsung di halaman ini{% endif %}</small>
-                <span class="choice-check">✓</span>
-              </label>
-            {% endif %}
-          {% endfor %}
+  <form id="upload-form" class="card shadow-sm" action="{{ request.path }}" method="post" enctype="multipart/form-data" data-upload-form {% if post.status == "draft" %}data-autosave-url="{% url 'articles:autosave' post.pk %}"{% endif %}>
+    {% csrf_token %}
+    <div class="card-body p-3 p-md-4">
+      {% if post.status == "draft" %}<p class="small text-secondary" data-autosave-status>Autosave aktif · tersimpan otomatis saat kamu mengetik.</p>{% endif %}
+      <div class="alert alert-danger" data-upload-network-error role="alert" hidden>Unggahan gagal dikirim. File masih dipilih; periksa koneksi lalu coba lagi.</div>
+      {% if form.errors %}<div class="alert alert-warning form-error-summary" role="alert"><strong>Periksa lagi ya.</strong> Ada isian yang masih perlu dilengkapi.</div>{% endif %}
+
+      <section class="wizard-page" data-wizard-page="1">
+        <h2 class="h4">Mau berbagi catatan jenis apa?</h2><p class="text-secondary">Pilih format yang paling pas untuk materimu.</p>
+        <div class="row row-cols-1 row-cols-md-2 g-3 mt-2">
+          {% for value,label in form.post_type.field.choices %}{% if value %}<div class="col"><label class="card h-100 type-choice"><span class="card-body"><input class="form-check-input me-2" type="radio" name="post_type" value="{{ value }}" {% if form.post_type.value == value %}checked{% endif %} required><strong>{{ label }}</strong><small class="d-block text-secondary mt-2">{% if value == "pdf" %}Unggah materi kuliah dalam format PDF{% else %}Tulis rangkuman langsung di web{% endif %}</small></span></label></div>{% endif %}{% endfor %}
         </div>
-        {% if form.post_type.errors %}<div class="field-errors">{{ form.post_type.errors }}</div>{% endif %}
-        <div class="wizard-actions"><span></span><button class="button button-primary" type="button" data-step-next>Isi konten <span>→</span></button></div>
+        {% if form.post_type.errors %}<div class="text-danger small mt-2">{{ form.post_type.errors }}</div>{% endif %}
+        <div class="d-flex justify-content-end mt-4"><button class="btn btn-primary" type="button" data-step-next>Isi konten →</button></div>
       </section>
 
       <section class="wizard-page" data-wizard-page="2" hidden>
-        <div class="wizard-heading"><span class="eyebrow">LANGKAH 2 DARI 3</span><h2>Masukkan catatanmu</h2><p>Unggah PDF hingga 50 MB atau tulis artikel langsung.</p></div>
-        <div class="upload-content-card">
-          <div class="form-field" data-file-section hidden>
-            <label for="{{ form.files.id_for_label }}">File PDF</label>
-            <label class="drop-zone" data-drop-zone for="{{ form.files.id_for_label }}"><span class="drop-icon">↑</span><strong>Tarik PDF ke sini atau <u>pilih dari perangkat</u></strong><small data-file-hint>PDF maksimal 50 MB per file</small>{{ form.files }}</label>
-            <ol data-file-list class="file-list" aria-live="polite"><li>Belum ada berkas dipilih</li></ol>
-            {% if form.files.errors %}<div class="field-errors">{{ form.files.errors }}</div>{% endif %}
-            <div class="upload-progress" data-upload-progress hidden><span data-progress-bar></span></div>
-          </div>
-          <div class="form-field" data-article-section hidden>
-            <div class="editor-label-row"><label for="{{ form.content.id_for_label }}">Isi artikel</label><span class="word-count"><b data-word-count>0</b> kata</span></div>
-            <div class="editor-toolbar" role="toolbar" aria-label="Pemformatan tulisan">
-              <button type="button" data-wrap="**" aria-label="Tebal"><b>B</b></button><button type="button" data-wrap="*" aria-label="Miring"><i>I</i></button><button type="button" data-wrap="__" aria-label="Garis bawah"><u>U</u></button><button type="button" data-prefix="## " aria-label="Judul bagian">H</button><span></span><button type="button" data-prefix="- " aria-label="Daftar poin">• Daftar</button><button type="button" data-prefix="> " aria-label="Kutipan">❞</button><button type="button" data-prefix="```" aria-label="Blok kode">&lt;/&gt;</button><button type="button" data-wrap="==" aria-label="Sorot teks">Sorot</button><button type="button" data-wrap="$" aria-label="Rumus">ƒx</button><button type="button" data-focus-toggle aria-pressed="false">⛶ Fokus</button>
-            </div>
-            {{ form.content }}
-            <small class="help-text">Pakai **teks** untuk tebal, *teks* untuk miring, dan ## untuk judul bagian.</small>
-            {% if form.content.errors %}<div class="field-errors">{{ form.content.errors }}</div>{% endif %}
-          </div>
+        <h2 class="h4">Masukkan catatanmu</h2><p class="text-secondary">Unggah PDF hingga 50 MB atau tulis artikel langsung.</p>
+        <div class="mt-4" data-file-section hidden>
+          <label class="form-label" for="{{ form.files.id_for_label }}">File PDF</label>
+          <div class="border rounded p-3 bg-body-tertiary" data-drop-zone><p class="mb-2">Tarik PDF ke sini atau pilih dari perangkat.</p>{{ form.files }}<div class="form-text" data-file-hint>PDF maksimal 50 MB per file</div></div>
+          {% if form.files.errors %}<div class="text-danger small mt-2">{{ form.files.errors }}</div>{% endif %}
+          <ul data-file-list class="list-group mt-3" aria-live="polite"><li class="list-group-item">Belum ada berkas dipilih</li></ul>
+          <div class="progress mt-3" data-upload-progress hidden><div class="progress-bar" data-progress-bar role="progressbar" style="width:0%" aria-label="Progres unggah"></div></div>
         </div>
-        <div class="wizard-actions"><button class="button button-soft" type="button" data-step-back>← Kembali</button><button class="button button-primary" type="button" data-step-next>Atur info <span>→</span></button></div>
+        <div class="mt-4" data-article-section hidden>
+          <div class="d-flex justify-content-between"><label class="form-label" for="{{ form.content.id_for_label }}">Isi artikel</label><small class="text-secondary"><span data-word-count>0</span> kata</small></div>
+          <div class="btn-toolbar gap-2 mb-2" role="toolbar" aria-label="Pemformatan tulisan"><button class="btn btn-sm btn-outline-secondary" type="button" data-wrap="**"><strong>Tebal</strong></button><button class="btn btn-sm btn-outline-secondary" type="button" data-wrap="*"><em>Miring</em></button><button class="btn btn-sm btn-outline-secondary" type="button" data-prefix="## ">Judul</button><button class="btn btn-sm btn-outline-secondary" type="button" data-prefix="- ">Daftar</button><button class="btn btn-sm btn-outline-secondary" type="button" data-prefix="> ">Kutipan</button><button class="btn btn-sm btn-outline-secondary" type="button" data-focus-toggle aria-pressed="false">Fokus</button></div>
+          {{ form.content }}<div class="form-text">Gunakan **teks** untuk tebal, *teks* untuk miring, dan ## untuk judul bagian.</div>
+          {% if form.content.errors %}<div class="text-danger small mt-2">{{ form.content.errors }}</div>{% endif %}
+        </div>
+        <div class="d-flex justify-content-between mt-4"><button class="btn btn-outline-secondary" type="button" data-step-back>← Kembali</button><button class="btn btn-primary" type="button" data-step-next>Atur info →</button></div>
       </section>
 
       <section class="wizard-page" data-wizard-page="3" hidden>
-        <div class="wizard-heading"><span class="eyebrow">LANGKAH 3 DARI 3</span><h2>Lengkapi info catatan</h2><p>Biar teman-teman gampang menemukan materi yang kamu bagikan.</p></div>
-        <div class="metadata-layout">
-          <div class="metadata-main">
-            <div class="form-field"><label for="{{ form.title.id_for_label }}">Judul catatan</label>{{ form.title }}{% if form.title.errors %}<div class="field-errors">{{ form.title.errors }}</div>{% endif %}</div>
-            <div class="form-field"><label for="{{ form.summary.id_for_label }}">Deskripsi singkat</label>{{ form.summary }}{% if form.summary.errors %}<div class="field-errors">{{ form.summary.errors }}</div>{% endif %}</div>
-            <div class="metadata-two-col"><div class="form-field"><label for="{{ form.major.id_for_label }}">Jurusan</label>{{ form.major }}{% if form.major.errors %}<div class="field-errors">{{ form.major.errors }}</div>{% endif %}</div><div class="form-field"><label for="{{ form.semester.id_for_label }}">Semester</label>{{ form.semester }}{% if form.semester.errors %}<div class="field-errors">{{ form.semester.errors }}</div>{% endif %}</div></div>
-            <div class="form-field"><label for="{{ form.academic_year.id_for_label }}">Tahun ajaran</label>{{ form.academic_year }}{% if form.academic_year.errors %}<div class="field-errors">{{ form.academic_year.errors }}</div>{% endif %}</div>
-            <div class="form-field"><label for="{{ form.tags_text.id_for_label }}">Tag</label>{{ form.tags_text }}<small class="help-text">Pilih topik belajar atau tulis tag sendiri. {{ form.tags_text.help_text }}</small><div class="tag-preset-buttons" aria-label="Tag cepat untuk persiapan"><button type="button" data-tag-preset="Kuis">+ Kuis</button><button type="button" data-tag-preset="UTS">+ UTS</button><button type="button" data-tag-preset="UAS">+ UAS</button></div></div>
-          </div>
-          <aside class="metadata-aside"><span class="aside-sticker">cek dulu ya</span><h3>Sebelum dibagikan</h3><p>Pastikan catatanmu jelas dan tidak memuat data pribadi orang lain.</p><label class="rights-check">{{ form.rights_confirmed }}<span><strong>Saya berhak membagikan catatan ini</strong><small>Jangan unggah materi berhak cipta tanpa izin.</small></span></label>{% if form.rights_confirmed.errors %}<div class="field-errors">{{ form.rights_confirmed.errors }}</div>{% endif %}</aside>
+        <h2 class="h4">Lengkapi info catatan</h2><p class="text-secondary">Biar teman-teman gampang menemukan materi yang kamu bagikan.</p>
+        <div class="row g-3 mt-2">
+          <div class="col-12"><label class="form-label" for="{{ form.title.id_for_label }}">Judul catatan</label>{{ form.title }}{% if form.title.errors %}<div class="text-danger small">{{ form.title.errors }}</div>{% endif %}</div>
+          <div class="col-12"><label class="form-label" for="{{ form.summary.id_for_label }}">Deskripsi singkat</label>{{ form.summary }}{% if form.summary.errors %}<div class="text-danger small">{{ form.summary.errors }}</div>{% endif %}</div>
+          <div class="col-md-6"><label class="form-label" for="{{ form.semester.id_for_label }}">Semester (boleh diisi bebas)</label>{{ form.semester }}{% if form.semester.errors %}<div class="text-danger small">{{ form.semester.errors }}</div>{% endif %}</div>
+          <div class="col-md-6"><label class="form-label" for="{{ form.academic_year.id_for_label }}">Tahun ajaran</label>{{ form.academic_year }}{% if form.academic_year.errors %}<div class="text-danger small">{{ form.academic_year.errors }}</div>{% endif %}</div>
+          <div class="col-12"><label class="form-label" for="{{ form.tags_text.id_for_label }}">Tag</label>{{ form.tags_text }}<div class="form-text">{{ form.tags_text.help_text }}</div><div class="d-flex gap-2 mt-2"><button class="btn btn-sm btn-outline-primary" type="button" data-tag-preset="Kuis">+ Kuis</button><button class="btn btn-sm btn-outline-primary" type="button" data-tag-preset="UTS">+ UTS</button><button class="btn btn-sm btn-outline-primary" type="button" data-tag-preset="UAS">+ UAS</button></div></div>
+          <div class="col-12"><div class="alert alert-warning mb-0"><strong>Sebelum dibagikan</strong><p class="small mb-2">Pastikan catatanmu jelas dan tidak memuat data pribadi orang lain.</p><label class="form-check-label">{{ form.rights_confirmed }} Saya berhak membagikan catatan ini</label><div class="form-text">Jangan unggah materi berhak cipta tanpa izin.</div>{% if form.rights_confirmed.errors %}<div class="text-danger small">{{ form.rights_confirmed.errors }}</div>{% endif %}</div></div>
         </div>
-        <div class="wizard-actions"><button class="button button-soft" type="button" data-step-back>← Kembali</button><div class="publish-actions"><button class="button button-soft" type="submit" name="action" value="draft">Simpan draf</button><button class="button button-primary" type="submit" name="action" value="publish">Publikasikan <span>↗</span></button></div></div>
+        <div class="d-flex flex-wrap justify-content-between gap-2 mt-4"><button class="btn btn-outline-secondary" type="button" data-step-back>← Kembali</button><div class="d-flex flex-wrap gap-2"><button class="btn btn-outline-primary" type="submit" name="action" value="draft">Simpan draf</button><button class="btn btn-primary" type="submit" name="action" value="publish">Publikasikan ↗</button></div></div>
       </section>
-    </form>
-  </section>
+    </div>
+  </form>
 {% endblock %}

@@ -1,81 +1,74 @@
 # Wireframe CatetPacil
 
-Semua halaman memakai sidebar di layar besar. Di ponsel, sidebar diganti bar navigasi bawah dan bagian isi disusun satu kolom.
+Tampilan memakai komponen Bootstrap agar bisa menyesuaikan ukuran layar dan tidak bergantung pada animasi berat.
 
 ## Beranda
 
 ```text
-┌ CatetPacil ─────────────────────────────── Tema / Akun ┐
-│ Catetan lengkap, tanpa drama kejar-kejaran.             │
-│ [ Cari bahan kuis, UTS, atau UAS                ] [Cari] │
-│ Semester 1  2  3  4  5  6  7  8                        │
-│ Persiapan: [Kuis] [UTS] [UAS]                            │
-├ Catatan dibagikan ─ Mata kuliah ─ Kontributor ─────────┤
-│ Lagi rame minggu ini       Baru diupload                │
-│ [kartu catatan] [kartu catatan] [kartu catatan]         │
-│ Jelajah per semester: [S1] [S2] [S3] ... [S8]          │
-│ Matkul populer             Kontributor bulan ini        │
-└ Tentang ─ Aturan ─ Jelajahi dan laporkan catatan ──────┘
+┌ CatetPacil ───────── Beranda · Jelajahi · Dashboard · Akun ┐
+│ Catatan kuliah, lebih mudah ditemukan.                        │
+│ Cari rangkuman atau materi teman [________________] [Cari]    │
+│                                                     Panda      │
+├ Catatan terbaru ──────────────────────────────────────────────┤
+│ [Artikel] [PDF] [Catatan teman]                               │
+└ Footer                                                         ┘
 ```
 
 ## Jelajah
 
 ```text
-┌ Cari judul, isi, atau tag ────────────────── [Cari] ┐
-│ [Filter catatan]       Hasil + chip filter aktif      │
-│ Semester · Jurusan      [kartu] [kartu] [kartu]         │
-│ Jenis · Tahun           [Sebelumnya] Halaman [Berikut] │
-│ Rating · Urutkan                                          │
-└ Terapkan / reset ───────────────────────────────────────┘
+┌ Cari & filter       ┌ Catatan yang tersedia ─────────────────┐
+│ Kata pencarian      │ [kartu] [kartu] [kartu]                 │
+│ Semester bebas      │                                         │
+│ Jenis catatan       │ [Sebelumnya] Halaman [Berikutnya]       │
+│ Tahun ajaran        │                                         │
+│ Rating / urutan     │                                         │
+│ [Terapkan] [Reset]  │                                         │
+└─────────────────────┴─────────────────────────────────────────┘
 ```
-
-Di ponsel, filter dibuka sebagai panel bawah; hasil tetap berupa daftar kartu yang mudah digulir.
 
 ## Detail catatan
 
 ```text
-┌ Jenis · Jurusan · Semester · Judul catatan ──────────────┐
-│ Pratinjau PDF / artikel                       │ Info     │
-│                                               │ Unduh    │
-│                                               │ Simpan   │
-│ Rating dan komentar                          │ Bagikan  │
-│ Balasan komentar                             │ Laporkan │
-├ Catatan terkait ────────────────────────────────────────┤
-└─────────────────────────────────────────────────────────┘
+┌ Jenis · Topik · Semester bebas · Judul catatan ────────────────┐
+│ Pratinjau PDF / artikel                      │ Info catatan    │
+│                                             │ Unduh / Simpan  │
+│ Rating dan diskusi (komentar dikelola oleh aplikasi forums)    │
+├ Catatan terkait ──────────────────────────────────────────────┤
+└───────────────────────────────────────────────────────────────┘
 ```
 
 ## Upload dan edit
 
 ```text
-┌ Langkah 1 Jenis ─── Langkah 2 Konten ─── Langkah 3 Info ┐
-│ [PDF] [Artikel]                                        │
-│ Konten mengikuti jenis: unggah PDF atau tulis artikel. │
-│ Judul · Jurusan · Semester · Tahun ajaran               │
-│ Tag · Deskripsi · hak berbagi                           │
-│                         [Simpan draf] [Publikasikan]    │
-└─────────────────────────────────────────────────────────┘
+┌ Langkah 1 Jenis ─── Langkah 2 Konten ─── Langkah 3 Info ─────┐
+│ [PDF] [Artikel]                                                │
+│ Unggah PDF atau tulis artikel langsung.                        │
+│ Judul · Deskripsi · Semester bebas · Tahun ajaran · Tag        │
+│                                     [Simpan draf] [Publikasikan]│
+└────────────────────────────────────────────────────────────────┘
 ```
 
 ## Dashboard
 
 ```text
-┌ Catatan kamu                         [Upload catatan] ┐
-│ Catatan saya | Draf | Tersimpan | Folder | Statistik   │
-│ Total dilihat · Total diunduh · Jumlah catatan         │
-│ Daftar catatan dengan tombol edit dan hapus             │
-│ Folder koleksi dan kabar/notifikasi                     │
-└─────────────────────────────────────────────────────────┘
+┌ Catatan kamu                                  [Upload catatan] ┐
+│ Catatan saya | Draf | Tersimpan | Folder | Statistik           │
+│ Jumlah catatan · Dilihat · Diunduh                             │
+│ Daftar catatan dengan tombol edit dan hapus                    │
+└────────────────────────────────────────────────────────────────┘
 ```
 
 ## Masuk dan moderasi
 
-- Masuk dan keluar menggunakan CAS SSO UI. Pengelola SSO UI perlu mengizinkan alamat layanan CatetPacil agar login lokal atau produksi berhasil.
-- Moderator masuk ke `/admin/`, membuka daftar laporan, lalu bisa menyembunyikan catatan atau menandai laporan selesai.
+- Pengguna dapat masuk dengan akun CatetPacil atau CAS SSO UI.
+- Agar login SSO berhasil, pengelola UI harus mengizinkan alamat callback CatetPacil yang tepat.
+- Moderator masuk ke `/admin/`, melihat laporan, lalu dapat menyembunyikan catatan atau menandai laporan selesai.
 
-## Bagian yang masih versi sederhana
+## Batasan versi saat ini
 
-- Artikel ditulis di editor teks dengan tombol format sederhana; belum memakai editor Word penuh, sisip gambar, warna, perataan, atau render rumus LaTeX.
-- PDF dibuka memakai penampil bawaan browser. Thumbnail halaman pertama belum dibuat otomatis.
-- Jenis catatan yang didukung saat ini adalah artikel dan file PDF.
-- Catatan baru harus memilih salah satu dari empat jurusan agar bisa ditemukan lewat filter jurusan. Catatan lama perlu diedit untuk menambahkan jurusannya.
-- Mata kuliah dan dosen tidak lagi diminta saat mengunggah atau tersedia sebagai filter.
+- Editor artikel masih memakai format teks sederhana.
+- PDF dibuka memakai penampil bawaan browser.
+- Jenis catatan yang didukung adalah artikel dan PDF.
+- Semester adalah teks bebas; catatan dapat diberi nilai seperti `Semester 3`, `3-4`, atau penamaan lain.
+- Komentar tersimpan di aplikasi Django `forums`; artikel, PDF, rating, koleksi, dan laporan tetap di `articles`.

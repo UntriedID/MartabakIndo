@@ -2,75 +2,69 @@
 {% load study_format %}
 
 {% block title %}{{ post.title }} · CatetPacil{% endblock %}
-{% block page_context %}Detail catatan{% endblock %}
 
 {% block content %}
-  <article class="detail-page">
-    <a class="back-link" href="{% url 'articles:list' %}">← Kembali ke jelajah</a>
-    <div class="detail-layout">
-      <div class="detail-main">
-        <header class="detail-header">
-          <div class="card-badges"><span class="type-badge badge-{{ post.post_type }}">{{ post.get_post_type_display }}</span>{% if post.course %}<a class="semester-badge" href="{% url 'articles:list' %}?course={{ post.course_id }}">{{ post.course.code }} · {{ post.course.name }}</a>{% elif post.subject %}<span class="semester-badge">{{ post.subject }}</span>{% endif %}{% if post.semester %}<span class="semester-badge">Semester {{ post.semester.number }}</span>{% endif %}{% if post.status == "draft" %}<span class="status-pill status-draft">Draf pribadi</span>{% elif post.status == "hidden" %}<span class="status-pill status-hidden">Disembunyikan moderator</span>{% endif %}</div>
-          <h1>{{ post.title }}</h1>
-          {% if post.summary %}<p class="detail-summary">{{ post.summary }}</p>{% endif %}
-          <div class="detail-author"><span class="mini-avatar">{{ post.author.username|slice:":1"|upper }}</span><strong>{{ post.author.username }}</strong><span>·</span><span>{{ post.created_at|date:"d M Y" }}</span>{% if post.academic_year %}<span>·</span><span>{{ post.academic_year }}</span>{% endif %}</div>
-          {% if post.tags.all %}<div class="tag-list">{% for tag in post.tags.all %}<span>#{{ tag.name }}</span>{% endfor %}</div>{% endif %}
-        </header>
+  <a class="link-secondary text-decoration-none" href="{% url 'articles:list' %}">← Kembali ke jelajah</a>
+  <div class="row g-4 mt-1">
+    <article class="col-lg-8">
+      <header class="mb-4">
+        <div class="d-flex flex-wrap gap-2 mb-3"><span class="badge {% if post.post_type == 'pdf' %}text-bg-danger{% else %}text-bg-primary{% endif %}">{{ post.get_post_type_display }}</span>{% if post.course %}<span class="badge text-bg-light border text-secondary">{{ post.course.code }} · {{ post.course.name }}</span>{% elif post.subject %}<span class="badge text-bg-light border text-secondary">{{ post.subject }}</span>{% endif %}{% if post.semester %}<span class="badge text-bg-light border text-secondary">{{ post.semester }}</span>{% endif %}{% if post.status == "draft" %}<span class="badge text-bg-warning">Draf pribadi</span>{% elif post.status == "hidden" %}<span class="badge text-bg-secondary">Disembunyikan moderator</span>{% endif %}</div>
+        <h1 class="display-6 fw-bold">{{ post.title }}</h1>
+        {% if post.summary %}<p class="lead text-secondary">{{ post.summary }}</p>{% endif %}
+        <p class="small text-secondary mb-2">{{ post.author.username }} · {{ post.created_at|date:"d M Y" }}{% if post.academic_year %} · {{ post.academic_year }}{% endif %}</p>
+        {% if post.tags.all %}<div class="d-flex flex-wrap gap-2">{% for tag in post.tags.all %}<span class="badge rounded-pill text-bg-light border">#{{ tag.name }}</span>{% endfor %}</div>{% endif %}
+      </header>
 
-        <section class="preview-section">
-          <div class="preview-section-heading"><h2>Pratinjau catatan</h2><span>◉ {{ post.view_count }} dilihat</span></div>
+      <section class="card shadow-sm mb-4">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center"><h2 class="h5 mb-0">Pratinjau catatan</h2><small class="text-secondary">{{ post.view_count }} dilihat</small></div>
+        <div class="card-body">
           {% if post.post_type == "pdf" %}
-            {% with preview=files|first %}
-              {% if preview %}<div class="pdf-viewer"><iframe src="{% url 'articles:preview' post.pk preview.pk %}" title="Pratinjau PDF {{ post.title }}"></iframe></div>{% else %}<div class="preview-placeholder">PDF belum tersedia.</div>{% endif %}
-            {% endwith %}
-          {% else %}
-            <div class="article-preview">{{ post.content|study_markup }}</div>
-          {% endif %}
-        </section>
-
-        {% if files and post.post_type != "pdf" %}
-          <section class="attachments-section"><h2>Lampiran</h2>{% for file in files %}<form method="post" action="{% url 'articles:download' post.pk file.pk %}" class="attachment-row">{% csrf_token %}<span class="attachment-mark">{% if file.original_name|lower|slice:"-4:" == ".pdf" %}PDF{% else %}IMG{% endif %}</span><span>{{ file.original_name }}</span><button type="submit" aria-label="Unduh {{ file.original_name }}">Unduh ↓</button></form>{% endfor %}</section>
-        {% elif files %}
-          <section class="attachments-section"><h2>Unduh berkas</h2>{% for file in files %}<form method="post" action="{% url 'articles:download' post.pk file.pk %}" class="attachment-row">{% csrf_token %}<span class="attachment-mark">PDF</span><span>{{ file.original_name }}</span><button type="submit">Unduh ↓</button></form>{% endfor %}</section>
-        {% endif %}
-
-        <section class="rating-comment-section" id="diskusi">
-          <div class="section-heading"><div><span class="eyebrow">BANTU TEMAN MENILAI</span><h2>Rating &amp; komentar</h2></div><div class="rating-summary"><strong>★ {{ rating_average|floatformat:1 }}</strong><span>{{ rating_count }} rating</span></div></div>
-          {% if user.is_authenticated and post.status == "published" %}
-            <div class="interaction-grid">
-              <form method="post" class="interaction-card">{% csrf_token %}<input type="hidden" name="action" value="rate"><label for="{{ rating_form.value.id_for_label }}">Seberapa membantu catatan ini?</label>{{ rating_form.value }}<button class="button button-primary" type="submit">Kirim rating</button></form>
-              <form method="post" class="interaction-card" id="comment-form">{% csrf_token %}<input type="hidden" name="action" value="comment"><input type="hidden" name="parent" value="" data-comment-parent><label for="{{ comment_form.body.id_for_label }}">Punya tambahan atau pertanyaan?</label>{{ comment_form.body }}<div class="comment-form-footer"><span data-reply-indicator hidden>Balas komentar <button type="button" data-cancel-reply>Batal</button></span><button class="button button-primary" type="submit">Kirim komentar</button></div></form>
-            </div>
-          {% elif not user.is_authenticated %}<p class="sign-in-prompt"><a href="{% url 'account_login' %}">Masuk</a> untuk memberi rating atau berkomentar.</p>{% endif %}
-          <div class="comment-list">
-            {% for comment in comments %}
-              <article class="comment-item"><span class="mini-avatar">{{ comment.author.username|slice:":1"|upper }}</span><div class="comment-content"><div class="comment-meta"><strong>{{ comment.author.username }}</strong><span>{{ comment.created_at|date:"d M Y · H:i" }}</span></div><p>{{ comment.body|linebreaksbr }}</p>{% if user.is_authenticated and post.status == "published" %}<button type="button" class="reply-button" data-comment-reply="{{ comment.pk }}">Balas</button>{% endif %}
-                {% for reply in comment.replies.all %}<div class="comment-reply"><span class="mini-avatar">{{ reply.author.username|slice:":1"|upper }}</span><div><div class="comment-meta"><strong>{{ reply.author.username }}</strong><span>{{ reply.created_at|date:"d M Y · H:i" }}</span></div><p>{{ reply.body|linebreaksbr }}</p></div></div>{% endfor %}
-              </div></article>
-            {% empty %}<div class="comment-empty">Belum ada komentar. Jadilah yang pertama memberi masukan baik.</div>{% endfor %}
-          </div>
-        </section>
-      </div>
-
-      <aside class="detail-aside">
-        <div class="detail-action-card">
-          <div class="rating-large"><span>★</span><strong>{{ rating_average|floatformat:1 }}</strong><small>({{ rating_count }} rating)</small></div>
-          <div class="detail-stats"><span>◉ {{ post.view_count }} dilihat</span><span>↓ {{ post.download_count }} diunduh</span></div>
-          {% if files %}<form method="post" action="{% url 'articles:download' post.pk files.0.pk %}">{% csrf_token %}<button class="button button-primary button-wide" type="submit">Unduh catatan <span>↓</span></button></form>{% endif %}
-          {% if user.is_authenticated and post.status == "published" %}
-            <form method="post" class="aside-action-form">{% csrf_token %}<input type="hidden" name="action" value="bookmark"><button class="button button-soft button-wide" type="submit">{% if is_saved %}♥ Tersimpan{% else %}♡ Simpan catatan{% endif %}</button></form>
-            <details class="collection-add"><summary>＋ Masukkan ke folder</summary><form method="post">{% csrf_token %}<input type="hidden" name="action" value="collection"><select class="form-control" name="collection" required><option value="">Pilih folder</option>{% for collection in collections %}<option value="{{ collection.pk }}">{{ collection.name }}</option>{% endfor %}</select><button class="button button-primary button-wide" type="submit">Simpan ke folder</button></form><a class="text-link" href="{% url 'articles:dashboard' %}?tab=collections">Buat folder baru</a></details>
-          {% endif %}
-          <button class="button button-soft button-wide" type="button" data-copy-link data-link="{{ request.build_absolute_uri }}">↗ Salin tautan</button>
-          {% if user.is_authenticated and post.status == "published" %}
-            <details class="report-details"><summary>⚑ Laporkan catatan</summary><form method="post">{% csrf_token %}<input type="hidden" name="action" value="report"><label for="{{ report_form.reason.id_for_label }}">Alasan laporan</label>{{ report_form.reason }}{{ report_form.details }}<button class="button button-report button-wide" type="submit">Kirim laporan</button></form></details>
-          {% endif %}
-          {% if user.is_authenticated and user == post.author %}<a class="button button-soft button-wide" href="{% url 'articles:edit' post.pk %}">Edit catatan</a>{% endif %}
+            {% with preview=files|first %}{% if preview %}<div class="pdf-viewer overflow-hidden border rounded bg-body-secondary"><iframe class="d-block w-100 border-0" src="{% url 'articles:preview' post.pk preview.pk %}" title="Pratinjau PDF {{ post.title }}"></iframe></div>{% else %}<p class="text-secondary mb-0">PDF belum tersedia.</p>{% endif %}{% endwith %}
+          {% else %}<div class="article-preview text-break lh-lg">{{ post.content|study_markup }}</div>{% endif %}
         </div>
-        <div class="note-info-card"><span class="eyebrow">INFO MATERI</span><dl><dt>Jurusan</dt><dd>{{ post.get_major_display|default:"Belum dipilih" }}</dd><dt>Mata kuliah</dt><dd>{% if post.course %}{{ post.course.name }}{% elif post.subject %}{{ post.subject }}{% else %}Belum diisi{% endif %}</dd><dt>Semester</dt><dd>{% if post.semester %}Semester {{ post.semester.number }}{% else %}Belum diisi{% endif %}</dd><dt>Dosen</dt><dd>{{ post.lecturer|default:"Belum diisi" }}</dd><dt>Tahun ajaran</dt><dd>{{ post.academic_year|default:"Belum diisi" }}</dd><dt>Jenis</dt><dd>{{ post.get_post_type_display }}</dd></dl></div>
-      </aside>
-    </div>
+      </section>
 
-    {% if related %}<section class="home-section related-section"><div class="section-heading"><div><span class="eyebrow">BISA JADI KAMU CARI INI JUGA</span><h2>Catatan terkait</h2></div></div><div class="note-grid">{% for post in related %}{% include "articles/partials/note_card.html" with post=post %}{% endfor %}</div></section>{% endif %}
-  </article>
+      {% if files %}<section class="card shadow-sm mb-4"><div class="card-body"><h2 class="h5 mb-3">{% if post.post_type == 'pdf' %}Unduh berkas{% else %}Lampiran{% endif %}</h2>{% for file in files %}<form method="post" action="{% url 'articles:download' post.pk file.pk %}" class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-top py-2">{% csrf_token %}<span>{{ file.original_name }}</span><button class="btn btn-sm btn-outline-primary" type="submit">Unduh PDF ↓</button></form>{% endfor %}</div></section>{% endif %}
+
+      <section class="card shadow-sm" id="diskusi">
+        <div class="card-body p-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><div><p class="text-primary fw-semibold small text-uppercase mb-1">Bantu teman</p><h2 class="h4 mb-0">Rating &amp; komentar</h2></div><span class="fs-5 text-warning" data-rating-summary>★ <span data-rating-average>{{ rating_average|floatformat:1 }}</span> <small class="text-secondary fs-6">(<span data-rating-count>{{ rating_count }}</span> rating)</small></span></div>
+          {% if user.is_authenticated and post.status == "published" %}
+            <div class="row g-3 mb-4">
+              <div class="col-md-5"><form method="post" class="border rounded p-3 h-100" data-rating-form>{% csrf_token %}<input type="hidden" name="action" value="rate"><fieldset class="border-0 p-0 m-0"><legend class="form-label fs-6 mb-2">Seberapa membantu catatan ini?</legend><div class="rating-stars" role="radiogroup" aria-label="Pilih rating bintang">{% for value, label in rating_form.value.field.widget.choices %}<input type="radio" name="value" id="rating-value-{{ value }}" value="{{ value }}" aria-label="{{ label }}" required {% if rating_form.value.value|stringformat:'s' == value|stringformat:'s' %}checked{% endif %}><label for="rating-value-{{ value }}" title="{{ label }}"><span aria-hidden="true">★</span><span class="visually-hidden">{{ label }}</span></label>{% endfor %}</div></fieldset>{% for error in rating_form.value.errors %}<div class="text-danger small mt-2">{{ error }}</div>{% endfor %}<p class="small text-secondary mt-2 mb-0" data-rating-status role="status" aria-live="polite">Pilih bintang untuk memberi nilai. Kamu bisa mengubahnya kapan saja.</p></form></div>
+              <div class="col-md-7"><form method="post" action="{% url 'forums:add_comment' post.pk %}" class="border rounded p-3 h-100" id="comment-form">{% csrf_token %}<input type="hidden" name="parent" value="" data-comment-parent><label class="form-label" for="comment-body">Punya tambahan atau pertanyaan?</label><textarea class="form-control" id="comment-body" name="body" rows="3" maxlength="2000" placeholder="Tulis komentar yang sopan" required></textarea><div class="d-flex justify-content-between align-items-center mt-3"><span class="small text-secondary" data-reply-indicator hidden>Balas komentar <button class="btn btn-sm btn-link" type="button" data-cancel-reply>Batal</button></span><button class="btn btn-primary" type="submit">Kirim komentar</button></div></form></div>
+            </div>
+          {% elif not user.is_authenticated %}<p class="alert alert-info"> <a href="{% url 'account_login' %}">Masuk</a> untuk memberi rating atau berkomentar.</p>{% endif %}
+
+          <div class="list-group list-group-flush">
+            {% for comment in comments %}
+              <article class="list-group-item px-0 py-3"><div class="d-flex gap-3"><span class="avatar-circle d-inline-flex flex-shrink-0 align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary fw-bold">{{ comment.author.username|slice:":1"|upper }}</span><div class="flex-grow-1"><div class="d-flex flex-wrap justify-content-between gap-2"><strong>{{ comment.author.username }}</strong><small class="text-secondary">{{ comment.created_at|date:"d M Y · H:i" }}</small></div><p class="mb-2">{{ comment.body|linebreaksbr }}</p>{% if user.is_authenticated and post.status == "published" %}<button class="btn btn-sm btn-link p-0" type="button" data-comment-reply="{{ comment.pk }}">Balas</button>{% endif %}
+                {% for reply in comment.replies.all %}<div class="d-flex gap-3 border-start ps-3 mt-3"><span class="avatar-circle d-inline-flex flex-shrink-0 align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary fw-bold">{{ reply.author.username|slice:":1"|upper }}</span><div><div class="d-flex flex-wrap gap-2"><strong>{{ reply.author.username }}</strong><small class="text-secondary">{{ reply.created_at|date:"d M Y · H:i" }}</small></div><p class="mb-0">{{ reply.body|linebreaksbr }}</p></div></div>{% endfor %}
+              </div></div></article>
+            {% empty %}<p class="text-secondary py-3 mb-0">Belum ada komentar. Jadilah yang pertama memberi masukan baik.</p>{% endfor %}
+          </div>
+        </div>
+      </section>
+    </article>
+
+    <aside class="col-lg-4">
+      <div class="card shadow-sm mb-3">
+        <div class="card-body">
+          <p class="text-warning fs-4 mb-1" data-rating-summary>★ <strong class="text-dark"><span data-rating-average>{{ rating_average|floatformat:1 }}</span></strong> <small class="text-secondary fs-6">(<span data-rating-count>{{ rating_count }}</span> rating)</small></p>
+          <p class="small text-secondary">{{ post.view_count }} dilihat · {{ post.download_count }} diunduh</p>
+          {% if files %}<form method="post" action="{% url 'articles:download' post.pk files.0.pk %}" class="d-grid mb-2">{% csrf_token %}<button class="btn btn-primary" type="submit">Unduh catatan ↓</button></form>{% endif %}
+          {% if user.is_authenticated and post.status == "published" %}
+            <form method="post" class="d-grid mb-2">{% csrf_token %}<input type="hidden" name="action" value="bookmark"><button class="btn btn-outline-primary" type="submit">{% if is_saved %}♥ Tersimpan{% else %}♡ Simpan catatan{% endif %}</button></form>
+            {% if collections %}<details class="border-top pt-3 mt-3"><summary class="mb-2">Masukkan ke folder</summary><form method="post" class="d-grid gap-2">{% csrf_token %}<input type="hidden" name="action" value="collection"><select class="form-select" name="collection" required><option value="">Pilih folder</option>{% for collection in collections %}<option value="{{ collection.pk }}">{{ collection.name }}</option>{% endfor %}</select><button class="btn btn-primary" type="submit">Simpan ke folder</button></form></details>{% endif %}
+          {% endif %}
+          <button class="btn btn-outline-secondary w-100 mt-2" type="button" data-copy-link data-link="{{ request.build_absolute_uri }}">Salin tautan</button>
+          {% if user.is_authenticated and post.status == "published" %}<details class="border-top pt-3 mt-3"><summary>Laporkan catatan</summary><form method="post" class="mt-2">{% csrf_token %}<input type="hidden" name="action" value="report"><label class="form-label" for="{{ report_form.reason.id_for_label }}">Alasan laporan</label>{{ report_form.reason }}<div class="mt-2">{{ report_form.details }}</div><button class="btn btn-outline-danger mt-2" type="submit">Kirim laporan</button></form></details>{% endif %}
+          {% if user.is_authenticated and user == post.author %}<a class="btn btn-outline-secondary w-100 mt-2" href="{% url 'articles:edit' post.pk %}">Edit catatan</a>{% endif %}
+        </div>
+      </div>
+      <div class="card shadow-sm"><div class="card-body"><h2 class="h6 text-uppercase text-primary">Info materi</h2><dl class="row mb-0 small"><dt class="col-5 text-secondary">Semester</dt><dd class="col-7">{{ post.semester|default:"Belum diisi" }}</dd><dt class="col-5 text-secondary">Tahun ajaran</dt><dd class="col-7">{{ post.academic_year|default:"Belum diisi" }}</dd><dt class="col-5 text-secondary">Jenis</dt><dd class="col-7">{{ post.get_post_type_display }}</dd></dl></div></div>
+    </aside>
+  </div>
+
+  {% if related %}<section class="mt-5"><h2 class="h3 mb-3">Catatan terkait</h2><div class="row row-cols-1 row-cols-md-2 row-cols-xl-4 g-3">{% for post in related %}{% include "articles/partials/note_card.html" with post=post %}{% endfor %}</div></section>{% endif %}
 {% endblock %}

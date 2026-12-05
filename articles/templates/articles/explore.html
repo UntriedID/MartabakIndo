@@ -1,90 +1,47 @@
 {% extends "articles/base.html" %}
 
 {% block title %}Jelajah Catatan · CatetPacil{% endblock %}
-{% block page_context %}Cari catatan dari teman-teman Pacil{% endblock %}
 
 {% block content %}
-  <section class="browse-heading">
-    <div><span class="eyebrow">PERPUSTAKAAN PACIL</span><h1>Jelajah catatan<span class="title-period">.</span></h1><p>Cari catatan, jangan panik dulu. Filter sesuai kebutuhanmu.</p></div>
-    <span class="browse-count">{{ page_obj.paginator.count }} hasil</span>
-  </section>
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+    <div><p class="text-primary fw-semibold small text-uppercase mb-1">Perpustakaan Pacil</p><h1 class="display-6 fw-bold mb-1">Jelajah catatan</h1><p class="text-secondary mb-0">Cari materi dari teman-teman Pacil.</p></div>
+    <span class="text-secondary">{{ page_obj.paginator.count }} hasil</span>
+  </div>
 
-  <form class="browse-search" method="get">
-    <span>⌕</span><input type="search" name="q" value="{{ query }}" placeholder="Cari judul, isi, atau tag" list="note-suggestions">
-    <datalist id="note-suggestions">{% for suggestion in search_suggestions %}<option value="{{ suggestion }}">{% endfor %}</datalist>
-    <button class="button button-primary" type="submit">Cari</button>
-    {% for sem in selected_semesters %}<input type="hidden" name="semester" value="{{ sem }}">{% endfor %}
-    {% if selected_major %}<input type="hidden" name="major" value="{{ selected_major }}">{% endif %}
-    {% if selected_type %}<input type="hidden" name="type" value="{{ selected_type }}">{% endif %}
-    {% if academic_year %}<input type="hidden" name="year" value="{{ academic_year }}">{% endif %}
-    {% if minimum_rating %}<input type="hidden" name="rating" value="{{ minimum_rating }}">{% endif %}
-    {% if sort %}<input type="hidden" name="sort" value="{{ sort }}">{% endif %}
-  </form>
-
-  <div class="browse-layout">
-    <details class="filter-panel" open data-filter-panel>
-      <summary><span>Filter catatan</span><span class="filter-mobile-caret">⌄</span></summary>
-      <form method="get" class="filters-form">
-    <input type="hidden" name="q" value="{{ query }}">
-        <div class="filter-group">
-          <h3>Semester</h3>
-          <div class="semester-options">
-            {% for semester in semesters %}
-              <label><input type="checkbox" name="semester" value="{{ semester.number }}" {% if semester.number|stringformat:"s" in selected_semesters %}checked{% endif %}><span>Semester {{ semester.number }}</span></label>
-            {% endfor %}
-          </div>
+  <div class="row g-4">
+    <aside class="col-lg-3">
+      <form method="get" class="card shadow-sm sticky-lg-top filter-card">
+        <div class="card-body">
+          <h2 class="h5 mb-3">Cari &amp; filter</h2>
+          <div class="mb-3"><label class="form-label" for="filter-query">Kata pencarian</label><input id="filter-query" class="form-control" type="search" name="q" value="{{ query }}" placeholder="Judul, isi, atau tag" list="note-suggestions"><datalist id="note-suggestions">{% for suggestion in search_suggestions %}<option value="{{ suggestion }}">{% endfor %}</datalist></div>
+          <div class="mb-3"><label class="form-label" for="filter-semester">Semester (bebas)</label><input id="filter-semester" class="form-control" type="text" name="semester" value="{{ semester }}" placeholder="Contoh: semester 3 atau 3-4"></div>
+          <div class="mb-3"><label class="form-label" for="filter-type">Jenis catatan</label><select id="filter-type" name="type" class="form-select"><option value="">Semua jenis</option>{% for value,label in post_types %}<option value="{{ value }}" {% if selected_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+          <div class="mb-3"><label class="form-label" for="filter-year">Tahun ajaran</label><input id="filter-year" name="year" value="{{ academic_year }}" class="form-control" placeholder="Contoh: 2026/2027"></div>
+          <div class="mb-3"><label class="form-label" for="filter-rating">Rating minimal</label><select id="filter-rating" name="rating" class="form-select"><option value="">Semua rating</option>{% for value in rating_options %}<option value="{{ value }}" {% if minimum_rating == value|stringformat:"s" %}selected{% endif %}>{{ value }} bintang ke atas</option>{% endfor %}</select></div>
+          <div class="mb-3"><label class="form-label" for="filter-sort">Urutkan</label><select id="filter-sort" name="sort" class="form-select"><option value="latest" {% if sort == "latest" %}selected{% endif %}>Terbaru</option><option value="popular" {% if sort == "popular" %}selected{% endif %}>Terpopuler</option><option value="rating" {% if sort == "rating" %}selected{% endif %}>Rating tertinggi</option><option value="downloads" {% if sort == "downloads" %}selected{% endif %}>Paling banyak diunduh</option></select></div>
+          <div class="d-grid gap-2"><button class="btn btn-primary" type="submit">Terapkan</button><a class="btn btn-outline-secondary" href="{% url 'articles:list' %}">Hapus filter</a></div>
         </div>
-        <div class="filter-group">
-          <label for="filter-major">Jurusan</label>
-          <select id="filter-major" name="major" class="form-control"><option value="">Semua jurusan</option>{% for value,label in majors %}<option value="{{ value }}" {% if selected_major == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
-        </div>
-        <div class="filter-group">
-          <label for="filter-type">Jenis catatan</label>
-          <select id="filter-type" name="type" class="form-control"><option value="">Semua jenis</option>{% for value,label in post_types %}<option value="{{ value }}" {% if selected_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
-        </div>
-        <div class="filter-group">
-          <label for="filter-year">Tahun ajaran</label>
-          <input id="filter-year" name="year" value="{{ academic_year }}" class="form-control" placeholder="Contoh: 2026/2027">
-        </div>
-        <div class="filter-group">
-          <label for="filter-rating">Rating minimal</label>
-          <select id="filter-rating" name="rating" class="form-control"><option value="">Semua rating</option>{% for value in rating_options %}<option value="{{ value }}" {% if minimum_rating == value|stringformat:"s" %}selected{% endif %}>{{ value }} bintang ke atas</option>{% endfor %}</select>
-        </div>
-        <div class="filter-group">
-          <label for="filter-sort">Urutkan</label>
-          <select id="filter-sort" name="sort" class="form-control"><option value="latest" {% if sort == "latest" %}selected{% endif %}>Terbaru</option><option value="popular" {% if sort == "popular" %}selected{% endif %}>Terpopuler</option><option value="rating" {% if sort == "rating" %}selected{% endif %}>Rating tertinggi</option><option value="downloads" {% if sort == "downloads" %}selected{% endif %}>Paling banyak diunduh</option></select>
-        </div>
-        <button class="filter-close-mobile" type="button" data-close-filter>Tutup filter</button>
-        <div class="filter-actions"><button class="button button-primary" type="submit">Terapkan filter</button><a href="{% url 'articles:list' %}">Reset semua</a></div>
       </form>
-    </details>
+    </aside>
 
-    <section class="browse-results">
-      <div class="active-filters">
-        <div class="active-chip-list">
-          {% if query %}<span class="active-chip">Cari: {{ query }}</span>{% endif %}
-          {% for sem in selected_semesters %}<span class="active-chip">Semester {{ sem }}</span>{% endfor %}
-          {% if selected_major %}<span class="active-chip">{% for value,label in majors %}{% if selected_major == value %}{{ label }}{% endif %}{% endfor %}</span>{% endif %}
-          {% if selected_type %}<span class="active-chip">{% for value,label in post_types %}{% if value == selected_type %}{{ label }}{% endif %}{% endfor %}</span>{% endif %}
-          {% if academic_year %}<span class="active-chip">{{ academic_year }}</span>{% endif %}
-          {% if minimum_rating %}<span class="active-chip">{{ minimum_rating }}★ ke atas</span>{% endif %}
-          {% if query or selected_semesters or selected_major or selected_type or academic_year or minimum_rating %}<a class="reset-filters" href="{% url 'articles:list' %}">Reset semua ×</a>{% endif %}
-        </div>
-        <button class="view-toggle" type="button" data-view-toggle aria-pressed="false">▦ Tampilan kartu/daftar</button>
+    <section class="col-lg-9" aria-label="Hasil pencarian">
+      <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+        <p class="text-secondary mb-0">{% if query %}Hasil untuk “{{ query }}”{% else %}Catatan yang tersedia{% endif %}</p>
+        {% if query or semester or selected_type or academic_year or minimum_rating %}<a class="small" href="{% url 'articles:list' %}">Reset filter</a>{% endif %}
       </div>
       {% if posts %}
-        <div class="note-grid browse-grid" data-note-grid>
+        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
           {% for post in posts %}{% include "articles/partials/note_card.html" with post=post %}{% endfor %}
         </div>
         {% if page_obj.has_other_pages %}
-          <nav class="pagination" aria-label="Halaman hasil">
-            {% if page_obj.has_previous %}<a href="?{{ query_string }}&amp;page={{ page_obj.previous_page_number }}">← Sebelumnya</a>{% endif %}
-            <span>Halaman {{ page_obj.number }} dari {{ page_obj.paginator.num_pages }}</span>
-            {% if page_obj.has_next %}<a href="?{{ query_string }}&amp;page={{ page_obj.next_page_number }}">Berikutnya →</a>{% endif %}
+          <nav class="d-flex justify-content-between align-items-center mt-4" aria-label="Halaman hasil">
+            {% if page_obj.has_previous %}<a class="btn btn-outline-primary" href="?{{ query_string }}&amp;page={{ page_obj.previous_page_number }}">← Sebelumnya</a>{% else %}<span></span>{% endif %}
+            <span class="small text-secondary">Halaman {{ page_obj.number }} dari {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}<a class="btn btn-outline-primary" href="?{{ query_string }}&amp;page={{ page_obj.next_page_number }}">Berikutnya →</a>{% endif %}
           </nav>
         {% endif %}
       {% else %}
-        <div class="friendly-empty browse-empty"><span>⌕</span><h2>Belum ketemu catatan yang pas</h2><p>Coba ubah filter atau pencarianmu. Siapa tahu catatan yang kamu cari belum diupload.</p><a href="{% url 'articles:list' %}">Reset pencarian <b>→</b></a></div>
+        <div class="card border-0 shadow-sm"><div class="card-body text-center p-5"><h2 class="h4">Belum ketemu catatan yang pas</h2><p class="text-secondary">Coba ubah pencarian atau filternya.</p><a class="btn btn-outline-primary" href="{% url 'articles:list' %}">Reset pencarian</a></div></div>
       {% endif %}
     </section>
   </div>

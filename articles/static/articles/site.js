@@ -1,67 +1,5 @@
 (() => {
-  const intro = document.querySelector("[data-site-intro]");
-  const root = document.documentElement;
-  if (intro && root.classList.contains("intro-active")) {
-    const app = document.querySelector(".app-layout");
-    app?.setAttribute("inert", "");
-    const startedAt = performance.now();
-    let closing = false;
-    let loadHandled = false;
-    const finishIntro = () => {
-      if (closing) return;
-      closing = true;
-      root.classList.add("intro-leaving");
-      window.setTimeout(() => {
-        root.classList.remove("intro-active", "intro-leaving");
-        app?.removeAttribute("inert");
-        intro.hidden = true;
-      }, 560);
-    };
-    const afterLoad = () => {
-      if (loadHandled) return;
-      loadHandled = true;
-      window.setTimeout(finishIntro, Math.max(0, 3300 - (performance.now() - startedAt)));
-    };
-    if (document.readyState === "complete") afterLoad();
-    else window.addEventListener("load", afterLoad, { once: true });
-    window.setTimeout(finishIntro, 8000);
-  }
-
-  const landing = document.querySelector(".hero-panel");
-  const scout = document.querySelector("[data-panda-scout]");
-  if (landing && scout) {
-    landing.addEventListener("pointermove", (event) => {
-      if (event.pointerType === "touch") return;
-      const bounds = landing.getBoundingClientRect();
-      const x = (event.clientX - bounds.left) / bounds.width * 2 - 1;
-      const y = (event.clientY - bounds.top) / bounds.height * 2 - 1;
-      scout.style.setProperty("--pointer-x", `${(x * 9).toFixed(1)}px`);
-      scout.style.setProperty("--pointer-y", `${(y * 7).toFixed(1)}px`);
-      scout.style.setProperty("--look-x", `${(x * 2.2).toFixed(1)}px`);
-      scout.style.setProperty("--look-y", `${(y * 1.5).toFixed(1)}px`);
-      landing.style.setProperty("--card-tilt-x", `${(-y * 2.4).toFixed(1)}deg`);
-      landing.style.setProperty("--card-tilt-y", `${(x * 2.4).toFixed(1)}deg`);
-    });
-    landing.addEventListener("pointerleave", () => {
-      ["--pointer-x", "--pointer-y", "--look-x", "--look-y"].forEach((name) => scout.style.removeProperty(name));
-      ["--card-tilt-x", "--card-tilt-y"].forEach((name) => landing.style.removeProperty(name));
-    });
-    let boostTimer;
-    scout.addEventListener("click", () => {
-      scout.classList.remove("is-boosting");
-      void scout.offsetWidth;
-      scout.classList.add("is-boosting");
-      window.clearTimeout(boostTimer);
-      boostTimer = window.setTimeout(() => scout.classList.remove("is-boosting"), 1150);
-    });
-  }
-
   const pages = [...document.querySelectorAll("[data-wizard-page]")];
-  const filterPanel = document.querySelector("[data-filter-panel]");
-  if (filterPanel && window.matchMedia("(max-width: 780px)").matches) filterPanel.open = false;
-  document.querySelector("[data-close-filter]")?.addEventListener("click", () => {
-    if (filterPanel) filterPanel.open = false;
-  });
   const presetTags = document.querySelector("[data-preset-tags]");
   document.querySelectorAll("[data-tag-preset]").forEach((button) => {
     button.addEventListener("click", () => {
@@ -74,7 +12,6 @@
     });
   });
   const indicators = [...document.querySelectorAll("[data-step-indicator]")];
-  const progressFill = document.querySelector("[data-progress-fill]");
   const uploadForm = document.querySelector("[data-upload-form]");
   let currentStep = 1;
 
@@ -89,9 +26,10 @@
       const number = Number(item.dataset.stepIndicator);
       item.classList.toggle("is-active", number === currentStep);
       item.classList.toggle("is-done", number < currentStep);
+      item.classList.toggle("text-bg-primary", number === currentStep);
+      item.classList.toggle("text-bg-secondary", number !== currentStep);
     });
-    if (progressFill) progressFill.style.width = (((currentStep - 1) / 2) * 100) + "%";
-    uploadForm?.scrollIntoView({ behavior: "smooth", block: "start" });
+    uploadForm?.scrollIntoView({ behavior: "auto", block: "start" });
   }
 
   function selectedType() {
@@ -126,7 +64,7 @@
   });
   document.querySelectorAll("[data-step-back]").forEach((button) => button.addEventListener("click", () => setStep(currentStep - 1)));
   if (uploadForm?.querySelector(".form-error-summary")) {
-    const errorPage = uploadForm.querySelector(".field-errors")?.closest("[data-wizard-page]");
+    const errorPage = pages.find((page) => page.querySelector(".text-danger"));
     setStep(errorPage ? Number(errorPage.dataset.wizardPage) : 3);
   }
 
@@ -178,7 +116,7 @@
       item.append(label);
       if (orderedFiles.length > 1) {
         const controls = document.createElement("span");
-        controls.className = "file-order-controls";
+        controls.className = "d-flex flex-shrink-0 gap-1";
         ["↑", "↓"].forEach((symbol, offset) => {
           const move = document.createElement("button");
           move.type = "button";
@@ -293,7 +231,7 @@
     const indicator = document.querySelector("[data-reply-indicator]");
     if (parent) parent.value = button.dataset.commentReply;
     if (indicator) indicator.hidden = false;
-    document.querySelector("#comment-form")?.scrollIntoView({ behavior: "smooth" });
+    document.querySelector("#comment-form")?.scrollIntoView({ behavior: "auto" });
     document.querySelector("#comment-form textarea")?.focus();
   }));
   document.querySelector("[data-cancel-reply]")?.addEventListener("click", () => {
@@ -321,12 +259,39 @@
     event.currentTarget.textContent = active ? "Keluar fokus" : "⛶ Fokus";
   });
 
-  document.querySelector("[data-view-toggle]")?.addEventListener("click", (event) => {
-    const grid = document.querySelector("[data-note-grid]");
-    if (!grid) return;
-    grid.classList.toggle("is-list-view");
-    event.currentTarget.setAttribute("aria-pressed", grid.classList.contains("is-list-view"));
-  });
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reducedMotion && "IntersectionObserver" in window) {
+    const revealObserver = new IntersectionObserver((entries, observer) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("is-visible");
+        observer.unobserve(entry.target);
+      });
+    }, { threshold: 0.12, rootMargin: "0px 0px -32px 0px" });
+    document.querySelectorAll("[data-reveal]").forEach((item, index) => {
+      item.classList.add("reveal-pending");
+      item.style.setProperty("--reveal-delay", `${Math.min(index % 5, 4) * 65}ms`);
+      revealObserver.observe(item);
+    });
+  }
+
+  const ratingForm = document.querySelector("[data-rating-form]");
+  if (ratingForm) {
+    const ratingChoices = [...ratingForm.querySelectorAll('input[name="value"]')];
+    const ratingStatus = ratingForm.querySelector("[data-rating-status]");
+    let savingRating = false;
+    ratingChoices.forEach((choice) => choice.addEventListener("change", () => {
+      if (savingRating) return;
+      savingRating = true;
+      if (ratingStatus) {
+        ratingStatus.textContent = "Menyimpan rating...";
+        ratingStatus.classList.remove("text-success", "text-danger");
+        ratingStatus.classList.add("text-secondary");
+      }
+      if (typeof ratingForm.requestSubmit === "function") ratingForm.requestSubmit();
+      else ratingForm.submit();
+    }));
+  }
 
   uploadForm?.addEventListener("submit", (event) => {
     if (!fileInput?.files?.length || !window.XMLHttpRequest) return;

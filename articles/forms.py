@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import Collection, Comment, Rating, Report, Semester, StudyPost
+from .models import Collection, Rating, Report, StudyPost
 from .validators import validate_note_file
 
 
@@ -29,7 +29,7 @@ class StudyPostForm(forms.ModelForm):
         label="Berkas PDF",
         widget=MultipleFileInput(
             attrs={
-                "class": "file-input",
+                "class": "form-control",
                 "accept": ".pdf,application/pdf",
                 "data-file-input": "true",
             }
@@ -41,7 +41,11 @@ class StudyPostForm(forms.ModelForm):
         max_length=240,
         help_text="Pisahkan beberapa tag dengan koma.",
         widget=forms.TextInput(
-            attrs={"class": "form-control", "placeholder": "contoh: kuis, UTS, UAS", "data-preset-tags": "true"}
+            attrs={
+                "class": "form-control",
+                "placeholder": "contoh: kuis, UTS, UAS",
+                "data-preset-tags": "true",
+            }
         ),
     )
 
@@ -50,7 +54,6 @@ class StudyPostForm(forms.ModelForm):
         fields = (
             "title",
             "post_type",
-            "major",
             "semester",
             "academic_year",
             "summary",
@@ -58,7 +61,6 @@ class StudyPostForm(forms.ModelForm):
         )
         labels = {
             "post_type": "Jenis catatan",
-            "major": "Jurusan",
             "semester": "Semester",
             "academic_year": "Tahun ajaran",
             "summary": "Deskripsi singkat",
@@ -71,9 +73,13 @@ class StudyPostForm(forms.ModelForm):
             "title": forms.TextInput(
                 attrs={"class": "form-control title-input", "placeholder": "Contoh: Rangkuman struktur data", "data-autosave-field": "title"}
             ),
-            "post_type": forms.Select(attrs={"class": "form-control", "data-post-type": "true"}),
-            "major": forms.Select(attrs={"class": "form-control"}),
-            "semester": forms.Select(attrs={"class": "form-control", "data-semester": "true"}),
+            "post_type": forms.Select(attrs={"class": "form-select", "data-post-type": "true"}),
+            "semester": forms.TextInput(
+                attrs={
+                    "class": "form-control",
+                    "placeholder": "Contoh: Semester 3 atau Semester 3-4",
+                }
+            ),
             "academic_year": forms.TextInput(
                 attrs={"class": "form-control", "placeholder": "Contoh: 2026/2027"}
             ),
@@ -93,10 +99,6 @@ class StudyPostForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["major"].required = True
-        self.fields["semester"].queryset = Semester.objects.all()
-        self.fields["semester"].required = True
-        self.fields["semester"].empty_label = "Pilih semester"
         if self.instance and self.instance.pk:
             self.fields["tags_text"].initial = ", ".join(
                 self.instance.tags.values_list("name", flat=True)
@@ -130,18 +132,6 @@ class StudyPostForm(forms.ModelForm):
         return cleaned
 
 
-class CommentForm(forms.ModelForm):
-    class Meta:
-        model = Comment
-        fields = ("body",)
-        labels = {"body": "Komentar"}
-        widgets = {
-            "body": forms.Textarea(
-                attrs={"class": "form-control", "rows": 3, "placeholder": "Tulis komentar yang sopan"}
-            )
-        }
-
-
 class RatingForm(forms.ModelForm):
     class Meta:
         model = Rating
@@ -149,8 +139,14 @@ class RatingForm(forms.ModelForm):
         labels = {"value": "Nilai"}
         widgets = {
             "value": forms.Select(
-                choices=((5, "5 - Sangat membantu"), (4, "4"), (3, "3"), (2, "2"), (1, "1 - Kurang membantu")),
-                attrs={"class": "form-control"},
+                choices=(
+                    (5, "Sangat membantu (5 bintang)"),
+                    (4, "Membantu (4 bintang)"),
+                    (3, "Cukup membantu (3 bintang)"),
+                    (2, "Kurang membantu (2 bintang)"),
+                    (1, "Tidak membantu (1 bintang)"),
+                ),
+                attrs={"class": "form-select"},
             )
         }
 
@@ -161,7 +157,7 @@ class ReportForm(forms.ModelForm):
         fields = ("reason", "details")
         labels = {"reason": "Alasan", "details": "Keterangan tambahan"}
         widgets = {
-            "reason": forms.Select(attrs={"class": "form-control"}),
+            "reason": forms.Select(attrs={"class": "form-select"}),
             "details": forms.Textarea(
                 attrs={"class": "form-control", "rows": 3, "placeholder": "Jelaskan singkat (opsional)"}
             ),

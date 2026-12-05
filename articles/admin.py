@@ -3,7 +3,6 @@ from django.contrib import admin
 from .models import (
     Bookmark,
     Collection,
-    Comment,
     Course,
     NoteFile,
     Rating,
@@ -41,7 +40,6 @@ class StudyPostAdmin(admin.ModelAdmin):
     list_display = (
         "title",
         "post_type",
-        "major",
         "course",
         "semester",
         "author",
@@ -49,7 +47,7 @@ class StudyPostAdmin(admin.ModelAdmin):
         "view_count",
         "download_count",
     )
-    list_filter = ("post_type", "status", "major", "semester", "course", "academic_year")
+    list_filter = ("post_type", "status", "course", "academic_year")
     search_fields = ("title", "summary", "content", "author__username", "lecturer")
     readonly_fields = ("created_at", "updated_at", "view_count", "download_count")
     actions = ("publish_notes", "hide_notes")
@@ -73,7 +71,6 @@ class CourseAdmin(admin.ModelAdmin):
 admin.site.register(Semester)
 admin.site.register(Tag)
 admin.site.register(NoteFile)
-admin.site.register(Comment)
 admin.site.register(Rating)
 admin.site.register(Bookmark)
 admin.site.register(Collection)

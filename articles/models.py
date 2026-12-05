@@ -49,12 +49,6 @@ class StudyPost(models.Model):
         PDF = "pdf", "PDF"
         ARTICLE = "article", "Artikel"
 
-    class Major(models.TextChoices):
-        ILMU_KOMPUTER = "ilmu-komputer", "Ilmu Komputer"
-        ILMU_KOMPUTER_KKI = "ilmu-komputer-kki", "Ilmu Komputer KKI"
-        SISTEM_INFORMASI = "sistem-informasi", "Sistem Informasi"
-        KECERDASAN_ARTIFICIAL = "kecerdasan-artificial", "Kecerdasan Artificial"
-
     class Status(models.TextChoices):
         DRAFT = "draft", "Draf"
         PUBLISHED = "published", "Publik"
@@ -72,13 +66,8 @@ class StudyPost(models.Model):
         choices=PostType.choices,
         default=PostType.ARTICLE,
     )
-    major = models.CharField(
-        "Jurusan", max_length=32, choices=Major.choices, blank=True, default=""
-    )
     subject = models.CharField("Mata pelajaran atau topik", max_length=100, blank=True)
-    semester = models.ForeignKey(
-        Semester, on_delete=models.SET_NULL, null=True, blank=True, related_name="notes"
-    )
+    semester = models.CharField("Semester", max_length=80, blank=True)
     course = models.ForeignKey(
         Course, on_delete=models.SET_NULL, null=True, blank=True, related_name="notes"
     )
@@ -120,26 +109,6 @@ class NoteFile(models.Model):
 
     def __str__(self):
         return self.original_name
-
-
-class Comment(models.Model):
-    note = models.ForeignKey(
-        StudyPost, on_delete=models.CASCADE, related_name="comments"
-    )
-    author = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="note_comments"
-    )
-    parent = models.ForeignKey(
-        "self", on_delete=models.CASCADE, null=True, blank=True, related_name="replies"
-    )
-    body = models.TextField("Komentar", max_length=2000)
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        ordering = ("created_at",)
-
-    def __str__(self):
-        return f"Komentar oleh {self.author}"
 
 
 class Rating(models.Model):
