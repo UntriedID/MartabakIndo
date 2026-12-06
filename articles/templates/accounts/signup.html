@@ -1,0 +1,20 @@
+{% extends "articles/base.html" %}
+
+{% block title %}Buat akun · CatetPacil{% endblock %}
+
+{% block content %}
+  <div class="row justify-content-center align-items-center g-4 py-lg-4">
+    <div class="col-lg-5"><div class="p-3 p-lg-4"><span class="badge text-bg-primary mb-3">CATETPACIL</span><h1 class="display-6 fw-bold">Mulai berbagi catatan.</h1><p class="lead text-secondary">Akun CatetPacil terpisah dari akun SSO UI.</p></div></div>
+    <div class="col-md-9 col-lg-6 col-xl-5"><section class="card border-0 shadow-sm"><div class="card-body p-4 p-md-5">
+      <h2 class="h3 fw-bold">Buat akun CatetPacil</h2><p class="text-secondary">Buat nama pengguna dan kata sandi untuk web ini.</p>
+      <form method="post">
+        {% csrf_token %}<input type="hidden" name="next" value="{{ request.GET.next }}">
+        {% if form.non_field_errors %}<div class="alert alert-danger">{% for error in form.non_field_errors %}<p class="mb-0">{{ error }}</p>{% endfor %}</div>{% endif %}
+        {% for field in form %}<div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text|safe }}</div>{% endif %}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>{% endfor %}
+        <button class="btn btn-primary btn-lg w-100" type="submit">Buat akun</button>
+      </form>
+      <p class="text-center small mt-4 mb-0">Sudah punya akun? <a href="{% url 'account_login' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}">Masuk</a></p>
+      {% if cas_enabled %}<p class="text-center small mt-2 mb-0">Punya akun UI? <a href="{% url 'account_login' %}">Masuk dengan SSO UI</a></p>{% endif %}
+    </div></section></div>
+  </div>
+{% endblock %}

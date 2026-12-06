@@ -1,0 +1,20 @@
+[
+  {"model": "articles.semester", "pk": 1, "fields": {"number": 1, "name": "Semester 1"}},
+  {"model": "articles.semester", "pk": 2, "fields": {"number": 2, "name": "Semester 2"}},
+  {"model": "articles.semester", "pk": 3, "fields": {"number": 3, "name": "Semester 3"}},
+  {"model": "articles.semester", "pk": 4, "fields": {"number": 4, "name": "Semester 4"}},
+  {"model": "articles.semester", "pk": 5, "fields": {"number": 5, "name": "Semester 5"}},
+  {"model": "articles.semester", "pk": 6, "fields": {"number": 6, "name": "Semester 6"}},
+  {"model": "articles.semester", "pk": 7, "fields": {"number": 7, "name": "Semester 7"}},
+  {"model": "articles.semester", "pk": 8, "fields": {"number": 8, "name": "Semester 8"}},
+  {"model": "articles.course", "pk": 1, "fields": {"semester": 1, "code": "DEMO-S1-01", "name": "Contoh · Matematika"}},
+  {"model": "articles.course", "pk": 2, "fields": {"semester": 1, "code": "DEMO-S1-02", "name": "Contoh · Pengantar Komputasi"}},
+  {"model": "articles.course", "pk": 3, "fields": {"semester": 2, "code": "DEMO-S2-01", "name": "Contoh · Struktur Data"}},
+  {"model": "articles.course", "pk": 4, "fields": {"semester": 2, "code": "DEMO-S2-02", "name": "Contoh · Matematika Diskret"}},
+  {"model": "articles.course", "pk": 5, "fields": {"semester": 3, "code": "DEMO-S3-01", "name": "Contoh · Basis Data"}},
+  {"model": "articles.course", "pk": 6, "fields": {"semester": 4, "code": "DEMO-S4-01", "name": "Contoh · Rekayasa Perangkat Lunak"}},
+  {"model": "articles.course", "pk": 7, "fields": {"semester": 5, "code": "DEMO-S5-01", "name": "Contoh · Jaringan Komputer"}},
+  {"model": "articles.course", "pk": 8, "fields": {"semester": 6, "code": "DEMO-S6-01", "name": "Contoh · Kecerdasan Artifisial"}},
+  {"model": "articles.course", "pk": 9, "fields": {"semester": 7, "code": "DEMO-S7-01", "name": "Contoh · Keamanan Sistem"}},
+  {"model": "articles.course", "pk": 10, "fields": {"semester": 8, "code": "DEMO-S8-01", "name": "Contoh · Proyek Akhir"}}
+]
