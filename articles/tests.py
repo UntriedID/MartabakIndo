@@ -66,6 +66,64 @@ class ArticleTests(TestCase):
         cls.author = get_user_model().objects.create_user(username="penulis")
         cls.other = get_user_model().objects.create_user(username="pengunjung")
 
+    def test_article_editor_announces_progress_and_word_count(self):
+        self.client.force_login(self.author)
+        response = self.client.get(reverse("articles:create"))
+        self.assertContains(response, 'aria-current="step"')
+        self.assertContains(response, 'aria-live="polite" aria-atomic="true"')
+
+    def test_metadata_fields_show_word_limits(self):
+        self.client.force_login(self.author)
+        response = self.client.get(reverse("articles:create"))
+        self.assertContains(response, 'data-word-count-for="id_title" data-word-limit="25"')
+        self.assertContains(response, 'data-word-count-for="id_summary" data-word-limit="450"')
+        self.assertContains(response, '<textarea')
+
+    def test_title_and_summary_word_limits_cover_form_and_autosave(self):
+        self.client.force_login(self.author)
+        create_url = reverse("articles:create")
+        title = " ".join(["judul"] * 25)
+        summary = " ".join(["deskripsi"] * 450)
+        payload = {
+            "title": title,
+            "post_type": "article",
+            "semester": "Semester 3",
+            "academic_year": "2026/2027",
+            "summary": summary,
+            "content": "Isi catatan",
+            "rights_confirmed": True,
+            "action": "draft",
+        }
+
+        response = self.client.post(create_url, payload | {"title": " ".join(["judul"] * 26)})
+        self.assertEqual(response.context["form"].errors["title"][0], "Judul maksimal 25 kata.")
+        response = self.client.post(create_url, payload | {"summary": " ".join(["deskripsi"] * 451)})
+        self.assertEqual(response.context["form"].errors["summary"][0], "Deskripsi maksimal 450 kata.")
+
+        response = self.client.post(create_url, payload)
+        self.assertEqual(response.status_code, 302)
+        draft = StudyPost.objects.get()
+        self.assertEqual(draft.title, title)
+        self.assertEqual(draft.summary, summary)
+        autosave_url = reverse("articles:autosave", args=[draft.pk])
+        fields = {
+            "revision": draft.updated_at.isoformat(),
+            "title": title,
+            "summary": summary,
+            "content": "Isi catatan",
+        }
+        self.assertEqual(
+            self.client.post(autosave_url, fields | {"title": " ".join(["judul"] * 26)}).status_code,
+            400,
+        )
+        self.assertEqual(
+            self.client.post(autosave_url, fields | {"summary": " ".join(["deskripsi"] * 451)}).status_code,
+            400,
+        )
+        self.assertTrue(self.client.post(autosave_url, fields).json()["saved"])
+        draft.refresh_from_db()
+        self.assertEqual(draft.summary, summary)
+
     def test_draft_preview_autosave_and_publish(self):
         self.client.force_login(self.author)
         payload = {

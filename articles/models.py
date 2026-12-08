@@ -63,7 +63,7 @@ class StudyPost(models.Model):
         on_delete=models.CASCADE,
         related_name="study_posts",
     )
-    title = models.CharField("Judul", max_length=200)
+    title = models.TextField("Judul")
     post_type = models.CharField(
         "Jenis catatan",
         max_length=20,
@@ -77,7 +77,7 @@ class StudyPost(models.Model):
     )
     academic_year = models.CharField("Tahun ajaran", max_length=20, blank=True)
     lecturer = models.CharField("Dosen", max_length=120, blank=True)
-    summary = models.CharField("Ringkasan", max_length=280, blank=True)
+    summary = models.TextField("Ringkasan", blank=True)
     content = models.TextField("Isi tulisan", blank=True)
     content_format = models.CharField(
         max_length=8, choices=ContentFormat.choices, default=ContentFormat.MARKDOWN

@@ -5,7 +5,7 @@
 {% block content %}
   <a class="link-secondary text-decoration-none" href="{% url 'articles:dashboard' %}">← Kembali ke dashboard</a>
   <div class="my-3"><p class="text-primary fw-semibold small text-uppercase mb-1">Ruang berbagi</p><h1 class="h2 fw-bold">{{ page_title }}</h1><p class="text-secondary">Catatanmu bisa membantu teman belajar.</p></div>
-  <div class="d-flex align-items-center gap-2 mb-3 small text-secondary" aria-label="Langkah upload"><span class="badge rounded-pill text-bg-primary" data-step-indicator="1">1 Jenis</span><span class="flex-grow-1 border-top"></span><span class="badge rounded-pill text-bg-secondary" data-step-indicator="2">2 Konten</span><span class="flex-grow-1 border-top"></span><span class="badge rounded-pill text-bg-secondary" data-step-indicator="3">3 Info</span></div>
+  <div class="d-flex align-items-center gap-2 mb-3 small text-secondary" aria-label="Langkah upload"><span class="badge rounded-pill text-bg-primary" data-step-indicator="1" aria-current="step">1 Jenis</span><span class="flex-grow-1 border-top"></span><span class="badge rounded-pill text-bg-secondary" data-step-indicator="2">2 Konten</span><span class="flex-grow-1 border-top"></span><span class="badge rounded-pill text-bg-secondary" data-step-indicator="3">3 Info</span></div>
 
   <form id="upload-form" class="card shadow-sm" action="{{ request.path }}" method="post" enctype="multipart/form-data"
         data-upload-form data-preview-url="{% url 'articles:preview_article' %}" data-content-format="{{ form.instance.content_format }}"
@@ -35,7 +35,7 @@
           <div class="progress mt-3" data-upload-progress hidden><div class="progress-bar" data-progress-bar role="progressbar" style="width:0%" aria-label="Progres unggah"></div></div>
         </div>
         <div class="mt-4" data-article-section>
-          <div class="d-flex justify-content-between"><label class="form-label" for="{{ form.content.id_for_label }}">Isi artikel</label><small class="text-secondary"><span data-word-count>0</span> kata</small></div>
+          <div class="d-flex justify-content-between"><label class="form-label" for="{{ form.content.id_for_label }}">Isi artikel</label><small class="text-secondary" aria-live="polite" aria-atomic="true"><span data-word-count>0</span> kata</small></div>
           <div class="btn-toolbar gap-2 mb-2" role="toolbar" aria-label="Pemformatan tulisan">
             <button class="btn btn-sm btn-outline-secondary" type="button" data-wrap="**"><strong>Tebal</strong></button>
             <button class="btn btn-sm btn-outline-secondary" type="button" data-wrap="*"><em>Miring</em></button>
@@ -57,6 +57,14 @@
             <p class="form-text">Artikel ini memakai format lama.</p>
           {% else %}
             <p class="form-text">Markdown mendukung tabel, daftar tugas, catatan kaki, blok kode, dan rumus LaTeX.</p>
+            <details class="form-text mt-2">
+              <summary class="fw-semibold">Contoh format Markdown</summary>
+              <pre class="bg-body-tertiary border rounded p-3 mt-2 mb-0"><code>## Judul bagian
+
+**Tebal** dan *miring*
+- Poin pertama
+- Poin kedua</code></pre>
+            </details>
           {% endif %}
           <button class="btn btn-outline-primary btn-sm my-2" type="button" data-markdown-preview aria-controls="markdown-preview" aria-expanded="false">Pratinjau</button>
           <div id="markdown-preview" class="article-preview border rounded p-3" data-markdown-output aria-live="polite" hidden></div>
@@ -68,8 +76,8 @@
       <section class="wizard-page" data-wizard-page="3">
         <h2 class="h4">Lengkapi info catatan</h2><p class="text-secondary">Biar teman-teman gampang menemukan materi yang kamu bagikan.</p>
         <div class="row g-3 mt-2">
-          <div class="col-12"><label class="form-label" for="{{ form.title.id_for_label }}">Judul catatan</label>{{ form.title }}{% if form.title.errors %}<div class="text-danger small">{{ form.title.errors }}</div>{% endif %}</div>
-          <div class="col-12"><label class="form-label" for="{{ form.summary.id_for_label }}">Deskripsi singkat</label>{{ form.summary }}{% if form.summary.errors %}<div class="text-danger small">{{ form.summary.errors }}</div>{% endif %}</div>
+          <div class="col-12"><label class="form-label" for="{{ form.title.id_for_label }}">Judul catatan</label>{{ form.title }}<small class="form-text text-secondary text-end d-block" data-word-count-for="{{ form.title.id_for_label }}" data-word-limit="25" aria-live="polite">0/25 kata</small>{% if form.title.errors %}<div class="text-danger small">{{ form.title.errors }}</div>{% endif %}</div>
+          <div class="col-12"><label class="form-label" for="{{ form.summary.id_for_label }}">Deskripsi singkat</label>{{ form.summary }}<small class="form-text text-secondary text-end d-block" data-word-count-for="{{ form.summary.id_for_label }}" data-word-limit="450" aria-live="polite">0/450 kata</small>{% if form.summary.errors %}<div class="text-danger small">{{ form.summary.errors }}</div>{% endif %}</div>
           <div class="col-md-6"><label class="form-label" for="{{ form.semester.id_for_label }}">Semester (boleh diisi bebas)</label>{{ form.semester }}{% if form.semester.errors %}<div class="text-danger small">{{ form.semester.errors }}</div>{% endif %}</div>
           <div class="col-md-6"><label class="form-label" for="{{ form.academic_year.id_for_label }}">Tahun ajaran</label>{{ form.academic_year }}{% if form.academic_year.errors %}<div class="text-danger small">{{ form.academic_year.errors }}</div>{% endif %}</div>
           <div class="col-12"><label class="form-label" for="{{ form.tags_text.id_for_label }}">Tag</label>{{ form.tags_text }}<div class="form-text">{{ form.tags_text.help_text }}</div><div class="d-flex gap-2 mt-2"><button class="btn btn-sm btn-outline-primary" type="button" data-tag-preset="Kuis">+ Kuis</button><button class="btn btn-sm btn-outline-primary" type="button" data-tag-preset="UTS">+ UTS</button><button class="btn btn-sm btn-outline-primary" type="button" data-tag-preset="UAS">+ UAS</button></div></div>

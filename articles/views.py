@@ -19,6 +19,7 @@ from .forms import (
     StudyPostForm,
 )
 from .markdown import MAX_MARKDOWN_LENGTH
+from .validators import MAX_SUMMARY_WORDS, MAX_TITLE_WORDS, count_words
 from .models import (
     Bookmark,
     Collection,
@@ -245,16 +246,27 @@ def autosave_post(request, pk):
     title = request.POST.get("title", "").strip()
     content = request.POST.get("content", "")
     summary = request.POST.get("summary", "").strip()
-    if not title or (
-        post.content_format == StudyPost.ContentFormat.MARKDOWN
-        and len(content) > MAX_MARKDOWN_LENGTH
+    if (
+        not title
+        or count_words(title) > MAX_TITLE_WORDS
+        or count_words(summary) > MAX_SUMMARY_WORDS
+        or (
+            post.content_format == StudyPost.ContentFormat.MARKDOWN
+            and len(content) > MAX_MARKDOWN_LENGTH
+        )
     ):
-        return JsonResponse({"saved": False, "message": "Periksa judul dan panjang artikel."}, status=400)
+        return JsonResponse(
+            {
+                "saved": False,
+                "message": f"Judul maksimal {MAX_TITLE_WORDS} kata dan deskripsi maksimal {MAX_SUMMARY_WORDS} kata; periksa juga panjang artikel.",
+            },
+            status=400,
+        )
     revision = request.POST.get("revision")
     updated_at = now()
     if revision != post.updated_at.isoformat() or not StudyPost.objects.filter(
         pk=post.pk, status=StudyPost.Status.DRAFT, updated_at=post.updated_at
-    ).update(title=title[:200], content=content, summary=summary[:280], updated_at=updated_at):
+    ).update(title=title, content=content, summary=summary, updated_at=updated_at):
         return JsonResponse(
             {"saved": False, "message": "Draf berubah. Muat ulang halaman sebelum melanjutkan autosave."},
             status=409,

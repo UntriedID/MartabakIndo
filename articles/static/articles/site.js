@@ -28,6 +28,11 @@
       item.classList.toggle("is-done", number < currentStep);
       item.classList.toggle("text-bg-primary", number === currentStep);
       item.classList.toggle("text-bg-secondary", number !== currentStep);
+      if (number === currentStep) {
+        item.setAttribute("aria-current", "step");
+      } else {
+        item.removeAttribute("aria-current");
+      }
     });
     if (scroll) uploadForm?.scrollIntoView({ behavior: "auto", block: "start" });
   }
@@ -151,11 +156,30 @@
 
   const wordCount = document.querySelector("[data-word-count]");
   const articleField = document.querySelector("[data-article-section] textarea");
+  const countWords = (value) => value.trim().split(/\s+/).filter(Boolean).length;
   function updateWords() {
-    if (wordCount && articleField) wordCount.textContent = articleField.value.trim().split(/\s+/).filter(Boolean).length;
+    if (wordCount && articleField) wordCount.textContent = countWords(articleField.value);
   }
   articleField?.addEventListener("input", updateWords);
   updateWords();
+  document.querySelectorAll("[data-word-count-for]").forEach((counter) => {
+    const field = document.getElementById(counter.dataset.wordCountFor);
+    const limit = Number(counter.dataset.wordLimit);
+    if (!field || !Number.isFinite(limit)) return;
+    const updateCount = () => {
+      const count = countWords(field.value);
+      const exceedsLimit = count > limit;
+      counter.textContent = exceedsLimit
+        ? `${count}/${limit} kata — batas terlampaui`
+        : `${count}/${limit} kata`;
+      counter.classList.toggle("text-danger", exceedsLimit);
+      counter.classList.toggle("text-secondary", !exceedsLimit);
+      if (exceedsLimit) field.setAttribute("aria-invalid", "true");
+      else field.removeAttribute("aria-invalid");
+    };
+    field.addEventListener("input", updateCount);
+    updateCount();
+  });
 
   const csrf = uploadForm?.elements.csrfmiddlewaretoken?.value;
   const previewButton = uploadForm?.querySelector("[data-markdown-preview]");

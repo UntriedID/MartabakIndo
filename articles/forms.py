@@ -2,7 +2,12 @@ from django import forms
 
 from .markdown import MAX_MARKDOWN_LENGTH
 from .models import Collection, Rating, Report, StudyPost
-from .validators import validate_note_file
+from .validators import (
+    MAX_SUMMARY_WORDS,
+    MAX_TITLE_WORDS,
+    count_words,
+    validate_note_file,
+)
 
 
 class MultipleFileInput(forms.ClearableFileInput):
@@ -84,8 +89,8 @@ class StudyPostForm(forms.ModelForm):
             "academic_year": forms.TextInput(
                 attrs={"class": "form-control", "placeholder": "Contoh: 2026/2027"}
             ),
-            "summary": forms.TextInput(
-                attrs={"class": "form-control", "placeholder": "Gambaran isi catatan dalam satu kalimat", "data-autosave-field": "summary"}
+            "summary": forms.Textarea(
+                attrs={"class": "form-control", "rows": 4, "placeholder": "Gambaran isi catatan dalam beberapa kalimat", "data-autosave-field": "summary"}
             ),
             "content": forms.Textarea(
                 attrs={
@@ -105,6 +110,18 @@ class StudyPostForm(forms.ModelForm):
             self.fields["tags_text"].initial = ", ".join(
                 self.instance.tags.values_list("name", flat=True)
             )
+
+    def clean_title(self):
+        title = self.cleaned_data["title"]
+        if count_words(title) > MAX_TITLE_WORDS:
+            raise forms.ValidationError(f"Judul maksimal {MAX_TITLE_WORDS} kata.")
+        return title
+
+    def clean_summary(self):
+        summary = self.cleaned_data.get("summary", "")
+        if count_words(summary) > MAX_SUMMARY_WORDS:
+            raise forms.ValidationError(f"Deskripsi maksimal {MAX_SUMMARY_WORDS} kata.")
+        return summary
 
     def clean_files(self):
         files = self.cleaned_data.get("files", [])

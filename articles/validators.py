@@ -4,6 +4,12 @@ from django.core.exceptions import ValidationError
 
 
 MAX_NOTE_FILE_SIZE = 50 * 1024 * 1024
+
+MAX_TITLE_WORDS = 25
+MAX_SUMMARY_WORDS = 450
+
+def count_words(value):
+    return len(value.split())
 ALLOWED_FILE_TYPES = {
     "pdf": {".pdf"},
 }
