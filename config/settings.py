@@ -12,6 +12,9 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 from pathlib import Path
 
+from decouple import Csv, config
+from django.utils.module_loading import import_string
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -20,12 +23,17 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-vy61mb7&p+&dw)jb6+ludg^lmwl&l!*&a435ur5#%-)96^2%iz"
+SECRET_KEY = config("SECRET_KEY", default="django-insecure-catetpacil-local-development-only")
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = config("DEBUG", default=True, cast=bool)
+if not DEBUG:
+    SECRET_KEY = config("SECRET_KEY")
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = config("ALLOWED_HOSTS", default="localhost,127.0.0.1", cast=Csv())
+CSRF_TRUSTED_ORIGINS = config(
+    "CSRF_TRUSTED_ORIGINS", default="http://localhost:8000", cast=Csv()
+)
 
 
 # Application definition
@@ -56,7 +64,7 @@ MIDDLEWARE = [
 
 AUTHENTICATION_BACKENDS = [
     "django.contrib.auth.backends.ModelBackend",
-    "django_cas_ng.backends.CASBackend",
+    "accounts.backends.UICASBackend",
 ]
 
 CAS_SERVER_URL = "https://sso.ui.ac.id/cas/"
@@ -65,6 +73,12 @@ CAS_CREATE_USER = True
 CAS_CHECK_NEXT = True
 CAS_ADMIN_REDIRECT = False
 CAS_VERIFY_SSL_CERTIFICATE = True
+CAS_STORE_NEXT = True
+CAS_IGNORE_REFERER = True
+CAS_LOGOUT_NEXT_PAGE = "/"
+CAS_SESSION_FACTORY = lambda: import_string("accounts.backends.CASTransport")()
+CAS_LOGIN_MSG = "Berhasil masuk melalui SSO UI.%.0s"
+CAS_LOGGED_MSG = "Anda sudah masuk melalui SSO UI.%.0s"
 CAS_REDIRECT_URL = "articles:home"
 LOGIN_URL = "account_login"
 LOGIN_REDIRECT_URL = "articles:home"
@@ -93,8 +107,12 @@ WSGI_APPLICATION = "config.wsgi.application"
 
 DATABASES = {
     "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+        "ENGINE": config("DB_ENGINE", default="django.db.backends.sqlite3"),
+        "NAME": config("DB_NAME", default=str(BASE_DIR / "db.sqlite3")),
+        "USER": config("DB_USER", default=""),
+        "PASSWORD": config("DB_PASSWORD", default=""),
+        "HOST": config("DB_HOST", default=""),
+        "PORT": config("DB_PORT", default=""),
     }
 }
 
