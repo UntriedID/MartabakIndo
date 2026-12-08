@@ -1,21 +1,32 @@
-from unittest import skipUnless
 from unittest.mock import patch
-from urllib.parse import parse_qs, urlparse
-from xml.etree.ElementTree import ParseError
+from urllib.parse import parse_qs, urlencode, urlparse
 
-from django.conf import settings
-from django.contrib.auth import SESSION_KEY, get_user_model
-from django.test import TestCase
-from django.urls import reverse
-from requests.exceptions import SSLError
+from django.contrib.auth import SESSION_KEY, get_backends, get_user_model
+from django.test import TestCase, override_settings
+from django.urls import resolve, reverse
+from django_cas_ng.backends import CASBackend
+from django_cas_ng.views import LoginView as CASLoginView
+from django_cas_ng.views import LogoutView as CASLogoutView
 
 from .models import CASIdentity
 
 
 class AuthenticationTests(TestCase):
+    def test_cas_routes_use_package_views(self):
+        self.assertTrue(any(type(backend) is CASBackend for backend in get_backends()))
+        self.assertIs(resolve(reverse("cas_ng_login")).func.view_class, CASLoginView)
+        self.assertIs(resolve(reverse("cas_ng_logout")).func.view_class, CASLogoutView)
+        response = self.client.post(reverse("cas_ng_login"))
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(urlparse(response.url).path, "/cas/login")
+
     def test_local_signup_login_and_logout(self):
         username = "mahasiswa"
         password = "Local-Test-Password-123"
+        self.assertContains(
+            self.client.get(reverse("account_login")),
+            f'href="{reverse("cas_ng_login")}"',
+        )
         response = self.client.post(reverse("account_signup"), {
             "username": username, "password1": password, "password2": password,
         })
@@ -28,54 +39,84 @@ class AuthenticationTests(TestCase):
             "username": username, "password": password, "next": "//example.org",
         }), reverse("articles:home"))
 
-    @skipUnless(settings.CAS_ENABLED, "CAS is disabled")
-    @patch("accounts.backends.get_cas_client")
-    def test_verified_cas_identity_stays_separate(self, cas_client):
+    @override_settings(CAS_STORE_NEXT=False)
+    @patch("cas.CASClientV2.get_verification_response", autospec=True)
+    def test_verified_cas_identity_stays_separate(self, validation_request):
         from django_cas_ng.models import SessionTicket
 
         user = get_user_model().objects.create_user(
             username="same", email="same@example.org", password="Local-Password-123",
         )
-        cas_client.return_value.verify_ticket.return_value = (
-            "same", {"email": "same@example.org", "is_staff": True}, None,
-        )
+        validation_request.return_value = (
+            '<cas:serviceResponse xmlns:cas="http://www.yale.edu/tp/cas">'
+            "<cas:authenticationSuccess><cas:user>same</cas:user>"
+            "<cas:attributes><cas:email>same@example.org</cas:email>"
+            "<cas:is_staff>True</cas:is_staff></cas:attributes>"
+            "</cas:authenticationSuccess></cas:serviceResponse>"
+        ).encode()
         endpoint = reverse("cas_ng_login")
-        dashboard = reverse("articles:dashboard")
-        start = self.client.get(endpoint, {"next": dashboard})
+        rejected = self.client.get(endpoint, {"ticket": "unmapped"})
+        self.assertEqual(rejected.status_code, 403)
+        self.assertNotIn(SESSION_KEY, self.client.session)
+        self.assertFalse(CASIdentity.objects.exists())
+        validation_request.reset_mock()
+
+        cas_user = get_user_model().objects.create_user(username="separate-sso-user")
+        CASIdentity.objects.create(subject="same", user=cas_user)
+
+        home = reverse("core:home")
+        start = self.client.get(endpoint, {"next": reverse("articles:dashboard")})
         service = parse_qs(urlparse(start.url).query)["service"][0]
-        self.assertEqual(service, f"http://testserver{endpoint}")
-        self.assertRedirects(self.client.get(endpoint, {"ticket": "test"}), dashboard)
-        cas_user = CASIdentity.objects.get(subject="same").user
+        self.assertEqual(service, f"http://testserver{endpoint}?{urlencode({'next': home})}")
+        self.assertRedirects(
+            self.client.get(endpoint, {"ticket": "test", "next": "//example.org"}), home,
+        )
         self.assertNotEqual(cas_user.pk, user.pk)
         self.assertFalse(cas_user.has_usable_password())
         self.assertFalse(cas_user.is_staff)
         self.assertEqual(self.client.session[SESSION_KEY], str(cas_user.pk))
-        cas_client.assert_called_once()
-        self.assertEqual(cas_client.call_args.kwargs["service_url"], service)
-        self.assertEqual(self.client.get(reverse("cas_ng_logout")).status_code, 405)
+        validation_request.assert_called_once()
+        cas_client, _ = validation_request.call_args.args
+        self.assertEqual(cas_client.service_url, service)
+        self.assertTrue(cas_client.verify_ssl_certificate)
         self.assertEqual(urlparse(self.client.post(reverse("account_logout")).url).hostname, "sso.ui.ac.id")
         self.assertNotIn(SESSION_KEY, self.client.session)
         self.assertFalse(SessionTicket.objects.exists())
 
+        cas_user.username = "renamed-sso"
+        cas_user.save(update_fields=["username"])
         self.client.get(endpoint)
         self.client.get(endpoint, {"ticket": "another"})
         self.assertEqual(self.client.session[SESSION_KEY], str(cas_user.pk))
         self.assertEqual(CASIdentity.objects.count(), 1)
 
-    @skipUnless(settings.CAS_ENABLED, "CAS is disabled")
-    @patch("accounts.backends.get_cas_client")
-    def test_cas_failures_do_not_create_a_session(self, cas_client):
+        response = self.client.get(reverse("cas_ng_logout"))
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(urlparse(response.url).path, "/cas/logout")
+        self.assertNotIn(SESSION_KEY, self.client.session)
+        self.assertFalse(SessionTicket.objects.exists())
+
+    @override_settings(CAS_STORE_NEXT=True)
+    def test_cas_can_send_a_fixed_callback_instead(self):
         endpoint = reverse("cas_ng_login")
-        self.assertEqual(self.client.get(endpoint, {"ticket": "unexpected"}).status_code, 400)
-        cas_client.assert_not_called()
-        self.client.get(endpoint)
-        cas_client.return_value.verify_ticket.return_value = (None, {}, None)
-        self.assertEqual(self.client.get(endpoint, {"ticket": "invalid"}).status_code, 403)
-        self.client.get(endpoint)
-        cas_client.return_value.verify_ticket.side_effect = SSLError()
-        self.assertRedirects(self.client.get(endpoint, {"ticket": "offline"}), reverse("account_login"))
-        self.client.get(endpoint)
-        cas_client.return_value.verify_ticket.side_effect = ParseError()
-        self.assertRedirects(self.client.get(endpoint, {"ticket": "malformed"}), reverse("account_login"))
+        start = self.client.get(endpoint, {"next": reverse("articles:dashboard")})
+        service = parse_qs(urlparse(start.url).query)["service"][0]
+        self.assertEqual(service, f"http://testserver{endpoint}")
+
+    @patch("cas.CASClientV2.get_verification_response")
+    def test_cas_failures_do_not_create_a_session(self, validation_request):
+        endpoint = reverse("cas_ng_login")
+
+        for code in ("INVALID_TICKET", "INVALID_SERVICE", "UNAUTHORIZED_SERVICE"):
+            with self.subTest(code=code):
+                self.client.get(endpoint)
+                validation_request.return_value = (
+                    '<cas:serviceResponse xmlns:cas="http://www.yale.edu/tp/cas">'
+                    f'<cas:authenticationFailure code="{code}">detail penyedia</cas:authenticationFailure>'
+                    "</cas:serviceResponse>"
+                ).encode()
+                response = self.client.get(endpoint, {"ticket": "invalid"})
+                self.assertNotContains(response, "detail penyedia", status_code=403)
+
         self.assertNotIn(SESSION_KEY, self.client.session)
         self.assertFalse(CASIdentity.objects.exists())

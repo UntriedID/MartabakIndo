@@ -15,9 +15,10 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 
-from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
+from django_cas_ng.views import LoginView as CASLoginView
+from django_cas_ng.views import LogoutView as CASLogoutView
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -25,13 +26,6 @@ urlpatterns = [
     path("", include("articles.urls")),
     path("akun/", include("accounts.urls")),
     path("", include("forums.urls")),
+    path("accounts/login", CASLoginView.as_view(), name="cas_ng_login"),
+    path("accounts/logout", CASLogoutView.as_view(), name="cas_ng_logout"),
 ]
-
-if settings.CAS_ENABLED:
-    from accounts.cas_views import UICASLoginView
-    from accounts.views import logout_user
-
-    urlpatterns += [
-        path("accounts/login", UICASLoginView.as_view(), name="cas_ng_login"),
-        path("accounts/logout", logout_user, name="cas_ng_logout"),
-    ]

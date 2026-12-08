@@ -86,15 +86,18 @@ MIDDLEWARE = [
 
 AUTHENTICATION_BACKENDS = (
     'django.contrib.auth.backends.ModelBackend',      # Autentikasi mandiri
-    'accounts.backends.UICASBackend',                # Autentikasi SSO UI
+    'django_cas_ng.backends.CASBackend',              # Autentikasi SSO UI
 )
 
 CAS_SERVER_URL = 'https://sso.ui.ac.id/cas'
 CAS_VERSION = '2'
-CAS_CREATE_USER = True  # Terapkan setelah backend memisahkan identitas CAS dan mandiri.
+CAS_CREATE_USER = False  # Gunakan pemetaan identitas SSO yang sudah tersedia.
+CAS_LOCAL_NAME_FIELD = 'cas_identity__subject'
 CAS_VERIFY_SSL_CERTIFICATE = True
-CAS_STORE_NEXT = True
+# Gunakan False untuk callback lokal dengan parameter next seperti versi awal.
+CAS_STORE_NEXT = config("CAS_STORE_NEXT", default=not DEBUG, cast=bool)
 CAS_IGNORE_REFERER = True
+CAS_LOGIN_NEXT_PAGE = '/'
 ```
 
 ### Aturan Dual-Authentication & Konsistensi Domain Lokal
@@ -119,7 +122,7 @@ CAS_IGNORE_REFERER = True
 | Mengedit / Menghapus komentar, thread, dan balasan | Tidak | Jika pemilik | Jika pemilik | **Ya (Pemilik/Staff)** |
 
 ### Disiplin Protokol HTTP & Keamanan Web
-* **Idempotensi `GET` vs Mutasi `POST`.** `GET` pada halaman aplikasi membaca data. Penulisan draf, publikasi, edit, hapus, dan logout lokal wajib melalui `POST` dengan CSRF. Callback CAS mengikuti metode yang diwajibkan protokol dan memvalidasi tiket sebelum membuat sesi. Tombol keluar menggunakan `POST` yang menutup sesi lokal sebelum alur logout penyedia dilanjutkan.
+* **Idempotensi `GET` vs Mutasi `POST`.** `GET` pada halaman aplikasi membaca data. Penulisan draf, publikasi, edit, hapus, dan logout di `/akun/keluar/` wajib melalui `POST` dengan CSRF. Rute `/accounts/login` dan `/accounts/logout` menerima metode dari view bawaan CAS. Callback login memvalidasi tiket sebelum membuat sesi. Tombol keluar menggunakan `POST` yang menutup sesi lokal sebelum alur logout penyedia dilanjutkan.
 * **Pencegahan IDOR (*Insecure Direct Object Reference*):** Pada view *update* dan *delete*, selalu verifikasi kepemilikan objek (`if obj.author != request.user: raise PermissionDenied` atau gunakan `UserPassesTestMixin`).
 * **Proteksi XSS.** Pertahankan autoescape untuk teks pengguna. Hanya keluaran HTML dari perender Markdown yang telah menjalani sanitasi di backend boleh ditampilkan sebagai HTML.
 

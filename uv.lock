@@ -358,7 +358,6 @@ dependencies = [
     { name = "psycopg", extra = ["binary"] },
     { name = "pygments" },
     { name = "python-decouple" },
-    { name = "requests" },
 ]
 
 [package.metadata]
@@ -374,7 +373,6 @@ requires-dist = [
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.9" },
     { name = "pygments", specifier = ">=2.21.0" },
     { name = "python-decouple", specifier = ">=3.8" },
-    { name = "requests", specifier = ">=2.34.2" },
 ]
 
 [[package]]

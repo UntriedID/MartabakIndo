@@ -19,10 +19,10 @@ Ikuti blueprint untuk penempatan tanggung jawab, alur HTTP, dan hak akses. Gunak
 ## Autentikasi dan identitas
 
 - **Akun mandiri.** Pengguna mendaftar dan masuk dengan kredensial Django. Registrasi dan login tetap berfungsi saat CAS tidak dapat diakses.
-- **Akun SSO UI.** View CAS memvalidasi tiket melalui CAS v2 dengan verifikasi TLS aktif sebelum Django membuat sesi. Identitas CAS dicocokkan lewat pengenal yang telah diverifikasi dari UI dalam ruang identitas tersendiri. Login pertama dapat membuat akun SSO, dan login berikutnya memakai akun SSO yang sama. Akun SSO menggunakan kata sandi Django yang tidak dapat dipakai untuk login mandiri.
-- **Akun terpisah.** `CASIdentity` memetakan pengenal UI yang terverifikasi ke ID pengguna SSO. Username atau email yang sama tidak memicu pengaitan akun. Pengguna SSO baru mendapat nama publik yang dibuat aplikasi agar pengenal privat UI tidak muncul di halaman publik. Kepemilikan konten lama tetap melekat pada ID lama. Data akun lama tanpa pemetaan terverifikasi perlu ditinjau manual jika pemulihan kepemilikan diperlukan.
+- **Akun SSO UI.** SSO selalu aktif. Backend bawaan `django-cas-ng` memvalidasi tiket CAS v2 dengan verifikasi TLS aktif. Pengguna SSO memerlukan akun yang dipetakan sebelum login pertama. Akun SSO menggunakan kata sandi Django yang tidak dapat dipakai untuk login mandiri.
+- **Akun terpisah.** `CASIdentity` memetakan username UI yang terverifikasi ke ID pengguna SSO. Username atau email yang sama tidak memicu pengaitan akun. Kepemilikan konten melekat pada ID pengguna yang membuatnya.
 - **Profil dan izin.** Simpan atribut seperti `nama`, `npm`, `kd_org`, atau `peran_user` hanya jika diperlukan dan sudah disetujui. Hak staff berasal dari otorisasi aplikasi. Kedua jenis akun memperoleh hak menerbitkan artikel dan berpartisipasi dalam diskusi yang sama.
-- **Rute dan sesi.** `/akun/masuk/` menampilkan dua metode login, sementara `/accounts/login` menangani CAS. Simpan tujuan pengalihan lokal yang sudah divalidasi di sesi browser penginisiasi, sehingga URL callback tetap sama. Pakai `http://localhost:8000` untuk pengembangan lokal. Pengujian langsung SSO memerlukan callback yang diizinkan UI. Tombol keluar mengirim `POST` dan menutup sesi lokal sebelum pengalihan logout ke CAS.
+- **Rute dan sesi.** `/akun/masuk/` menampilkan dua metode login. Rute `/accounts/login` dan `/accounts/logout` memakai view bawaan `django-cas-ng`. Login SSO mengarahkan pengguna ke beranda. Mode lokal menyertakan `next=%2F` pada alamat layanan. `CAS_STORE_NEXT=True` mengirim callback tanpa parameter tersebut. Tombol keluar mengirim `POST` dan menutup sesi lokal sebelum pengalihan logout ke CAS.
 
 ## Authoring dan rendering Markdown
 

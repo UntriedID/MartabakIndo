@@ -3,7 +3,7 @@ from django.db import models
 
 
 class CASIdentity(models.Model):
-    """A verified UI identity, independent from CatetPacil login names."""
+    """The verified UI identity for a dedicated CatetPacil user."""
 
     subject = models.CharField(max_length=255, unique=True)
     user = models.OneToOneField(

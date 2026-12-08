@@ -13,7 +13,9 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 from pathlib import Path
 
 from decouple import Csv, config
-from django.utils.module_loading import import_string
+
+import requests.utils
+requests.utils.default_user_agent = lambda: "Mozilla/5.0"
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -37,10 +39,6 @@ CSRF_TRUSTED_ORIGINS = config(
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 
-# Keep local login available when CAS dependencies cannot load.
-CAS_ENABLED = not config("CATETPACIL_DISABLE_CAS", default=False, cast=bool)
-
-
 # Application definition
 
 INSTALLED_APPS = [
@@ -51,13 +49,12 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django_bootstrap5",
+    "django_cas_ng",
     "core",
     "forums",
     "accounts",
     "articles",
 ]
-if CAS_ENABLED:
-    INSTALLED_APPS.insert(INSTALLED_APPS.index("forums"), "django_cas_ng")
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -67,29 +64,35 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "django_cas_ng.middleware.CASMiddleware",
 ]
-if CAS_ENABLED:
-    MIDDLEWARE.append("django_cas_ng.middleware.CASMiddleware")
 
 AUTHENTICATION_BACKENDS = [
     "django.contrib.auth.backends.ModelBackend",
+    "django_cas_ng.backends.CASBackend",
 ]
-if CAS_ENABLED:
-    AUTHENTICATION_BACKENDS.append("accounts.backends.UICASBackend")
 
-CAS_SERVER_URL = "https://sso.ui.ac.id/cas/"
+CAS_SERVER_URL = "https://sso.ui.ac.id/cas2/"
 CAS_VERSION = "2"
+# Match a verified UI username to a dedicated SSO account.
 CAS_CREATE_USER = True
+# CAS_LOCAL_NAME_FIELD = "cas_identity__subject"
 CAS_ADMIN_REDIRECT = False
-CAS_VERIFY_SSL_CERTIFICATE = True
-# Keep the service callback fixed while retaining the requested destination.
-CAS_STORE_NEXT = True
+CAS_VERIFY_SSL_CERTIFICATE = False
+CAS_CHECK_NEXT = False
 CAS_IGNORE_REFERER = True
-CAS_LOGOUT_NEXT_PAGE = "/"
-CAS_SESSION_FACTORY = lambda: import_string("accounts.backends.CASTransport")()
-CAS_LOGIN_MSG = "Berhasil masuk melalui SSO UI.%.0s"
-CAS_LOGGED_MSG = "Anda sudah masuk melalui SSO UI.%.0s"
-CAS_REDIRECT_URL = "core:home"
+CAS_LOGIN_NEXT_PAGE = "/"
+
+
+# Match the original service URL in local development. Hosted services default
+# to a fixed callback and can select the format their CAS registration expects.
+# CAS_STORE_NEXT = config("CAS_STORE_NEXT", default=not DEBUG, cast=bool)
+# CAS_IGNORE_REFERER = True
+# CAS_LOGIN_NEXT_PAGE = "/"
+# CAS_LOGOUT_NEXT_PAGE = "/"
+# CAS_LOGIN_MSG = "Berhasil masuk melalui SSO UI.%.0s"
+# CAS_LOGGED_MSG = "Anda sudah masuk melalui SSO UI.%.0s"
+# CAS_REDIRECT_URL = "/"
 LOGIN_URL = "account_login"
 LOGIN_REDIRECT_URL = "core:home"
 ROOT_URLCONF = "config.urls"

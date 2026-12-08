@@ -1,6 +1,3 @@
-from unittest import skipUnless
-
-from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
@@ -171,9 +168,8 @@ class ArticleTests(TestCase):
         )
         self.assertEqual(response.json(), {"saved": True, "value": 5, "average": 5.0, "count": 1})
 
-    @skipUnless(settings.CAS_ENABLED, "CAS is disabled")
     def test_cas_session_can_publish(self):
-        self.client.force_login(self.author, backend="accounts.backends.UICASBackend")
+        self.client.force_login(self.author, backend="django_cas_ng.backends.CASBackend")
         response = self.client.post(reverse("articles:create"), {
             "title": "Artikel SSO", "post_type": "article",
             "semester": "Semester 3-4", "rights_confirmed": True, "action": "publish",

@@ -32,7 +32,7 @@ Buka `http://localhost:8000/`. Migrasi menyiapkan database SQLite yang siap dipa
 
 ## Cara menggunakan
 
-- **Masuk.** Buat akun lokal di `/akun/daftar/` atau masuk melalui `/akun/masuk/`. SSO UI memerlukan persetujuan pengelola UI untuk URL callback `http://localhost:8000/accounts/login`. Login lokal tetap tersedia tanpa SSO. [Panduan penyiapan CAS](docs/cas-sso-setup.md)
+- **Masuk.** Buat akun lokal di `/akun/daftar/` atau masuk melalui `/akun/masuk/`. SSO UI memakai callback `/accounts/login` dan memerlukan pemetaan ke akun CatetPacil khusus SSO. [Panduan penyiapan CAS](docs/cas-sso-setup.md)
 - **Cari catatan.** Buka **Jelajahi catatan** untuk mencari judul atau menyaring catatan. Catatan publik bisa dibaca tanpa akun.
 - **Bagikan catatan.** Setelah masuk, pilih **Tambah catatan**. Tulis Markdown dan gunakan **Pratinjau**, atau unggah PDF. Isian semester menerima teks bebas seperti `Semester 3-4`. Pilih **Simpan draf** atau **Publikasikan**. Kelola catatan dari **Dashboard**.
 - **Berdiskusi.** Beri komentar di halaman catatan atau buka **Forum** untuk membuat topik dan membalas diskusi.
@@ -51,8 +51,6 @@ Buka `http://localhost:8000/admin/` dan masuk dengan akun tersebut.
 uv run python manage.py check
 uv run python manage.py test
 ```
-
-Jalankan `CATETPACIL_DISABLE_CAS=1 uv run python manage.py test` untuk menguji aplikasi dalam mode login mandiri.
 
 ## Penyimpanan lokal
 
