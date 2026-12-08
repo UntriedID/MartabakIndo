@@ -55,7 +55,7 @@ project_root/
 ### Aturan Ketergantungan Antar-App (Anti-Circular Import)
 Nama dalam diagram adalah acuan blueprint. Repo saat ini memakai `articles` dan `forums`. Pertahankan nama paket, label aplikasi Django, migrasi, dan URL yang sudah digunakan apabila fitur dapat dibuat tanpa perubahan tersebut. Periksa konfigurasi aktual sebelum menyalin contoh dari dokumen ini.
 
-* **`core/`**: Mengelola halaman informasi statis, *context processors* global, dan template induk (`base.html`). Boleh meneruskan rute beranda ke view artikel untuk pencarian dan daftar catatan. Akses ORM untuk catatan dan forum tetap di app pemiliknya.
+* **`core/`**: Mengelola rute beranda, navigasi, dan template induk di `core/templates/core/base.html`. Template beranda menampilkan daftar catatan terbaru melalui tag template milik `articles`. Akses ORM untuk catatan dan forum tetap di app pemiliknya.
 * **`accounts/`**: Mengelola model pengguna, autentikasi SSO CAS, login/logout mandiri, dan halaman profil. Menjadi fondasi bagi app lain.
 * **`article/`**: Mengelola daur hidup catatan artikel dan PDF, perender Markdown, serta fitur terkait catatan.
 * **`forum/`**: Mengelola komentar pada catatan serta topik dan balasan mandiri. Relasi topik ke catatan bersifat opsional. Terapkan hak baca catatan sebelum menampilkan tautan atau metadata terkait.
@@ -151,7 +151,7 @@ CAS_IGNORE_REFERER = True
    * **JANGAN** menggunakan tag `{% set %}` ala Jinja2; gunakan `{% with %}` jika perlu variabel lokal.
    * **JANGAN** menulis logika bisnis kompleks di dalam HTML; proses data di `views.py` atau metode model.
 2. **Hierarki Template:**
-   * `templates/base.html`: Kerangka utama HTML5, memuat CDN/aset Bootstrap 5 CSS & JS bundle, navbar (`includes/_navbar.html`), dan kontainer notifikasi (`includes/_messages.html`).
+   * `core/templates/core/base.html`: Kerangka utama HTML5 dengan Bootstrap 5, navbar, dan notifikasi. App lain mewarisinya dengan `{% extends "core/base.html" %}`.
    * `templates/<app_name>/<action>.html`: Setiap app menyimpan template spesifiknya di dalam subfolder sesuai nama app (contoh: `article/templates/article/article_list.html`).
 3. **Bootstrap 5 & Vanilla JS:**
    * Manfaatkan sistem grid Bootstrap (`container`, `row`, `col-md-*`), komponen `card`, `navbar`, `badge`, dan `alert` untuk pesan Django (`django.contrib.messages`).

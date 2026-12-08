@@ -33,5 +33,5 @@ class UICASLoginView(CASLoginView):
     def post(self, request, *args, **kwargs):
         # The provider may post a single logout notification to this callback.
         request.POST = request.POST.copy()
-        request.POST["next"] = resolve_url("articles:home")
+        request.POST["next"] = resolve_url("core:home")
         return super().post(request, *args, **kwargs)

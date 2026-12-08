@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django_bootstrap5",
+    "core",
     "forums",
     "accounts",
     "articles",
@@ -88,9 +89,9 @@ CAS_LOGOUT_NEXT_PAGE = "/"
 CAS_SESSION_FACTORY = lambda: import_string("accounts.backends.CASTransport")()
 CAS_LOGIN_MSG = "Berhasil masuk melalui SSO UI.%.0s"
 CAS_LOGGED_MSG = "Anda sudah masuk melalui SSO UI.%.0s"
-CAS_REDIRECT_URL = "articles:home"
+CAS_REDIRECT_URL = "core:home"
 LOGIN_URL = "account_login"
-LOGIN_REDIRECT_URL = "articles:home"
+LOGIN_REDIRECT_URL = "core:home"
 ROOT_URLCONF = "config.urls"
 
 TEMPLATES = [

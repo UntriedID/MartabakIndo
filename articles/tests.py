@@ -60,6 +60,7 @@ class EmptySiteTests(TestCase):
         note = StudyPost.objects.get(title="Catatan pertama")
         self.assertRedirects(response, reverse("articles:detail", args=[note.pk]))
         self.assertContains(Client().get(explore), note.title)
+        self.assertContains(Client().get(reverse("core:home")), note.title)
 
 
 class ArticleTests(TestCase):
@@ -89,6 +90,7 @@ class ArticleTests(TestCase):
         self.assertRedirects(saved, edit_url)
         self.assertContains(self.client.get(edit_url), f'data-revision="{draft.updated_at.isoformat()}"')
         self.assertEqual(Client().get(detail_url).status_code, 404)
+        self.assertNotContains(Client().get(reverse("core:home")), draft.title)
         self.assertNotContains(Client().get(reverse("articles:list")), "Topik Catatan")
 
         autosave = reverse("articles:autosave", args=[draft.pk])

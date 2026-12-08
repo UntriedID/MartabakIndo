@@ -32,21 +32,6 @@ from .models import (
     Tag,
 )
 
-def home(request):
-    published = StudyPost.objects.filter(status=StudyPost.Status.PUBLISHED)
-    latest = (
-        published.select_related("author", "course")
-        .annotate(rating_average=Avg("ratings__value"))
-        .order_by("-created_at")[:6]
-    )
-    return render(
-        request,
-        "articles/home.html",
-        {
-            "latest": latest,
-        },
-    )
-
 
 def explore(request):
     posts = (

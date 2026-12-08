@@ -13,7 +13,7 @@
 <body class="bg-body-tertiary">
   <nav class="navbar navbar-expand-lg bg-white border-bottom sticky-top" aria-label="Navigasi utama">
     <div class="container">
-      <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" href="{% url 'articles:home' %}">
+      <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" href="{% url 'core:home' %}">
         <img class="brand-logo" src="{% static 'articles/images/panda-mark-cutout.png' %}" alt="">
         <span>CatetPacil<small class="d-block text-secondary brand-caption">CATATAN FASILKOM</small></span>
       </a>
@@ -22,7 +22,7 @@
       </button>
       <div class="collapse navbar-collapse" id="mainNavigation">
         <div class="navbar-nav me-auto ms-lg-4">
-          <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="{% url 'articles:home' %}">Beranda</a>
+          <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="{% url 'core:home' %}">Beranda</a>
           <a class="nav-link {% if '/jelajahi/' in request.path %}active{% endif %}" href="{% url 'articles:list' %}">Jelajahi catatan</a>
           <a class="nav-link {% if '/forum/' in request.path %}active{% endif %}" href="{% url 'forums:list' %}">Forum</a>
           {% if user.is_authenticated %}<a class="nav-link {% if '/dashboard/' in request.path %}active{% endif %}" href="{% url 'articles:dashboard' %}">Dashboard</a>{% endif %}

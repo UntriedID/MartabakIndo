@@ -7,7 +7,7 @@ CatetPacil membantu mahasiswa Fasilkom UI menerbitkan dan menemukan catatan kuli
 | Paket aktif | Tanggung jawab |
 | --- | --- |
 | `config` | Konfigurasi Django, middleware, backend autentikasi, database, dan rute tingkat proyek. |
-| `core` | Rangka halaman bersama, navigasi, dan halaman informasi. Rute beranda saat ini diteruskan ke `articles`, yang menyiapkan data pencarian dan catatan terbaru. |
+| `core` | Rute beranda, navigasi, dan template dasar bersama. Beranda menampilkan daftar catatan terbaru melalui tag template milik `articles`. |
 | `accounts` | Registrasi mandiri, halaman dual-login, integrasi CAS, sesi, dan data profil yang telah disetujui. |
 | `articles` | `StudyPost` untuk artikel dan PDF, penerbitan dan draf, perender Markdown, pencarian berdasarkan semester bebas, rating, koleksi, dan laporan catatan. |
 | `forums` | Komentar dan balasan pada catatan, serta topik dan balasan mandiri, dengan moderasi melalui izin staff. |

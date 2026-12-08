@@ -1,11 +1,14 @@
 from django.urls import path
 
+from core.views import home
+
 from . import views
 
 app_name = "articles"
 
 urlpatterns = [
-    path("", views.home, name="home"),
+    # Preserve the existing articles:home reverse name.
+    path("", home, name="home"),
     path("jelajahi/", views.explore, name="list"),
     path("dashboard/", views.dashboard, name="dashboard"),
     path("upload/", views.create_post, name="create"),

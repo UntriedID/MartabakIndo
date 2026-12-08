@@ -1,0 +1,18 @@
+<section aria-labelledby="latest-title">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3" data-reveal>
+    <div><p class="text-primary fw-semibold small text-uppercase mb-1">Dari teman-teman Pacil</p><h2 id="latest-title" class="h3 mb-0">Catatan terbaru</h2></div>
+    <a class="link-primary fw-semibold text-decoration-none" href="{% url 'articles:list' %}">Jelajahi semua catatan <span aria-hidden="true">→</span></a>
+  </div>
+  {% if latest %}
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+      {% for note in latest %}{% include "articles/partials/note_card.html" with post=note %}{% endfor %}
+    </div>
+  {% else %}
+    <div class="home-empty text-center p-5" data-reveal>
+      <span class="home-empty__icon mb-3 d-inline-flex align-items-center justify-content-center rounded-4 bg-warning-subtle text-warning-emphasis fs-4" aria-hidden="true">✦</span>
+      <h2 class="h4">Belum ada catatan yang dibagikan</h2>
+      <p class="text-secondary">Kalau kamu punya rangkuman kuliah, kamu bisa mulai membagikannya.</p>
+      <a class="btn btn-primary" href="{% if user.is_authenticated %}{% url 'articles:create' %}{% else %}{% url 'account_login' %}{% endif %}">Bagikan catatan</a>
+    </div>
+  {% endif %}
+</section>

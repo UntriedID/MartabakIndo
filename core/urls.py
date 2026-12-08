@@ -1,3 +1,7 @@
-from django.urls import include, path
+from django.urls import path
 
-urlpatterns = [path("", include("articles.urls"))]
+from . import views
+
+app_name = "core"
+
+urlpatterns = [path("", views.home, name="home")]

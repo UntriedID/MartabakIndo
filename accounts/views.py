@@ -21,7 +21,7 @@ class AccountLoginView(LoginView):
 
 def signup(request):
     if request.user.is_authenticated:
-        return redirect("articles:home")
+        return redirect("core:home")
 
     if request.method == "POST":
         form = CatetPacilUserCreationForm(request.POST)
@@ -34,7 +34,7 @@ def signup(request):
                 next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
             ):
                 return redirect(next_url)
-            return redirect("articles:home")
+            return redirect("core:home")
 
     else:
         form = CatetPacilUserCreationForm()
@@ -55,4 +55,4 @@ def logout_user(request):
 
     logout(request)
     messages.success(request, "Kamu sudah keluar dari CatetPacil.")
-    return redirect("articles:home")
+    return redirect("core:home")
