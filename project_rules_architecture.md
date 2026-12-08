@@ -55,9 +55,9 @@ Saat penulis membuka halaman edit, browser mengirim `GET` ke `urls.py`. View mem
 2. **Artikel Markdown.** Pastikan akun lokal dan SSO sama-sama dapat membuat draf, membuka pratinjau, menerbitkan, dan mengedit artikelnya. Verifikasi kesetaraan pratinjau dan tampilan publik, dukungan sintaks, sanitasi, serta status draf dan publik. Uji bahwa pengguna lain tidak bisa menyunting draf atau membuka berkas privat. Periksa tampilan artikel lama dan alur PDF dengan data representatif.
 3. **Diskusi.** Verifikasi komentar dan balasan pada catatan, pembuatan topik tanpa catatan terkait, serta edit dan hapus oleh pemilik atau staff. Tautan forum hanya menampilkan catatan publik.
 
-Jalankan verifikasi Django menggunakan PowerShell dan `uv`.
+Jalankan verifikasi Django dari shell Linux menggunakan `uv`.
 
-```powershell
+```sh
 uv run python manage.py check
 uv run python manage.py test
 uv run python manage.py runserver localhost:8000

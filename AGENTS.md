@@ -21,7 +21,7 @@ Kedua jalur memakai akun terpisah. Catatan, komentar, dan hak akses melekat pada
 | **UI & Styling** | HTML5 + Bootstrap 5.3+ | *Bootstrap-first* (utamakan kelas utilitas & komponen bawaan). |
 | **Interactivity** | Vanilla JavaScript (ES6+) *(Opsional)* | Minimalis (*progressive enhancement*); dilarang memakai React/Vue/jQuery. |
 | **Database** | SQLite (Local Dev) / PostgreSQL *(Opsional)* | Gunakan Django ORM sepenuhnya; konfigurasi via environment variables. |
-| **OS & CLI** | Windows (PowerShell) | Semua perintah terminal wajib menggunakan sintaks PowerShell dan `uv run`. |
+| **OS & CLI** | Linux | Gunakan sintaks shell standar dan jalankan perintah Python melalui `uv run`. |
 | **Version Control** | Git & GitHub (CLI & VS Code) | Wajib menerapkan *atomic commits* serta melacak `pyproject.toml` & `uv.lock`. |
 
 ---
@@ -161,17 +161,18 @@ CAS_IGNORE_REFERER = True
 
 ---
 
-## 8. Standard Operating Commands (Windows PowerShell, `uv`, & Git)
+## 8. Perintah standar (shell Linux, `uv`, dan Git)
 
-### Perintah PowerShell Harian (`uv`)
-```powershell
+### Perintah harian (`uv`)
+
+```sh
 # 1. Sinkronisasi environment & dependensi dari pyproject.toml / uv.lock
 uv sync
 
 # 2. Menambah atau menghapus package (otomatis memperbarui pyproject.toml & uv.lock)
 uv add django django-cas-ng
 uv add --dev ruff
-uv remove <nama-package>
+uv remove nama-package
 
 # 3. Siklus Migrasi Database & Menjalankan Server (Wajib localhost:8000 untuk SSO)
 uv run python manage.py makemigrations
@@ -206,7 +207,7 @@ Proyek ini juga berfungsi sebagai medium pembelajaran aktif untuk memperdalam **
 3. **Pengembangan Bertahap (*Incremental Vertical Slices*):**
    Hindari menghasilkan puluhan file sekaligus dalam satu respons. Bangun fitur secara vertikal dari lapisan paling dasar ke permukaan:
    `1. Model & Migration` -> `2. Form & Validasi` -> `3. View & Permission` -> `4. URL Routing` -> `5. Template Bootstrap` -> `6. Verifikasi (manage.py check/test) & Git Commit`.
-4. **Sertakan Perintah PowerShell (`uv`) & Git Eksplisit:**
+4. **Sertakan perintah shell Linux dan Git yang eksplisit.**
    Di akhir setiap langkah implementasi, cantumkan perintah `uv run python manage.py ...` yang perlu dijalankan serta saran pesan `git commit` yang relevan.
 5. **Verifikasi Konteks Terlebih Dahulu:**
    Sebelum menulis kode yang berinteraksi dengan file lain, periksa terlebih dahulu isi `settings.py`, `models.py`, dan `urls.py` yang sudah ada agar penamaan variabel, `app_name`, dan relasi model tetap konsisten.

@@ -16,32 +16,39 @@ CatetPacil adalah ruang untuk mahasiswa Fasilkom UI berbagi dan mencari catatan 
 
 Rencana autentikasi, penerbitan Markdown, dan forum mandiri ada di [Arsitektur CatetPacil](project_rules_architecture.md). Rancangan layar ada di [Wireframe CatetPacil](docs/catetpacil-wireframes.md).
 
-## Menjalankan di Windows
+## Instalasi di Linux
 
-Buka PowerShell di folder project, lalu jalankan:
+Pasang `uv` jika belum tersedia. Proyek memakai Python 3.12.7 sesuai `.python-version`. [Panduan instalasi uv](https://docs.astral.sh/uv/getting-started/installation/)
 
-```powershell
+Jalankan perintah berikut dari folder repositori. `uv` menyiapkan lingkungan Python dan memasang dependensi dari `uv.lock`.
+
+```sh
 uv sync --locked
 uv run python manage.py migrate
 uv run python manage.py loaddata catetpacil_demo
 uv run python manage.py runserver localhost:8000
 ```
 
-Buka `http://localhost:8000/`. Data awal menambahkan delapan semester dan sepuluh mata kuliah berlabel **DEMO** untuk contoh tampilan. Filter jurusan menyediakan empat pilihan program studi.
+Buka `http://localhost:8000/`. Jalankan `loaddata` sekali saat menyiapkan database baru untuk mengisi pilihan semester dan contoh mata kuliah. Konfigurasi bawaan sudah cukup untuk menjalankan SQLite. Jika perlu mengubah pengaturan lokal, salin `.env.example` ke `.env` lalu sesuaikan nilainya.
 
-Untuk membuat akun admin lokal:
+## Cara menggunakan
 
-```powershell
+- **Masuk.** Buat akun lokal di `/akun/daftar/` atau masuk melalui `/akun/masuk/`. SSO UI memerlukan persetujuan pengelola UI untuk URL callback `http://localhost:8000/accounts/login`. Login lokal tetap tersedia tanpa SSO.
+- **Cari catatan.** Buka **Jelajahi catatan** untuk mencari judul atau menyaring catatan. Catatan publik bisa dibaca tanpa akun.
+- **Bagikan catatan.** Setelah masuk, pilih **Tambah catatan**. Tulis Markdown dan gunakan **Pratinjau**, atau unggah PDF. Pilih **Simpan draf** atau **Publikasikan**. Kelola catatan dari **Dashboard**.
+- **Berdiskusi.** Beri komentar di halaman catatan atau buka **Forum** untuk membuat topik dan membalas diskusi.
+
+Jika perlu akses Django Admin, buat akun admin lokal dari terminal lain.
+
+```sh
 uv run python manage.py createsuperuser
 ```
 
-Lalu buka `http://localhost:8000/admin/`. Untuk pengguna biasa, buka `http://localhost:8000/akun/masuk/` untuk mengakses tombol SSO UI dan formulir akun CatetPacil. Akun baru bisa dibuat di `/akun/daftar/`.
+Buka `http://localhost:8000/admin/` dan masuk dengan akun tersebut.
 
-Integrasi CAS memakai `https://sso.ui.ac.id/cas/`. Login SSO hanya bisa selesai jika pengelola UI mengizinkan alamat layanan CatetPacil. Akun CatetPacil biasa dapat dipakai terpisah dari SSO. Jangan simpan kata sandi SSO di project.
+## Verifikasi instalasi
 
-Untuk memeriksa instalasi dan menjalankan pengujian.
-
-```powershell
+```sh
 uv run python manage.py check
 uv run python manage.py test
 ```
