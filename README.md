@@ -13,7 +13,7 @@ CatetPacil adalah ruang untuk mahasiswa Fasilkom UI berbagi dan mencari catatan 
 - Moderasi laporan melalui Django Admin.
 - Tampilan responsif untuk komputer dan ponsel.
 
-Wireframe halaman dan catatan fitur yang masih sederhana ada di [docs/catetpacil-wireframes.md](docs/catetpacil-wireframes.md).
+Rencana autentikasi, penerbitan Markdown, dan forum mandiri ada di [Arsitektur CatetPacil](project_rules_architecture.md). Rancangan layar ada di [Wireframe CatetPacil](docs/catetpacil-wireframes.md).
 
 ## Menjalankan di Windows
 
@@ -23,10 +23,10 @@ Buka PowerShell di folder project, lalu jalankan:
 uv sync --locked
 uv run python manage.py migrate
 uv run python manage.py loaddata catetpacil_demo
-uv run python manage.py runserver
+uv run python manage.py runserver localhost:8000
 ```
 
-Buka `http://127.0.0.1:8000/`. Data awal menambahkan delapan semester dan sepuluh mata kuliah berlabel **DEMO** untuk contoh tampilan. Filter jurusan menyediakan empat pilihan program studi.
+Buka `http://localhost:8000/`. Data awal menambahkan delapan semester dan sepuluh mata kuliah berlabel **DEMO** untuk contoh tampilan. Filter jurusan menyediakan empat pilihan program studi.
 
 Untuk membuat akun admin lokal:
 
@@ -34,7 +34,7 @@ Untuk membuat akun admin lokal:
 uv run python manage.py createsuperuser
 ```
 
-Lalu buka `http://127.0.0.1:8000/admin/`. Untuk pengguna biasa, buka `http://127.0.0.1:8000/akun/masuk/`; di sana tersedia tombol SSO UI dan formulir akun CatetPacil. Akun baru bisa dibuat di `/akun/daftar/`.
+Lalu buka `http://localhost:8000/admin/`. Untuk pengguna biasa, buka `http://localhost:8000/akun/masuk/` untuk mengakses tombol SSO UI dan formulir akun CatetPacil. Akun baru bisa dibuat di `/akun/daftar/`.
 
 Integrasi CAS memakai `https://sso.ui.ac.id/cas/`. Login SSO hanya bisa selesai jika pengelola UI mengizinkan alamat layanan CatetPacil. Akun CatetPacil biasa dapat dipakai terpisah dari SSO. Jangan simpan kata sandi SSO di project.
 
