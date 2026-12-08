@@ -1,5 +1,6 @@
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
+from xml.etree.ElementTree import ParseError
 
 from django.contrib.auth import SESSION_KEY, get_user_model
 from django.test import TestCase
@@ -28,7 +29,9 @@ class AuthenticationTests(TestCase):
 
     @patch("accounts.backends.get_cas_client")
     def test_verified_cas_identity_stays_separate(self, cas_client):
-        user = get_user_model().objects.create_user(username="same", password="Local-Password-123")
+        user = get_user_model().objects.create_user(
+            username="same", email="same@example.org", password="Local-Password-123",
+        )
         cas_client.return_value.verify_ticket.return_value = (
             "same", {"email": "same@example.org", "is_staff": True}, None,
         )
@@ -66,5 +69,8 @@ class AuthenticationTests(TestCase):
         self.client.get(endpoint)
         cas_client.return_value.verify_ticket.side_effect = SSLError()
         self.assertRedirects(self.client.get(endpoint, {"ticket": "offline"}), reverse("account_login"))
+        self.client.get(endpoint)
+        cas_client.return_value.verify_ticket.side_effect = ParseError()
+        self.assertRedirects(self.client.get(endpoint, {"ticket": "malformed"}), reverse("account_login"))
         self.assertNotIn(SESSION_KEY, self.client.session)
         self.assertFalse(CASIdentity.objects.exists())

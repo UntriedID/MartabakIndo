@@ -1,10 +1,12 @@
 from uuid import uuid4
+from xml.etree.ElementTree import ParseError
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.backends import ModelBackend
 from django_cas_ng.signals import cas_user_authenticated
 from django_cas_ng.utils import get_cas_client
 from requests import Session
+from requests.exceptions import RequestException
 
 from .models import CASIdentity
 
@@ -12,7 +14,9 @@ from .models import CASIdentity
 class CASTransport(Session):
     def request(self, method, url, **kwargs):
         kwargs.setdefault("timeout", (3, 8))
-        return super().request(method, url, **kwargs)
+        response = super().request(method, url, **kwargs)
+        response.raise_for_status()
+        return response
 
 
 def create_cas_user():
@@ -26,7 +30,11 @@ class UICASBackend(ModelBackend):
     def authenticate(self, request, ticket, service):
         client = get_cas_client(service_url=service, request=request)
         with client.session:
-            subject, attributes, pgtiou = client.verify_ticket(ticket)
+            try:
+                subject, attributes, pgtiou = client.verify_ticket(ticket)
+            except (ParseError, AttributeError, IndexError, ValueError) as exc:
+                # Provider error pages and malformed responses cannot establish identity.
+                raise RequestException("Invalid CAS response.") from exc
         if not isinstance(subject, str) or not subject or len(subject) > 255:
             return None
 
