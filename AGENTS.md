@@ -5,7 +5,7 @@
 1. **SSO UI (Central Authentication Service / CAS v2)** sebagai metode autentikasi utama bagi civitas akademika (`https://sso.ui.ac.id/cas`).
 2. **Autentikasi Mandiri (Django Built-in Auth)** sebagai jalur login alternatif untuk pengguna non-SSO maupun pengembangan saat *offline*.
 
-Kedua jalur memakai akun terpisah. Catatan, komentar, dan hak akses melekat pada akun yang sedang aktif. Milestone berikutnya adalah autentikasi yang berfungsi melalui kedua jalur serta penerbitan artikel dengan editor dan perender Markdown lanjutan. Forum mandiri menyusul setelah alur tersebut terverifikasi. Rancangan dan kriteria penerimaan ada di [dokumen arsitektur](project_rules_architecture.md).
+Kedua jalur memakai akun terpisah. Catatan, komentar, dan hak akses melekat pada akun yang sedang aktif. Aplikasi menyediakan editor artikel Markdown, komentar pada catatan, dan forum mandiri. Rancangan dan kriteria penerimaan ada di [dokumen arsitektur](project_rules_architecture.md).
 
 ---
 
@@ -86,21 +86,21 @@ MIDDLEWARE = [
 
 AUTHENTICATION_BACKENDS = (
     'django.contrib.auth.backends.ModelBackend',      # Autentikasi mandiri
-    'django_cas_ng.backends.CASBackend',              # Autentikasi SSO UI
+    'accounts.backends.UICASBackend',                # Autentikasi SSO UI
 )
 
 CAS_SERVER_URL = 'https://sso.ui.ac.id/cas'
 CAS_VERSION = '2'
 CAS_CREATE_USER = True  # Terapkan setelah backend memisahkan identitas CAS dan mandiri.
 CAS_VERIFY_SSL_CERTIFICATE = True
-CAS_LOGIN_MSG = 'Berhasil masuk melalui SSO UI.'
-CAS_LOGGED_MSG = 'Anda sudah masuk menggunakan akun SSO UI.'
+CAS_STORE_NEXT = True
+CAS_IGNORE_REFERER = True
 ```
 
 ### Aturan Dual-Authentication & Konsistensi Domain Lokal
 1. **Gunakan `localhost:8000` untuk pengembangan:** Akses server melalui `http://localhost:8000` agar host cookie sesi selaras dengan parameter `service`. Login SSO langsung memerlukan URL callback yang diizinkan oleh UI. Verifikasi sertifikat TLS CAS harus aktif.
 2. **Referensi Model User:** Selalu gunakan `settings.AUTH_USER_MODEL` di dalam `models.py` (misal: `ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)`) dan `get_user_model()` di dalam `views.py` atau `forms.py`. Jangan pernah melakukan *hardcode* `from django.contrib.auth.models import User`.
-3. **Pemetaan atribut CAS.** Gunakan sinyal `cas_user_authenticated` di `accounts/signals.py` untuk menyimpan atribut yang telah disetujui dan diperlukan. `nama`, `npm`, `kd_org`, dan `peran_user` adalah kandidat. Atribut CAS tidak otomatis memberi hak staff.
+3. **Pemetaan atribut CAS.** Backend mengirim sinyal `cas_user_authenticated` setelah verifikasi. Tambahkan pemetaan di `accounts/signals.py` jika aplikasi perlu menyimpan atribut yang telah disetujui. `nama`, `npm`, `kd_org`, dan `peran_user` adalah kandidat. Atribut CAS tidak otomatis memberi hak staff.
 4. **Antarmuka dual-login.** Sediakan satu halaman dengan tombol **Login dengan SSO UI** dan formulir **Login Mandiri**. Blueprint menargetkan `/accounts/login/`. Repo saat ini memakai `/akun/masuk/` untuk halaman tersebut dan `/accounts/login` untuk CAS. Pertahankan rute aktif sampai ada kebutuhan migrasi. Koordinasikan setiap perubahan callback dengan UI.
 5. **Pemisahan identitas.** Cocokkan login CAS menggunakan identitas terverifikasi dari UI dalam ruang identitas tersendiri. Kesamaan username atau email tidak boleh mengaitkan, mengambil alih, atau menggabungkan akun mandiri. Akun SSO tidak mempunyai kata sandi lokal yang dapat digunakan. Verifikasi perilaku backend CAS yang dipakai terhadap aturan ini sebelum mengaktifkan provisi akun.
 
@@ -137,9 +137,9 @@ CAS_LOGGED_MSG = 'Anda sudah masuk menggunakan akun SSO UI.'
   * Setiap model utama wajib memiliki field timestamp `created_at = models.DateTimeField(auto_now_add=True)` dan `updated_at = models.DateTimeField(auto_now=True)`.
   * Setiap class model wajib mengimplementasikan metode OOP `def __str__(self) -> str:` yang informatif untuk memudahkan debugging di Django Admin dan shell.
 * **Skema model aktif.** Perbarui bagian ini setiap ada model baru.
-  * `accounts` menggunakan User Django. Model identitas atau profil CAS direncanakan sesuai kebutuhan integrasi.
+  * `accounts` menggunakan User Django dan `CASIdentity` untuk menyimpan relasi antara identitas UI terverifikasi dan akun SSO.
   * `articles` memiliki `StudyPost` untuk artikel dan PDF, `NoteFile` untuk berkas, serta `Comment` untuk komentar catatan dan balasannya. Fitur terkait memakai `Semester`, `Course`, `Tag`, `Rating`, `Bookmark`, `Collection`, `CollectionItem`, `Report`, dan `Notification`.
-  * `forums` belum memiliki model domain. Rencana mencakup `Thread` dan `Reply` yang berelasi ke `AUTH_USER_MODEL`.
+  * `forums` memiliki `Thread` dan `Reply` yang berelasi ke `AUTH_USER_MODEL`. Topik dapat merujuk ke catatan publik.
 
 ---
 

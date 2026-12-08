@@ -7,7 +7,8 @@ CatetPacil adalah ruang untuk mahasiswa Fasilkom UI berbagi dan mencari catatan 
 - Beranda sederhana dengan pencarian dan catatan terbaru.
 - Masuk memakai SSO UI atau akun CatetPacil dengan nama pengguna dan kata sandi.
 - Jelajah catatan dengan pencarian dan filter jurusan, semester, serta jenis catatan.
-- Bagikan catatan sebagai artikel atau unggah satu atau beberapa file PDF (maksimal 50 MB per file).
+- Tulis artikel Markdown dengan pratinjau dan draf otomatis, atau unggah satu atau beberapa file PDF (maksimal 50 MB per file).
+- Beri komentar pada catatan atau buat topik dan balasan di forum mandiri.
 - Dashboard untuk mengelola catatan sendiri dan melihat catatan tersimpan.
 - Halaman catatan dengan pratinjau dan unduh berkas.
 - Moderasi laporan melalui Django Admin.
@@ -38,12 +39,19 @@ Lalu buka `http://localhost:8000/admin/`. Untuk pengguna biasa, buka `http://loc
 
 Integrasi CAS memakai `https://sso.ui.ac.id/cas/`. Login SSO hanya bisa selesai jika pengelola UI mengizinkan alamat layanan CatetPacil. Akun CatetPacil biasa dapat dipakai terpisah dari SSO. Jangan simpan kata sandi SSO di project.
 
+Untuk memeriksa instalasi dan menjalankan pengujian.
+
+```powershell
+uv run python manage.py check
+uv run python manage.py test
+```
+
 ## Penyimpanan lokal
 
 Database pengembangan berada di `db.sqlite3`. Berkas yang diunggah disimpan di folder `media/`. Database, file upload, dan lingkungan Python lokal tidak perlu dikirim ke GitHub.
 
 ## Catatan implementasi
 
-- Konten artikel menggunakan format teks sederhana dari toolbar editor, lalu ditampilkan dengan tag yang diizinkan aplikasi.
+- Artikel baru menyimpan sumber Markdown dan dirender di server melalui jalur yang sama untuk pratinjau dan publikasi. Tabel, daftar tugas, catatan kaki, penyorotan kode, dan rumus LaTeX didukung. Artikel lama tetap memakai format sebelumnya.
 - Catatan yang dibagikan dapat berupa artikel atau file PDF.
 - Pratinjau PDF memakai viewer PDF bawaan browser. Berkas PDF hanya dapat dibaca melalui halaman catatan yang sesuai, supaya draf tidak terbuka lewat URL file langsung.

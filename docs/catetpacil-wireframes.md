@@ -2,7 +2,7 @@
 
 Semua halaman memakai sidebar di layar besar. Di ponsel, sidebar diganti bar navigasi bawah dan bagian isi disusun satu kolom.
 
-Bagian di bawah ini menggambarkan layar saat ini, kecuali bagian yang berlabel rencana. Lihat [arsitektur CatetPacil](../project_rules_architecture.md) untuk urutan implementasi.
+Lihat [arsitektur CatetPacil](../project_rules_architecture.md) untuk batas aplikasi dan kriteria penerimaan.
 
 ## Beranda
 
@@ -58,7 +58,7 @@ Di ponsel, filter dibuka sebagai panel bawah; hasil tetap berupa daftar kartu ya
 └─────────────────────────────────────────────────────────┘
 ```
 
-Untuk milestone Markdown, langkah konten artikel menampilkan editor sumber, toolbar, dan pratinjau. Di layar lebar, pratinjau dapat tampil di samping editor. Di ponsel, penulis bisa berganti antara **Tulis** dan **Pratinjau**. Simpan draf dan publikasikan tetap tersedia di akhir formulir.
+Langkah konten artikel menampilkan editor sumber Markdown dan toolbar. Tombol **Pratinjau** menampilkan hasil render di bawah editor. **Simpan draf** dan **Publikasikan** tersedia di akhir formulir.
 
 ## Dashboard
 
@@ -76,13 +76,13 @@ Untuk milestone Markdown, langkah konten artikel menampilkan editor sumber, tool
 - Halaman masuk menampilkan tombol **Login dengan SSO UI** dan formulir **Login Mandiri**. Keduanya memakai akun terpisah. Pengelola SSO UI perlu mengizinkan alamat callback CatetPacil agar login SSO berhasil.
 - Moderator masuk ke `/admin/`, membuka daftar laporan, lalu bisa menyembunyikan catatan atau menandai laporan selesai.
 
-## Rencana forum mandiri
+## Forum mandiri
 
-Daftar forum menampilkan topik dan tombol **Buat topik**. Halaman topik menampilkan pembuka diskusi, daftar balasan, dan formulir **Balas** bagi pengguna yang masuk. Topik bisa memuat tautan ke catatan yang dapat dibaca pengguna. Komentar pada halaman catatan tetap tersedia. Forum dikerjakan setelah milestone autentikasi dan Markdown.
+Daftar forum menampilkan topik dan tombol **Buat topik**. Halaman topik menampilkan pembuka diskusi, daftar balasan, dan tombol **Tulis balasan**. Topik dapat memuat tautan ke catatan publik. Komentar pada halaman catatan tetap tersedia.
 
 ## Bagian yang masih versi sederhana
 
-- Artikel saat ini ditulis di editor teks dengan tombol format sederhana. Tabel Markdown, catatan kaki, penyorotan kode, dan perenderan rumus LaTeX masuk milestone Markdown.
+- Artikel lama memakai format sederhana. Artikel baru memakai Markdown dengan tabel, catatan kaki, penyorotan kode, dan rumus LaTeX.
 - PDF dibuka memakai penampil bawaan browser. Thumbnail halaman pertama belum dibuat otomatis.
 - Jenis catatan yang didukung saat ini adalah artikel dan file PDF.
 - Catatan baru harus memilih salah satu dari empat jurusan agar bisa ditemukan lewat filter jurusan. Catatan lama perlu diedit untuk menambahkan jurusannya.
