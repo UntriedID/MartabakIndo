@@ -78,7 +78,7 @@
   const uploadForm = document.querySelector("[data-upload-form]");
   let currentStep = 1;
 
-  function setStep(step) {
+  function setStep(step, scroll = true) {
     currentStep = Math.min(3, Math.max(1, step));
     pages.forEach((page) => {
       const active = Number(page.dataset.wizardPage) === currentStep;
@@ -91,7 +91,7 @@
       item.classList.toggle("is-done", number < currentStep);
     });
     if (progressFill) progressFill.style.width = (((currentStep - 1) / 2) * 100) + "%";
-    uploadForm?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (scroll) uploadForm?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function selectedType() {
@@ -125,9 +125,11 @@
     });
   });
   document.querySelectorAll("[data-step-back]").forEach((button) => button.addEventListener("click", () => setStep(currentStep - 1)));
-  if (uploadForm?.querySelector(".form-error-summary")) {
+  if (uploadForm) {
+    uploadForm.dataset.enhanced = "";
     const errorPage = uploadForm.querySelector(".field-errors")?.closest("[data-wizard-page]");
-    setStep(errorPage ? Number(errorPage.dataset.wizardPage) : 3);
+    const hasErrors = uploadForm.querySelector(".form-error-summary");
+    setStep(errorPage ? Number(errorPage.dataset.wizardPage) : hasErrors ? 3 : 1, Boolean(hasErrors));
   }
 
   const fileInput = document.querySelector("[data-file-input]");
@@ -217,13 +219,45 @@
   articleField?.addEventListener("input", updateWords);
   updateWords();
 
+  const csrf = uploadForm?.elements.csrfmiddlewaretoken?.value;
+  const previewButton = uploadForm?.querySelector("[data-markdown-preview]");
+  const previewOutput = uploadForm?.querySelector("[data-markdown-output]");
+  previewButton?.addEventListener("click", async () => {
+    previewButton.disabled = true;
+    previewButton.setAttribute("aria-expanded", "true");
+    previewOutput.hidden = false;
+    previewOutput.textContent = "Menyiapkan pratinjau…";
+    try {
+      const response = await fetch(uploadForm.dataset.previewUrl, {
+        method: "POST",
+        headers: { "X-CSRFToken": csrf },
+        body: new URLSearchParams({ content: articleField.value, format: uploadForm.dataset.contentFormat }),
+      });
+      if (!response.ok || response.redirected) throw new Error("Pratinjau gagal");
+      // The server returns the same sanitized fragment used on the reading page.
+      previewOutput.innerHTML = await response.text();
+      if (!previewOutput.textContent.trim() && !previewOutput.children.length) {
+        previewOutput.textContent = "Belum ada isi untuk ditampilkan.";
+      }
+    } catch {
+      previewOutput.textContent = "Pratinjau gagal. Periksa panjang artikel dan koneksi, lalu coba lagi.";
+    } finally {
+      previewButton.disabled = false;
+    }
+  });
+
+  const viewForm = document.querySelector("[data-record-view]");
+  if (viewForm) {
+    fetch(viewForm.action, { method: "POST", body: new FormData(viewForm) }).catch(() => {});
+  }
+
   if (uploadForm?.dataset.autosaveUrl) {
     const status = document.querySelector("[data-autosave-status]");
     let autosaveTimer;
-    const csrf = uploadForm.querySelector('input[name="csrfmiddlewaretoken"]')?.value || "";
+    let pendingSave = Promise.resolve();
     const saveDraft = async () => {
       const params = new URLSearchParams();
-      params.set("csrfmiddlewaretoken", csrf);
+      params.set("revision", uploadForm.dataset.revision);
       uploadForm.querySelectorAll("[data-autosave-field]").forEach((field) => {
         params.set(field.dataset.autosaveField, field.value);
       });
@@ -240,7 +274,8 @@
           body: params.toString(),
         });
         const result = await response.json();
-        if (status) status.textContent = result.saved ? "Tersimpan otomatis pukul " + result.updated : result.message;
+        if (result.saved) uploadForm.dataset.revision = result.revision;
+        if (status) status.textContent = result.saved ? "Draf tersimpan otomatis." : result.message;
       } catch {
         if (status) status.textContent = "Autosave belum tersambung. Tekan Simpan draf.";
       }
@@ -248,7 +283,7 @@
     uploadForm.querySelectorAll("[data-autosave-field]").forEach((field) => {
       field.addEventListener("input", () => {
         window.clearTimeout(autosaveTimer);
-        autosaveTimer = window.setTimeout(saveDraft, 900);
+        autosaveTimer = window.setTimeout(() => { pendingSave = pendingSave.then(saveDraft); }, 900);
       });
     });
   }
@@ -260,7 +295,7 @@
     const selected = articleField.value.slice(start, end) || "teks";
     articleField.setRangeText(marker + selected + marker, start, end, "select");
     articleField.focus();
-    updateWords();
+    articleField.dispatchEvent(new Event("input"));
   }));
   document.querySelectorAll("[data-prefix]").forEach((button) => button.addEventListener("click", () => {
     if (!articleField) return;
@@ -268,7 +303,19 @@
     const lineStart = articleField.value.lastIndexOf("\n", start - 1) + 1;
     articleField.setRangeText(button.dataset.prefix, lineStart, lineStart, "end");
     articleField.focus();
-    updateWords();
+    articleField.dispatchEvent(new Event("input"));
+  }));
+  document.querySelectorAll("[data-block]").forEach((button) => button.addEventListener("click", () => {
+    const { selectionStart, selectionEnd, value } = articleField;
+    const fence = button.dataset.block;
+    const start = value.lastIndexOf("\n", selectionStart - 1) + 1;
+    const endOfLine = value.indexOf("\n", selectionEnd);
+    const end = endOfLine === -1 ? value.length : endOfLine;
+    const body = value.slice(start, end);
+    articleField.setRangeText(fence + "\n" + body + "\n" + fence, start, end, "end");
+    articleField.focus();
+    articleField.setSelectionRange(start + fence.length + 1, start + fence.length + 1 + body.length);
+    articleField.dispatchEvent(new Event("input"));
   }));
 
   const semesterSelect = document.querySelector("[data-semester]");

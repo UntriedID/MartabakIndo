@@ -12,7 +12,9 @@
       <div class="wizard-step-indicators"><span class="is-active" data-step-indicator="1"><b>1</b> Jenis</span><span data-step-indicator="2"><b>2</b> Konten</span><span data-step-indicator="3"><b>3</b> Info &amp; publikasi</span></div>
     </div>
 
-    <form id="upload-form" class="upload-form" action="{{ request.path }}" method="post" enctype="multipart/form-data" data-upload-form {% if post.status == "draft" %}data-autosave-url="{% url 'articles:autosave' post.pk %}"{% endif %}>
+    <form id="upload-form" class="upload-form" action="{{ request.path }}" method="post" enctype="multipart/form-data"
+          data-upload-form data-preview-url="{% url 'articles:preview_article' %}" data-content-format="{{ form.instance.content_format }}"
+          {% if post.status == "draft" %}data-autosave-url="{% url 'articles:autosave' post.pk %}" data-revision="{{ post.updated_at.isoformat }}"{% endif %}>
       {% csrf_token %}
       {% if post.status == "draft" %}<p class="autosave-status" data-autosave-status>Autosave aktif · tersimpan otomatis saat kamu mengetik</p>{% endif %}
       <p class="field-error upload-network-error" data-upload-network-error role="alert" hidden>Unggahan gagal dikirim. File masih dipilih; periksa koneksi lalu coba lagi.</p>
@@ -36,30 +38,50 @@
         <div class="wizard-actions"><span></span><button class="button button-primary" type="button" data-step-next>Isi konten <span>→</span></button></div>
       </section>
 
-      <section class="wizard-page" data-wizard-page="2" hidden>
+      <section class="wizard-page" data-wizard-page="2">
         <div class="wizard-heading"><span class="eyebrow">LANGKAH 2 DARI 3</span><h2>Masukkan catatanmu</h2><p>Unggah PDF hingga 50 MB atau tulis artikel langsung.</p></div>
         <div class="upload-content-card">
-          <div class="form-field" data-file-section hidden>
+          <div class="form-field" data-file-section>
             <label for="{{ form.files.id_for_label }}">File PDF</label>
             <label class="drop-zone" data-drop-zone for="{{ form.files.id_for_label }}"><span class="drop-icon">↑</span><strong>Tarik PDF ke sini atau <u>pilih dari perangkat</u></strong><small data-file-hint>PDF maksimal 50 MB per file</small>{{ form.files }}</label>
             <ol data-file-list class="file-list" aria-live="polite"><li>Belum ada berkas dipilih</li></ol>
             {% if form.files.errors %}<div class="field-errors">{{ form.files.errors }}</div>{% endif %}
             <div class="upload-progress" data-upload-progress hidden><span data-progress-bar></span></div>
           </div>
-          <div class="form-field" data-article-section hidden>
+          <div class="form-field" data-article-section>
             <div class="editor-label-row"><label for="{{ form.content.id_for_label }}">Isi artikel</label><span class="word-count"><b data-word-count>0</b> kata</span></div>
             <div class="editor-toolbar" role="toolbar" aria-label="Pemformatan tulisan">
-              <button type="button" data-wrap="**" aria-label="Tebal"><b>B</b></button><button type="button" data-wrap="*" aria-label="Miring"><i>I</i></button><button type="button" data-wrap="__" aria-label="Garis bawah"><u>U</u></button><button type="button" data-prefix="## " aria-label="Judul bagian">H</button><span></span><button type="button" data-prefix="- " aria-label="Daftar poin">• Daftar</button><button type="button" data-prefix="> " aria-label="Kutipan">❞</button><button type="button" data-prefix="```" aria-label="Blok kode">&lt;/&gt;</button><button type="button" data-wrap="==" aria-label="Sorot teks">Sorot</button><button type="button" data-wrap="$" aria-label="Rumus">ƒx</button><button type="button" data-focus-toggle aria-pressed="false">⛶ Fokus</button>
+              <button type="button" data-wrap="**" aria-label="Tebal"><b>B</b></button>
+              <button type="button" data-wrap="*" aria-label="Miring"><i>I</i></button>
+              <button type="button" data-prefix="## " aria-label="Judul bagian">H</button>
+              <button type="button" data-prefix="- " aria-label="Daftar poin">• Daftar</button>
+              <button type="button" data-prefix="> " aria-label="Kutipan">❞</button>
+              <button type="button" data-block="```" aria-label="Blok kode">&lt;/&gt;</button>
+              <button type="button" data-wrap="$" aria-label="Rumus">ƒx</button>
+              {% if form.instance.content_format == "legacy" %}
+                <button type="button" data-wrap="__" aria-label="Garis bawah"><u>U</u></button>
+                <button type="button" data-wrap="==" aria-label="Sorot teks">Sorot</button>
+              {% else %}
+                <button type="button" data-prefix="- [ ] " aria-label="Daftar tugas">☐ Tugas</button>
+                <button type="button" data-block="$$" aria-label="Rumus blok">Rumus blok</button>
+              {% endif %}
+              <button type="button" data-focus-toggle aria-pressed="false">⛶ Fokus</button>
             </div>
             {{ form.content }}
-            <small class="help-text">Pakai **teks** untuk tebal, *teks* untuk miring, dan ## untuk judul bagian.</small>
+            {% if form.instance.content_format == "legacy" %}
+              <small class="help-text">Artikel ini menggunakan format lama.</small>
+            {% else %}
+              <small class="help-text">Markdown mendukung tabel, daftar tugas, catatan kaki, blok kode dan rumus. Gunakan $…$ untuk rumus sebaris dan $$…$$ pada baris tersendiri.</small>
+            {% endif %}
+            <button class="button button-soft" type="button" data-markdown-preview aria-controls="markdown-preview" aria-expanded="false">Pratinjau</button>
+            <div id="markdown-preview" class="article-preview" data-markdown-output aria-live="polite" hidden></div>
             {% if form.content.errors %}<div class="field-errors">{{ form.content.errors }}</div>{% endif %}
           </div>
         </div>
         <div class="wizard-actions"><button class="button button-soft" type="button" data-step-back>← Kembali</button><button class="button button-primary" type="button" data-step-next>Atur info <span>→</span></button></div>
       </section>
 
-      <section class="wizard-page" data-wizard-page="3" hidden>
+      <section class="wizard-page" data-wizard-page="3">
         <div class="wizard-heading"><span class="eyebrow">LANGKAH 3 DARI 3</span><h2>Lengkapi info catatan</h2><p>Biar teman-teman gampang menemukan materi yang kamu bagikan.</p></div>
         <div class="metadata-layout">
           <div class="metadata-main">

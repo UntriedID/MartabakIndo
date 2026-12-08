@@ -1,5 +1,6 @@
 from django import forms
 
+from .markdown import MAX_MARKDOWN_LENGTH
 from .models import Collection, Comment, Rating, Report, Semester, StudyPost
 from .validators import validate_note_file
 
@@ -93,6 +94,7 @@ class StudyPostForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["content"].strip = False
         self.fields["major"].required = True
         self.fields["semester"].queryset = Semester.objects.all()
         self.fields["semester"].required = True
@@ -112,15 +114,20 @@ class StudyPostForm(forms.ModelForm):
     def clean(self):
         cleaned = super().clean()
         post_type = cleaned.get("post_type")
-        content = (cleaned.get("content") or "").strip()
+        content = cleaned.get("content") or ""
         files = cleaned.get("files", [])
         has_existing_files = bool(
             self.instance.pk and self.instance.files.exists()
         )
 
         if post_type == StudyPost.PostType.ARTICLE:
-            if not content:
+            if not content.strip():
                 self.add_error("content", "Isi tulisan belum diisi.")
+            if (
+                self.instance.content_format == StudyPost.ContentFormat.MARKDOWN
+                and len(content) > MAX_MARKDOWN_LENGTH
+            ):
+                self.add_error("content", f"Artikel maksimal {MAX_MARKDOWN_LENGTH:,} karakter.")
             if files:
                 self.add_error("files", "Artikel ditulis di kolom isi tanpa berkas PDF.")
         elif post_type == StudyPost.PostType.PDF:

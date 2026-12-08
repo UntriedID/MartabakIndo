@@ -1,11 +1,11 @@
 {% extends "articles/base.html" %}
-{% load study_format %}
 
 {% block title %}{{ post.title }} · CatetPacil{% endblock %}
 {% block page_context %}Detail catatan{% endblock %}
 
 {% block content %}
   <article class="detail-page">
+    {% if post.status == "published" %}<form action="{% url 'articles:record_view' post.pk %}" method="post" data-record-view hidden>{% csrf_token %}</form>{% endif %}
     <a class="back-link" href="{% url 'articles:list' %}">← Kembali ke jelajah</a>
     <div class="detail-layout">
       <div class="detail-main">
@@ -24,7 +24,7 @@
               {% if preview %}<div class="pdf-viewer"><iframe src="{% url 'articles:preview' post.pk preview.pk %}" title="Pratinjau PDF {{ post.title }}"></iframe></div>{% else %}<div class="preview-placeholder">PDF belum tersedia.</div>{% endif %}
             {% endwith %}
           {% else %}
-            <div class="article-preview">{{ post.content|study_markup }}</div>
+            <div class="article-preview">{% include "articles/partials/article_body.html" with source=post.content content_format=post.content_format only %}</div>
           {% endif %}
         </section>
 
@@ -45,7 +45,17 @@
           <div class="comment-list">
             {% for comment in comments %}
               <article class="comment-item"><span class="mini-avatar">{{ comment.author.username|slice:":1"|upper }}</span><div class="comment-content"><div class="comment-meta"><strong>{{ comment.author.username }}</strong><span>{{ comment.created_at|date:"d M Y · H:i" }}</span></div><p>{{ comment.body|linebreaksbr }}</p>{% if user.is_authenticated and post.status == "published" %}<button type="button" class="reply-button" data-comment-reply="{{ comment.pk }}">Balas</button>{% endif %}
-                {% for reply in comment.replies.all %}<div class="comment-reply"><span class="mini-avatar">{{ reply.author.username|slice:":1"|upper }}</span><div><div class="comment-meta"><strong>{{ reply.author.username }}</strong><span>{{ reply.created_at|date:"d M Y · H:i" }}</span></div><p>{{ reply.body|linebreaksbr }}</p></div></div>{% endfor %}
+                {% include "articles/partials/comment_actions.html" with entry=comment %}
+                {% for reply in comment.replies.all %}
+                  <div class="comment-reply">
+                    <span class="mini-avatar">{{ reply.author.username|slice:":1"|upper }}</span>
+                    <div>
+                      <div class="comment-meta"><strong>{{ reply.author.username }}</strong><span>{{ reply.created_at|date:"d M Y · H:i" }}</span></div>
+                      <p>{{ reply.body|linebreaksbr }}</p>
+                      {% include "articles/partials/comment_actions.html" with entry=reply %}
+                    </div>
+                  </div>
+                {% endfor %}
               </div></article>
             {% empty %}<div class="comment-empty">Belum ada komentar. Jadilah yang pertama memberi masukan baik.</div>{% endfor %}
           </div>
@@ -65,7 +75,7 @@
           {% if user.is_authenticated and post.status == "published" %}
             <details class="report-details"><summary>⚑ Laporkan catatan</summary><form method="post">{% csrf_token %}<input type="hidden" name="action" value="report"><label for="{{ report_form.reason.id_for_label }}">Alasan laporan</label>{{ report_form.reason }}{{ report_form.details }}<button class="button button-report button-wide" type="submit">Kirim laporan</button></form></details>
           {% endif %}
-          {% if user.is_authenticated and user == post.author %}<a class="button button-soft button-wide" href="{% url 'articles:edit' post.pk %}">Edit catatan</a>{% endif %}
+          {% if user == post.author or user.is_staff %}<a class="button button-soft button-wide" href="{% url 'articles:edit' post.pk %}">Edit catatan</a>{% endif %}
         </div>
         <div class="note-info-card"><span class="eyebrow">INFO MATERI</span><dl><dt>Jurusan</dt><dd>{{ post.get_major_display|default:"Belum dipilih" }}</dd><dt>Mata kuliah</dt><dd>{% if post.course %}{{ post.course.name }}{% elif post.subject %}{{ post.subject }}{% else %}Belum diisi{% endif %}</dd><dt>Semester</dt><dd>{% if post.semester %}Semester {{ post.semester.number }}{% else %}Belum diisi{% endif %}</dd><dt>Dosen</dt><dd>{{ post.lecturer|default:"Belum diisi" }}</dd><dt>Tahun ajaran</dt><dd>{{ post.academic_year|default:"Belum diisi" }}</dd><dt>Jenis</dt><dd>{{ post.get_post_type_display }}</dd></dl></div>
       </aside>

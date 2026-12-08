@@ -1,0 +1,20 @@
+{% extends "articles/base.html" %}
+{% load django_bootstrap5 %}
+
+{% block title %}Komentar · CatetPacil{% endblock %}
+{% block content %}
+  <section class="note-info-card">
+    <h1>{% if form %}Edit komentar{% else %}Hapus komentar?{% endif %}</h1>
+    <form method="post">
+      {% csrf_token %}
+      {% if form %}
+        {% bootstrap_form form %}
+        <button class="button button-primary" type="submit">Simpan</button>
+      {% else %}
+        <p>{{ comment.body|linebreaksbr }}</p>
+        <button class="button button-report" type="submit">Hapus</button>
+      {% endif %}
+      <a class="button button-soft" href="{% url 'articles:detail' comment.note_id %}#diskusi">Batal</a>
+    </form>
+  </section>
+{% endblock %}

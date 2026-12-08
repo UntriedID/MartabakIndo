@@ -1,0 +1,4 @@
+{% if user == entry.author or user.is_staff %}
+  <a href="{% url 'articles:comment_edit' post.pk entry.pk %}">Edit</a>
+  <a href="{% url 'articles:comment_delete' post.pk entry.pk %}">Hapus</a>
+{% endif %}

@@ -476,6 +476,13 @@ body.is-focus-mode .page-content { width: min(1150px, 100%); min-height: 100vh; 
 .article-preview code, .article-preview .formula { padding: 2px 4px; border-radius: 4px; background: var(--surface-soft); color: var(--primary); font-family: Consolas, monospace; }
 .article-preview pre { overflow: auto; padding: 10px; border-radius: 8px; background: var(--surface-soft); }
 .article-preview pre code { padding: 0; background: transparent; }
+.article-preview { overflow-wrap: anywhere; }
+.article-preview table { display: block; overflow-x: auto; border-collapse: collapse; }
+.article-preview :is(th, td) { padding: .4rem .6rem; border: 1px solid var(--line); }
+.article-preview .math.block { overflow-x: auto; }
+.article-preview img { max-width: 100%; height: auto; }
+[data-markdown-preview] { margin-block: .5rem; }
+.upload-form:not([data-enhanced]) :is([data-step-next], [data-step-back], .editor-toolbar, [data-markdown-preview], [data-autosave-status]) { display: none; }
 .article-preview mark { border-radius: 3px; background: var(--yellow); color: #43390c; }
 
 :root[data-theme="dark"] {

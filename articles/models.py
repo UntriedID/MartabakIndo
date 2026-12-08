@@ -60,6 +60,10 @@ class StudyPost(models.Model):
         PUBLISHED = "published", "Publik"
         HIDDEN = "hidden", "Disembunyikan"
 
+    class ContentFormat(models.TextChoices):
+        LEGACY = "legacy", "Format lama"
+        MARKDOWN = "markdown", "Markdown"
+
     author = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -86,6 +90,9 @@ class StudyPost(models.Model):
     lecturer = models.CharField("Dosen", max_length=120, blank=True)
     summary = models.CharField("Ringkasan", max_length=280, blank=True)
     content = models.TextField("Isi tulisan", blank=True)
+    content_format = models.CharField(
+        max_length=8, choices=ContentFormat.choices, default=ContentFormat.MARKDOWN
+    )
     tags = models.ManyToManyField(Tag, blank=True, related_name="notes")
     status = models.CharField(
         "Status", max_length=20, choices=Status.choices, default=Status.DRAFT
