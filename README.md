@@ -25,11 +25,10 @@ Jalankan perintah berikut dari folder repositori. `uv` menyiapkan lingkungan Pyt
 ```sh
 uv sync --locked
 uv run python manage.py migrate
-uv run python manage.py loaddata catetpacil_demo
 uv run python manage.py runserver localhost:8000
 ```
 
-Buka `http://localhost:8000/`. Jalankan `loaddata` sekali saat menyiapkan database baru untuk memuat data demo. Konfigurasi bawaan menggunakan SQLite. Jika perlu mengubah pengaturan lokal, salin `.env.example` ke `.env` lalu sesuaikan nilainya.
+Buka `http://localhost:8000/`. Migrasi menyiapkan database SQLite yang siap dipakai. Kamu bisa langsung membuat akun dan menerbitkan catatan pertama. Jika perlu mengubah pengaturan lokal, salin `.env.example` ke `.env` lalu sesuaikan nilainya.
 
 ## Cara menggunakan
 
@@ -52,6 +51,8 @@ Buka `http://localhost:8000/admin/` dan masuk dengan akun tersebut.
 uv run python manage.py check
 uv run python manage.py test
 ```
+
+Jalankan `CATETPACIL_DISABLE_CAS=1 uv run python manage.py test` untuk menguji aplikasi dalam mode login mandiri.
 
 ## Penyimpanan lokal
 

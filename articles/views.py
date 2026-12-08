@@ -99,10 +99,16 @@ def explore(request):
         posts.order_by("title").values_list("title", flat=True).distinct()[:12]
     )
     search_suggestions += list(
-        Course.objects.order_by("name").values_list("name", flat=True).distinct()[:12]
+        Course.objects.filter(notes__status=StudyPost.Status.PUBLISHED)
+        .order_by("name")
+        .values_list("name", flat=True)
+        .distinct()[:12]
     )
     search_suggestions += list(
-        Tag.objects.order_by("name").values_list("name", flat=True)[:12]
+        Tag.objects.filter(notes__status=StudyPost.Status.PUBLISHED)
+        .order_by("name")
+        .values_list("name", flat=True)
+        .distinct()[:12]
     )
     saved_ids = (
         set(
@@ -125,6 +131,7 @@ def explore(request):
             "minimum_rating": minimum_rating,
             "rating_options": (1, 2, 3, 4, 5),
             "sort": sort,
+            "has_active_filters": any((query, semester, post_type, academic_year, minimum_rating)),
             "saved_ids": saved_ids,
             "query_string": query_params.urlencode(),
             "search_suggestions": search_suggestions,

@@ -27,7 +27,7 @@
     <section class="col-lg-9" aria-label="Hasil pencarian">
       <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
         <p class="text-secondary mb-0">{% if query %}Hasil untuk “{{ query }}”{% else %}Catatan yang tersedia{% endif %}</p>
-        {% if query or semester or selected_type or academic_year or minimum_rating %}<a class="small" href="{% url 'articles:list' %}">Reset filter</a>{% endif %}
+        {% if has_active_filters %}<a class="small" href="{% url 'articles:list' %}">Reset filter</a>{% endif %}
       </div>
       {% if posts %}
         <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
@@ -41,7 +41,18 @@
           </nav>
         {% endif %}
       {% else %}
-        <div class="card border-0 shadow-sm"><div class="card-body text-center p-5"><h2 class="h4">Belum ketemu catatan yang pas</h2><p class="text-secondary">Coba ubah pencarian atau filternya.</p><a class="btn btn-outline-primary" href="{% url 'articles:list' %}">Reset pencarian</a></div></div>
+        <div class="card border-0 shadow-sm">
+          <div class="card-body text-center p-5">
+            {% if has_active_filters %}
+              <h2 class="h4">Tidak ada catatan yang cocok</h2>
+              <p class="text-secondary">Coba ubah kata pencarian atau filter.</p>
+              <a class="btn btn-outline-primary" href="{% url 'articles:list' %}">Reset pencarian</a>
+            {% else %}
+              <h2 class="h4">Belum ada catatan yang dibagikan</h2>
+              <a class="btn btn-primary" href="{% url 'articles:create' %}">Bagikan catatan</a>
+            {% endif %}
+          </div>
+        </div>
       {% endif %}
     </section>
   </div>

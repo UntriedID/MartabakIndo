@@ -36,6 +36,32 @@ print(42)
 """
 
 
+class EmptySiteTests(TestCase):
+    def test_first_user_can_publish_without_seed_data(self):
+        self.assertContains(
+            self.client.get(reverse("articles:home")), "Belum ada catatan yang dibagikan",
+        )
+        explore = reverse("articles:list")
+        self.assertContains(self.client.get(explore), "Belum ada catatan yang dibagikan")
+        self.assertContains(self.client.get(explore, {"q": "matematika"}), "Tidak ada catatan yang cocok")
+        self.assertContains(self.client.get(reverse("forums:list")), "Belum ada topik")
+
+        self.assertRedirects(self.client.post(reverse("account_signup"), {
+            "username": "penulis-pertama",
+            "password1": "Choice-Lemon-57",
+            "password2": "Choice-Lemon-57",
+        }), reverse("articles:home"))
+        self.assertContains(self.client.get(reverse("articles:dashboard")), "Belum ada catatan")
+
+        response = self.client.post(reverse("articles:create"), {
+            "title": "Catatan pertama", "post_type": "article", "content": "# Halo",
+            "rights_confirmed": True, "action": "publish",
+        })
+        note = StudyPost.objects.get(title="Catatan pertama")
+        self.assertRedirects(response, reverse("articles:detail", args=[note.pk]))
+        self.assertContains(Client().get(explore), note.title)
+
+
 class ArticleTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -47,6 +73,7 @@ class ArticleTests(TestCase):
         payload = {
             "title": "Contoh Markdown", "post_type": "article",
             "semester": "Semester 3-4", "rights_confirmed": True, "content": SOURCE,
+            "tags_text": "Topik Catatan",
         }
         create_url = reverse("articles:create")
         preview = self.client.post(reverse("articles:preview_article"), {"content": SOURCE})
@@ -62,6 +89,7 @@ class ArticleTests(TestCase):
         self.assertRedirects(saved, edit_url)
         self.assertContains(self.client.get(edit_url), f'data-revision="{draft.updated_at.isoformat()}"')
         self.assertEqual(Client().get(detail_url).status_code, 404)
+        self.assertNotContains(Client().get(reverse("articles:list")), "Topik Catatan")
 
         autosave = reverse("articles:autosave", args=[draft.pk])
         fields = {"revision": draft.updated_at.isoformat(), "title": draft.title, "content": "Updated"}
@@ -69,6 +97,7 @@ class ArticleTests(TestCase):
         self.assertEqual(self.client.post(autosave, fields).status_code, 409)
         self.assertRedirects(self.client.post(edit_url, payload | {"action": "publish"}), detail_url)
         self.assertContains(Client().get(detail_url), preview.content.decode().strip())
+        self.assertContains(Client().get(reverse("articles:list")), '<option value="Topik Catatan">')
         draft.refresh_from_db()
         self.assertEqual(draft.view_count, 0)
         view_url = reverse("articles:record_view", args=[draft.pk])
