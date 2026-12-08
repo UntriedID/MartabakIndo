@@ -3,6 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
+from django.db.models import Count, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
@@ -89,8 +90,30 @@ def editable_comment(request, pk, comment_id):
 
 
 class ThreadList(ListView):
-    queryset = Thread.objects.select_related("author")
     paginate_by = 20
+
+    def get_queryset(self):
+        self.query = self.request.GET.get("q", "").strip()[:100]
+        self.sort = "active" if self.request.GET.get("sort") == "active" else "latest"
+        queryset = Thread.objects.select_related("author").annotate(
+            reply_count=Count("replies")
+        )
+        if self.query:
+            queryset = queryset.filter(
+                Q(title__icontains=self.query) | Q(body__icontains=self.query)
+            )
+        if self.sort == "active":
+            return queryset.order_by("-reply_count", "-created_at", "-pk")
+        return queryset.order_by("-created_at", "-pk")
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        query_params = self.request.GET.copy()
+        query_params.pop("page", None)
+        context["query"] = self.query
+        context["sort"] = self.sort
+        context["query_string"] = query_params.urlencode()
+        return context
 
 
 class ThreadDetail(DetailView):

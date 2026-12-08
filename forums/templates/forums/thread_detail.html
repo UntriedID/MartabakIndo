@@ -16,7 +16,7 @@
     {% endif %}
   </article>
   <section class="card card-body shadow-sm mb-3">
-    <h2>Balasan</h2>
+    <h2>Balasan ({{ page_obj.paginator.count }})</h2>
     {% for reply in page_obj %}
       <article class="border-top py-3">
         <div>
