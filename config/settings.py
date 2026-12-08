@@ -81,7 +81,7 @@ CAS_ADMIN_REDIRECT = False
 CAS_VERIFY_SSL_CERTIFICATE = False
 CAS_CHECK_NEXT = False
 CAS_IGNORE_REFERER = True
-CAS_LOGIN_NEXT_PAGE = "/"
+CAS_REDIRECT_URL = "/"
 
 
 # Match the original service URL in local development. Hosted services default
