@@ -27,15 +27,10 @@ urlpatterns = [
 ]
 
 if settings.CAS_ENABLED:
-    import django_cas_ng.views
-
-    from accounts.views import SafeCASLoginView
+    from accounts.cas_views import UICASLoginView
+    from accounts.views import logout_user
 
     urlpatterns += [
-        path("accounts/login", SafeCASLoginView.as_view(), name="cas_ng_login"),
-        path(
-            "accounts/logout",
-            django_cas_ng.views.LogoutView.as_view(),
-            name="cas_ng_logout",
-        ),
+        path("accounts/login", UICASLoginView.as_view(), name="cas_ng_login"),
+        path("accounts/logout", logout_user, name="cas_ng_logout"),
     ]

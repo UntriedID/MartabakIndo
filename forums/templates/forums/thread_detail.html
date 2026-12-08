@@ -1,0 +1,37 @@
+{% extends "articles/base.html" %}
+
+{% block title %}{{ thread.title }} · Forum{% endblock %}
+{% block content %}
+  <a class="link-secondary d-inline-block mb-3" href="{% url 'forums:list' %}">← Forum</a>
+  <article class="card card-body shadow-sm mb-3">
+    <h1>{{ thread.title }}</h1>
+    <p>{{ thread.author }} · {{ thread.created_at|date:"d M Y" }}</p>
+    <p>{{ thread.body|linebreaksbr }}</p>
+    {% if thread.note.status == "published" %}
+      <p>Catatan terkait <a href="{% url 'articles:detail' thread.note_id %}">{{ thread.note.title }}</a></p>
+    {% endif %}
+    {% if user == thread.author or user.is_staff %}
+      <a href="{% url 'forums:edit' thread.pk %}">Edit topik</a>
+      <a href="{% url 'forums:delete' thread.pk %}">Hapus topik</a>
+    {% endif %}
+  </article>
+  <section class="card card-body shadow-sm mb-3">
+    <h2>Balasan</h2>
+    {% for reply in page_obj %}
+      <article class="border-top py-3">
+        <div>
+          <strong>{{ reply.author }}</strong> · {{ reply.created_at|date:"d M Y" }}
+          <p>{{ reply.body|linebreaksbr }}</p>
+          {% if user == reply.author or user.is_staff %}
+            <a href="{% url 'forums:reply_edit' reply.pk %}">Edit balasan</a>
+            <a href="{% url 'forums:reply_delete' reply.pk %}">Hapus balasan</a>
+          {% endif %}
+        </div>
+      </article>
+    {% empty %}
+      <p>Belum ada balasan.</p>
+    {% endfor %}
+    {% include "forums/pagination.html" %}
+    <a class="btn btn-primary" href="{% url 'forums:reply' thread.pk %}">Tulis balasan</a>
+  </section>
+{% endblock %}

@@ -4,6 +4,9 @@ from django import template
 from django.utils.html import escape
 from django.utils.safestring import mark_safe
 
+from articles.markdown import render_markdown
+from articles.models import StudyPost
+
 register = template.Library()
 INLINE_PATTERN = re.compile(r"(\*\*.+?\*\*|__.+?__|\*[^*]+?\*|==.+?==|`[^`]+`|\$[^$]+?\$)")
 
@@ -94,3 +97,10 @@ def study_markup(value):
     if in_code:
         output.append("<pre><code>" + "<br>".join(str(escape(item)) for item in code_lines) + "</code></pre>")
     return mark_safe("".join(output))
+
+
+@register.filter
+def article_markup(value, content_format):
+    if content_format == StudyPost.ContentFormat.LEGACY:
+        return study_markup(value)
+    return render_markdown(value)

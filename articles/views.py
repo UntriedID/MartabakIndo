@@ -2,10 +2,13 @@ from pathlib import Path
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.db.models import Avg, Count, F, Q, Sum
-from django.http import FileResponse, Http404, JsonResponse
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.text import slugify
+from django.utils.timezone import now
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_POST
 
@@ -15,6 +18,7 @@ from .forms import (
     ReportForm,
     StudyPostForm,
 )
+from .markdown import MAX_MARKDOWN_LENGTH
 from .models import (
     Bookmark,
     Collection,
@@ -177,18 +181,11 @@ def create_post(request):
     if request.method == "POST":
         form = StudyPostForm(request.POST, request.FILES)
         if form.is_valid():
-            post = form.save(commit=False)
-            post.author = request.user
-            post.status = (
-                StudyPost.Status.PUBLISHED
-                if request.POST.get("action") == "publish"
-                else StudyPost.Status.DRAFT
-            )
-            post.save()
-            _save_tags(post, form.cleaned_data.get("tags_text", ""))
-            _save_uploaded_files(post, form.cleaned_data.get("files", []))
+            post = save_note(form, request.user, request.POST.get("action"))
             messages.success(request, "Catatanmu berhasil disimpan.")
-            return redirect("articles:dashboard")
+            if post.status == StudyPost.Status.DRAFT:
+                return redirect("articles:edit", pk=post.pk)
+            return redirect("articles:detail", pk=post.pk)
     else:
         form = StudyPostForm()
     return render(
@@ -200,21 +197,15 @@ def create_post(request):
 
 @login_required
 def edit_post(request, pk):
-    post = get_object_or_404(StudyPost, pk=pk, author=request.user)
+    post = editable_note(request, pk)
     if request.method == "POST":
         form = StudyPostForm(request.POST, request.FILES, instance=post)
         if form.is_valid():
-            post = form.save(commit=False)
-            post.status = (
-                StudyPost.Status.PUBLISHED
-                if request.POST.get("action") == "publish"
-                else StudyPost.Status.DRAFT
-            )
-            post.save()
-            _save_tags(post, form.cleaned_data.get("tags_text", ""))
-            _save_uploaded_files(post, form.cleaned_data.get("files", []))
+            post = save_note(form, request.user, request.POST.get("action"))
             messages.success(request, "Perubahan berhasil disimpan.")
-            return redirect("articles:dashboard")
+            if post.status == StudyPost.Status.DRAFT:
+                return redirect("articles:edit", pk=post.pk)
+            return redirect("articles:detail", pk=post.pk)
     else:
         form = StudyPostForm(instance=post)
     return render(
@@ -224,22 +215,59 @@ def edit_post(request, pk):
     )
 
 
+@transaction.atomic
+def save_note(form, user, action):
+    post = form.save(commit=False)
+    if post.pk is None:
+        post.author = user
+    else:
+        # Keep a moderation decision made while the author was editing.
+        locked_status = StudyPost.objects.select_for_update().values_list("status", flat=True)
+        post.status = get_object_or_404(locked_status, pk=post.pk)
+    if post.status != StudyPost.Status.HIDDEN or user.is_staff:
+        post.status = StudyPost.Status.PUBLISHED if action == "publish" else StudyPost.Status.DRAFT
+    post.save()
+    _save_tags(post, form.cleaned_data.get("tags_text", ""))
+    _save_uploaded_files(post, form.cleaned_data.get("files", []))
+    return post
+
+
+@login_required
+@require_POST
+def preview_article(request):
+    source = request.POST.get("content", "")
+    if len(source) > MAX_MARKDOWN_LENGTH:
+        return HttpResponse("Artikel terlalu panjang untuk dipratinjau.", status=400)
+    response = render(request, "articles/partials/article_body.html", {
+        "source": source,
+        "content_format": request.POST.get("format"),
+    })
+    response["Cache-Control"] = "no-store"
+    return response
+
+
 @login_required
 @require_POST
 def autosave_post(request, pk):
-    post = get_object_or_404(StudyPost, pk=pk, author=request.user)
-    if post.status != StudyPost.Status.DRAFT:
-        return JsonResponse({"saved": False, "message": "Simpan sebagai draf untuk autosave."}, status=409)
+    post = editable_note(request, pk)
     title = request.POST.get("title", "").strip()
     content = request.POST.get("content", "")
     summary = request.POST.get("summary", "").strip()
-    if not title:
-        return JsonResponse({"saved": False, "message": "Isi judul terlebih dahulu."}, status=400)
-    post.title = title[:200]
-    post.content = content
-    post.summary = summary[:280]
-    post.save(update_fields=("title", "content", "summary", "updated_at"))
-    return JsonResponse({"saved": True, "updated": post.updated_at.strftime("%H:%M")})
+    if not title or (
+        post.content_format == StudyPost.ContentFormat.MARKDOWN
+        and len(content) > MAX_MARKDOWN_LENGTH
+    ):
+        return JsonResponse({"saved": False, "message": "Periksa judul dan panjang artikel."}, status=400)
+    revision = request.POST.get("revision")
+    updated_at = now()
+    if revision != post.updated_at.isoformat() or not StudyPost.objects.filter(
+        pk=post.pk, status=StudyPost.Status.DRAFT, updated_at=post.updated_at
+    ).update(title=title[:200], content=content, summary=summary[:280], updated_at=updated_at):
+        return JsonResponse(
+            {"saved": False, "message": "Draf berubah. Muat ulang halaman sebelum melanjutkan autosave."},
+            status=409,
+        )
+    return JsonResponse({"saved": True, "revision": updated_at.isoformat()})
 
 
 def _save_tags(post, raw_tags):
@@ -265,17 +293,11 @@ def _save_uploaded_files(post, uploads):
 
 def post_detail(request, pk):
     note = get_object_or_404(StudyPost.objects.select_related("author", "course"), pk=pk)
-    is_owner = request.user.is_authenticated and note.author_id == request.user.id
-    if note.status != StudyPost.Status.PUBLISHED and not is_owner:
+    if not can_read_note(request.user, note):
         raise Http404
-    if note.status == StudyPost.Status.PUBLISHED and request.method == "GET":
-        skip_key = f"catetpacil_skip_view_{note.pk}"
-        skip_view_increment = request.session.pop(skip_key, False)
-        if not skip_view_increment:
-            StudyPost.objects.filter(pk=note.pk).update(view_count=F("view_count") + 1)
-            note.refresh_from_db(fields=("view_count",))
-
     if request.method == "POST":
+        if note.status != StudyPost.Status.PUBLISHED:
+            raise Http404
         if not request.user.is_authenticated:
             messages.info(request, "Masuk dulu untuk berinteraksi dengan catatan.")
             return redirect("account_login")
@@ -368,16 +390,34 @@ def post_detail(request, pk):
     return render(request, "articles/detail.html", context)
 
 
-def _can_read_note(request, note):
+@require_POST
+def record_view(request, pk):
+    if request.session.pop(f"catetpacil_skip_view_{pk}", False):
+        return HttpResponse(status=204)
+    if not StudyPost.objects.filter(pk=pk, status=StudyPost.Status.PUBLISHED).update(
+        view_count=F("view_count") + 1
+    ):
+        raise Http404
+    return HttpResponse(status=204)
+
+
+def editable_note(request, pk):
+    note = get_object_or_404(StudyPost, pk=pk)
+    if request.user.pk != note.author_id and not request.user.is_staff:
+        raise PermissionDenied
+    return note
+
+
+def can_read_note(user, note):
     return note.status == StudyPost.Status.PUBLISHED or (
-        request.user.is_authenticated and note.author_id == request.user.id
+        user.is_authenticated and (note.author_id == user.pk or user.is_staff)
     )
 
 
 @xframe_options_sameorigin
 def preview_file(request, pk, file_id):
     note = get_object_or_404(StudyPost, pk=pk)
-    if not _can_read_note(request, note):
+    if not can_read_note(request.user, note):
         raise Http404
     note_file = get_object_or_404(NoteFile, pk=file_id, note=note)
     try:
@@ -394,7 +434,7 @@ def preview_file(request, pk, file_id):
 @require_POST
 def download_file(request, pk, file_id):
     note = get_object_or_404(StudyPost, pk=pk)
-    if not _can_read_note(request, note):
+    if not can_read_note(request.user, note):
         raise Http404
     note_file = get_object_or_404(NoteFile, pk=file_id, note=note)
     StudyPost.objects.filter(pk=note.pk).update(download_count=F("download_count") + 1)
@@ -411,7 +451,7 @@ def download_file(request, pk, file_id):
 
 @login_required
 def delete_post(request, pk):
-    post = get_object_or_404(StudyPost, pk=pk, author=request.user)
+    post = editable_note(request, pk)
     if request.method == "POST":
         post.delete()
         messages.success(request, "Catatan berhasil dihapus.")

@@ -1,31 +1,11 @@
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import login, logout
+from django.contrib.auth import BACKEND_SESSION_KEY, login, logout
 from django.contrib.auth.views import LoginView
 from django.shortcuts import redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 from .forms import CatetPacilAuthenticationForm, CatetPacilUserCreationForm
-
-
-if settings.CAS_ENABLED:
-    from xml.etree.ElementTree import ParseError
-
-    from django_cas_ng.views import LoginView as CASLoginView
-
-    class SafeCASLoginView(CASLoginView):
-        """Show a helpful message when CAS returns an error page instead of XML."""
-
-        def get(self, request, *args, **kwargs):
-            try:
-                return super().get(request, *args, **kwargs)
-            except ParseError:
-                messages.error(
-                    request,
-                    "SSO UI mengirim balasan yang tidak sesuai. Minta pengelola SSO "
-                    "mendaftarkan alamat callback aplikasi ini, lalu coba lagi.",
-                )
-                return redirect("account_login")
 
 
 class AccountLoginView(LoginView):
@@ -68,9 +48,10 @@ def signup(request):
 
 @require_POST
 def logout_user(request):
-    backend = request.session.get("_auth_user_backend", "")
-    if settings.CAS_ENABLED and backend == "django_cas_ng.backends.CASBackend":
-        return redirect("cas_ng_logout")
+    if settings.CAS_ENABLED and request.session.get(BACKEND_SESSION_KEY) == "accounts.backends.UICASBackend":
+        from django_cas_ng.views import LogoutView as CASLogoutView
+
+        return CASLogoutView.as_view()(request)
 
     logout(request)
     messages.success(request, "Kamu sudah keluar dari CatetPacil.")

@@ -2,6 +2,8 @@
 
 Tampilan memakai komponen Bootstrap agar bisa menyesuaikan ukuran layar dan tidak bergantung pada animasi berat.
 
+Lihat [arsitektur CatetPacil](../project_rules_architecture.md) untuk batas aplikasi dan kriteria penerimaan.
+
 ## Beranda
 
 ```text
@@ -49,6 +51,8 @@ Tampilan memakai komponen Bootstrap agar bisa menyesuaikan ukuran layar dan tida
 └────────────────────────────────────────────────────────────────┘
 ```
 
+Langkah konten artikel menampilkan editor sumber Markdown dan toolbar. Tombol **Pratinjau** menampilkan hasil render di bawah editor. **Simpan draf** dan **Publikasikan** tersedia di akhir formulir.
+
 ## Dashboard
 
 ```text
@@ -65,10 +69,14 @@ Tampilan memakai komponen Bootstrap agar bisa menyesuaikan ukuran layar dan tida
 - Agar login SSO berhasil, pengelola UI harus mengizinkan alamat callback CatetPacil yang tepat.
 - Moderator masuk ke `/admin/`, melihat laporan, lalu dapat menyembunyikan catatan atau menandai laporan selesai.
 
-## Batasan versi saat ini
+## Forum mandiri
 
-- Editor artikel masih memakai format teks sederhana.
+Daftar forum menampilkan topik dan tombol **Buat topik**. Halaman topik menampilkan pembuka diskusi, daftar balasan, dan tombol **Tulis balasan**. Topik dapat memuat tautan ke catatan publik. Komentar pada halaman catatan tetap tersedia.
+
+## Bagian yang masih versi sederhana
+
+- Artikel lama memakai format teks sederhana. Artikel baru memakai Markdown.
 - PDF dibuka memakai penampil bawaan browser.
 - Jenis catatan yang didukung adalah artikel dan PDF.
-- Semester adalah teks bebas; catatan dapat diberi nilai seperti `Semester 3`, `3-4`, atau penamaan lain.
+- Semester menerima teks bebas seperti `Semester 3` atau `3-4`.
 - Komentar tersimpan di aplikasi Django `forums`; artikel, PDF, rating, koleksi, dan laporan tetap di `articles`.

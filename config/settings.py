@@ -10,8 +10,10 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
-import os
 from pathlib import Path
+
+from decouple import Csv, config
+from django.utils.module_loading import import_string
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -21,20 +23,22 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-vy61mb7&p+&dw)jb6+ludg^lmwl&l!*&a435ur5#%-)96^2%iz"
+SECRET_KEY = config("SECRET_KEY", default="django-insecure-catetpacil-local-development-only")
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = config("DEBUG", default=True, cast=bool)
+if not DEBUG:
+    SECRET_KEY = config("SECRET_KEY")
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = config("ALLOWED_HOSTS", default="localhost,127.0.0.1", cast=Csv())
+CSRF_TRUSTED_ORIGINS = config(
+    "CSRF_TRUSTED_ORIGINS", default="http://localhost:8000", cast=Csv()
+)
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
 
-# Keep CAS enabled by default. Set CATETPACIL_DISABLE_CAS=1 in a local
-# development terminal when Windows blocks lxml, which CAS imports.
-CAS_ENABLED = os.environ.get("CATETPACIL_DISABLE_CAS", "").strip().lower() not in {
-    "1",
-    "true",
-    "yes",
-}
+# Keep local login available when CAS dependencies cannot load.
+CAS_ENABLED = not config("CATETPACIL_DISABLE_CAS", default=False, cast=bool)
 
 
 # Application definition
@@ -46,6 +50,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django_bootstrap5",
     "forums",
     "accounts",
     "articles",
@@ -69,16 +74,20 @@ AUTHENTICATION_BACKENDS = [
     "django.contrib.auth.backends.ModelBackend",
 ]
 if CAS_ENABLED:
-    AUTHENTICATION_BACKENDS.append("django_cas_ng.backends.CASBackend")
+    AUTHENTICATION_BACKENDS.append("accounts.backends.UICASBackend")
 
 CAS_SERVER_URL = "https://sso.ui.ac.id/cas/"
 CAS_VERSION = "2"
 CAS_CREATE_USER = True
 CAS_ADMIN_REDIRECT = False
 CAS_VERIFY_SSL_CERTIFICATE = True
-# Keep the requested destination in the local session. Some CAS installations
-# require an exact registered service URL and reject a callback with `next=`.
+# Keep the service callback fixed while retaining the requested destination.
 CAS_STORE_NEXT = True
+CAS_IGNORE_REFERER = True
+CAS_LOGOUT_NEXT_PAGE = "/"
+CAS_SESSION_FACTORY = lambda: import_string("accounts.backends.CASTransport")()
+CAS_LOGIN_MSG = "Berhasil masuk melalui SSO UI.%.0s"
+CAS_LOGGED_MSG = "Anda sudah masuk melalui SSO UI.%.0s"
 CAS_REDIRECT_URL = "articles:home"
 LOGIN_URL = "account_login"
 LOGIN_REDIRECT_URL = "articles:home"
@@ -107,8 +116,12 @@ WSGI_APPLICATION = "config.wsgi.application"
 
 DATABASES = {
     "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+        "ENGINE": config("DB_ENGINE", default="django.db.backends.sqlite3"),
+        "NAME": config("DB_NAME", default=str(BASE_DIR / "db.sqlite3")),
+        "USER": config("DB_USER", default=""),
+        "PASSWORD": config("DB_PASSWORD", default=""),
+        "HOST": config("DB_HOST", default=""),
+        "PORT": config("DB_PORT", default=""),
     }
 }
 
