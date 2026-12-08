@@ -30,6 +30,32 @@ uv run python manage.py runserver localhost:8000
 
 Buka `http://localhost:8000/`. Migrasi menyiapkan database SQLite yang siap dipakai. Kamu bisa langsung membuat akun dan menerbitkan catatan pertama. Jika perlu mengubah pengaturan lokal, salin `.env.example` ke `.env` lalu sesuaikan nilainya.
 
+## Instalasi di Windows
+
+Pastikan Python 3.12.7 atau yang lebih baru tersedia. Untuk memasang `uv`, jalankan perintah berikut di PowerShell. Setelah selesai, tutup dan buka kembali PowerShell, lalu pastikan `uv --version` menampilkan versinya.
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+Buka PowerShell di folder repositori. Siapkan dependensi dan database, lalu jalankan server:
+
+```powershell
+uv sync --locked
+uv run python manage.py migrate
+uv run python manage.py runserver localhost:8000
+```
+
+Buka `http://localhost:8000/` di browser. Biarkan jendela PowerShell tetap terbuka selama server digunakan; tekan `Ctrl+C` untuk menghentikannya.
+
+Jika kebijakan keamanan Windows memblokir Python yang dikelola `uv`, jangan mematikan atau melewati kebijakan tersebut. Gunakan Python yang sudah terpasang dan diizinkan: `py -0p` menampilkan lokasi interpreter, lalu berikan lokasi itu ke sinkronisasi, misalnya:
+
+```powershell
+uv sync --locked --python "C:\Path\to\python.exe"
+```
+
+Interpreter yang dipilih harus memenuhi versi Python minimum proyek (`>=3.12.7`).
+
 ## Cara menggunakan
 
 - **Masuk.** Buat akun lokal di `/akun/daftar/` atau masuk melalui `/akun/masuk/`. SSO UI memakai callback `/accounts/login` dan memerlukan pemetaan ke akun CatetPacil khusus SSO. [Panduan penyiapan CAS](docs/cas-sso-setup.md)
