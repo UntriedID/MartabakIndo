@@ -24,6 +24,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("", include("core.urls")),
     path("akun/", include("accounts.urls")),
+    path("forum/", include("forums.urls")),
     path(
         "accounts/login", UICASLoginView.as_view(), name="cas_ng_login"
     ),

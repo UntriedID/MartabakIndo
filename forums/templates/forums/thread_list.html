@@ -1,0 +1,20 @@
+{% extends "articles/base.html" %}
+
+{% block title %}Forum · CatetPacil{% endblock %}
+{% block content %}
+  <div class="page-heading">
+    <div><h1>Forum</h1></div>
+    <a class="button button-primary" href="{% url 'forums:create' %}">Buat topik</a>
+  </div>
+  <div class="note-info-card">
+    {% for thread in thread_list %}
+      <article>
+        <h2><a href="{{ thread.get_absolute_url }}">{{ thread.title }}</a></h2>
+        <p>{{ thread.author }} · {{ thread.created_at|date:"d M Y" }}</p>
+      </article>
+    {% empty %}
+      <p>Belum ada topik.</p>
+    {% endfor %}
+    {% include "forums/pagination.html" %}
+  </div>
+{% endblock %}

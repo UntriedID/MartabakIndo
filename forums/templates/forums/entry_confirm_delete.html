@@ -1,0 +1,14 @@
+{% extends "articles/base.html" %}
+
+{% block title %}Konfirmasi hapus · Forum{% endblock %}
+{% block content %}
+  <section class="note-info-card">
+    <h1>Hapus dari forum?</h1>
+    <p>{{ object }}</p>
+    <form method="post">
+      {% csrf_token %}
+      <button class="button button-report" type="submit">Hapus</button>
+      <a class="button button-soft" href="{{ object.get_absolute_url }}">Batal</a>
+    </form>
+  </section>
+{% endblock %}
