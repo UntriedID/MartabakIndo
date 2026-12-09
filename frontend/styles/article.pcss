@@ -32,9 +32,10 @@
     & [class^="tok-c"] { color: var(--muted); font-style: italic; }
   }
   & :not(pre) > code { background: var(--surface); padding: .15em .35em; border-radius: .2em; }
-  & table { display: block; overflow-x: auto; border-collapse: collapse; }
-  & :is(th, td) { border: 1px solid var(--line); padding: .4rem .6rem; }
-  & th { background: var(--surface); }
+  & table { display: block; overflow-x: auto; border-collapse: collapse; width: 100%; }
+  & :is(th, td) { border: 1px solid var(--line); padding: .5rem .7rem; color: var(--ink); }
+  & th { background: var(--surface); font-weight: 650; }
+  & tr:nth-child(even) td { background: color-mix(in srgb, var(--surface) 55%, var(--paper)); }
   & img { height: auto; max-width: 100%; }
   & p:has(> br:only-child) { margin-block-start: 0; }
 }
