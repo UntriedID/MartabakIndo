@@ -17,6 +17,12 @@ class HomePageTests(TestCase):
         self.assertContains(response, "Belum ada diskusi di forum")
         self.assertContains(response, 'data-home-search')
         self.assertContains(response, f'data-search-api="{reverse("core:search_preview")}"')
+        self.assertContains(response, 'rel="icon"')
+        self.assertContains(response, "articles/images/favicon.png")
+
+        favicon_response = self.client.get(reverse("core:favicon"))
+        self.assertEqual(favicon_response.status_code, 302)
+        self.assertTrue(favicon_response["Location"].endswith("articles/images/favicon.png"))
 
     def test_homepage_displays_latest_public_forum_threads(self):
         from articles.models import StudyPost
