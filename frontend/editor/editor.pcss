@@ -6,6 +6,34 @@
   padding: 1.25rem;
 }
 
+.catetpacil-editor .milkdown .milkdown-table-block {
+  border: 1px solid var(--line);
+  border-radius: 0.35rem;
+  background: var(--paper);
+}
+
+.catetpacil-editor .milkdown .milkdown-table-block th,
+.catetpacil-editor .milkdown .milkdown-table-block td {
+  border: 1px solid var(--line) !important;
+  padding: 0.55rem 0.75rem;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.catetpacil-editor .milkdown .milkdown-table-block th {
+  background: var(--surface);
+  font-weight: 650;
+}
+
+.catetpacil-editor .milkdown .milkdown-table-block tr:nth-child(even) td {
+  background: color-mix(in srgb, var(--surface) 55%, var(--paper));
+}
+
+.catetpacil-editor .milkdown .milkdown-table-block .selectedCell::after {
+  background: color-mix(in srgb, var(--accent) 38%, transparent);
+  opacity: 1;
+}
+
 .catetpacil-editor .milkdown .image-edit input[type="file"].hidden {
   display: block;
   position: absolute;
