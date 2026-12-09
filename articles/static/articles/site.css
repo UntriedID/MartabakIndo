@@ -57,12 +57,27 @@
   height: auto;
 }
 
-[data-upload-form]:not([data-enhanced]) :is([data-step-next], [data-step-back], [role="toolbar"], [data-markdown-preview], [data-autosave-status]) {
+[data-upload-form]:not([data-enhanced]) :is([data-step-next], [data-step-back], [role="toolbar"], [data-focus-toggle], [data-autosave-status]) {
   display: none;
 }
 
 .form-content {
   min-height: 18rem;
+}
+
+.catetpacil-editor .milkdown .ProseMirror {
+  min-height: 18rem;
+  padding: 1.25rem;
+}
+
+.article-diagram {
+  overflow-x: auto;
+}
+
+.article-diagram svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
 }
 
 .type-choice {

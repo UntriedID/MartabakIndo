@@ -26,17 +26,17 @@ Ikuti blueprint untuk penempatan tanggung jawab, alur HTTP, dan hak akses. Gunak
 
 ## Authoring dan rendering Markdown
 
-Gunakan editor sumber Markdown pada alur artikel yang sudah ada. Penulis bisa mengetik langsung, memakai toolbar dengan keyboard, membuka pratinjau, menyimpan draf, menyunting, dan menerbitkan. Form HTML mendukung simpan dan terbit tanpa JavaScript. Vanilla JavaScript meningkatkan pengalaman toolbar, pratinjau, dan autosave draf. Tampilkan status autosave dan kegagalan simpan agar penulis tahu apakah perubahan sudah tersimpan.
+Gunakan editor visual Milkdown Crepe pada alur artikel yang sudah ada. Penulis bisa mengetik langsung, memakai toolbar dengan keyboard, menyimpan draf, menyunting, dan menerbitkan. Editor menyinkronkan Markdown ke kolom formulir asli untuk autosave dan pengiriman formulir. Form HTML tetap dapat menyimpan dan menerbitkan lewat textarea jika JavaScript tidak tersedia. Tampilkan status autosave dan kegagalan simpan agar penulis tahu apakah perubahan sudah tersimpan.
 
 | Dukungan milestone | Cakupan |
 | --- | --- |
 | Struktur dokumen | Judul, paragraf, kutipan, daftar bertingkat, dan tautan. |
 | Sintaks lanjutan | Tabel, daftar tugas, dan catatan kaki. |
-| Materi teknis | Blok kode berpagar dengan penyorotan berdasarkan bahasa serta rumus LaTeX sebaris dan blok. |
+| Materi teknis | Blok kode berpagar dengan penyorotan berdasarkan bahasa, rumus LaTeX sebaris dan blok, serta diagram Mermaid. |
 
-Simpan teks sumber sebagai data utama artikel. Gunakan parser Markdown yang mendukung sintaks terpilih, penyorot kode, dan perender rumus dalam konfigurasi yang aman. Pakai jalur perenderan yang sama untuk pratinjau penulis dan halaman baca, dengan ekstensi serta aturan sanitasi yang sama. Nonaktifkan HTML mentah. Sanitasi keluaran di server dan batasi skema URL pada tautan. Django hanya boleh memperlakukan hasil yang sudah disanitasi sebagai HTML. Teks komentar tetap melalui autoescape biasa.
+Simpan teks sumber sebagai data utama artikel. Nonaktifkan HTML mentah dan sanitasi keluaran di server sebelum Django menampilkannya. Teks komentar tetap melalui autoescape biasa. Simpan diagram sebagai blok kode `mermaid`. Gunakan Pele di editor dan halaman baca, dengan tautan dan gambar diagram dinonaktifkan serta sanitasi SVG di browser. Saat diagram gagal dirender, halaman baca menampilkan kode sumbernya.
 
-Migrasi menandai catatan yang ada dengan format lama sehingga sintaks khusus tetap dirender seperti sebelumnya. Artikel baru memakai Markdown. Catatan PDF tetap memakai alur PDF. Perender menggabungkan markdown-it-py dan mdit-py-plugins untuk sintaks Markdown, Pygments untuk blok kode, latex2mathml untuk MathML, dan nh3 untuk sanitasi HTML.
+Catatan dengan format lama tetap memakai editor teks dan perender lama. Artikel baru memakai Markdown. Catatan PDF tetap memakai alur PDF. Perender publik menggabungkan markdown-it-py dan mdit-py-plugins untuk sintaks Markdown, Pygments untuk blok kode, latex2mathml untuk MathML, dan nh3 untuk sanitasi HTML. Bangun aset editor dengan `npm ci` dan `npm run build` sebelum `collectstatic`.
 
 ## Publikasi, diskusi, dan hak akses
 
@@ -47,12 +47,12 @@ Migrasi menandai catatan yang ada dengan format lama sehingga sintaks khusus tet
 
 ## Alur MVT
 
-Saat penulis membuka halaman edit, browser mengirim `GET` ke `urls.py`. View memeriksa sesi dan izin, mengambil `StudyPost` melalui ORM, lalu merender formulir Django. Pratinjau mengirim sumber Markdown ke view yang memakai perender dan sanitasi yang sama seperti halaman baca. Pratinjau tidak menyimpan draf. Saat penulis menekan **Publikasikan**, `POST` membawa data dan token CSRF. View memeriksa izin, memvalidasi formulir, menyimpan perubahan status melalui ORM, lalu mengirim pengalihan ke detail. Browser mengikuti pengalihan dengan `GET` dan menerima artikel yang sudah dirender.
+Saat penulis membuka halaman edit, browser mengirim `GET` ke rute di `urls.py`. View memeriksa sesi dan izin, mengambil `StudyPost` melalui ORM, lalu merender formulir Django. Editor menampilkan pemformatan langsung di browser. Saat penulis menekan **Publikasikan**, `POST` membawa Markdown dan token CSRF. View memeriksa izin, memvalidasi formulir, menyimpan perubahan status melalui ORM, lalu mengirim pengalihan ke detail. Browser mengikuti pengalihan dengan `GET` dan menerima artikel yang sudah dirender.
 
 ## Urutan kerja dan kriteria penerimaan
 
 1. **Autentikasi.** Verifikasi daftar akun lokal, login, tujuan pengalihan, sesi, dan logout. Uji identitas CAS yang valid, callback yang gagal, login ulang, serta benturan username atau email yang tidak mengaitkan kedua akun. Jalankan uji integrasi langsung pada callback yang disetujui sebelum menyatakan SSO berfungsi. Pengujian tiket tiruan mencakup perilaku aplikasi saat akses ke UI belum tersedia.
-2. **Artikel Markdown.** Pastikan akun lokal dan SSO sama-sama dapat membuat draf, membuka pratinjau, menerbitkan, dan mengedit artikelnya. Verifikasi kesetaraan pratinjau dan tampilan publik, dukungan sintaks, sanitasi, serta status draf dan publik. Uji bahwa pengguna lain tidak bisa menyunting draf atau membuka berkas privat. Periksa tampilan artikel lama dan alur PDF dengan data representatif.
+2. **Artikel Markdown.** Pastikan akun lokal dan SSO sama-sama dapat membuat draf, menerbitkan, dan mengedit artikelnya. Verifikasi bahwa sintaks Markdown, catatan kaki, rumus, dan diagram tetap utuh setelah artikel diedit dan dimuat ulang. Uji sanitasi serta status draf dan publik. Uji bahwa pengguna lain tidak bisa menyunting draf atau membuka berkas privat. Periksa tampilan artikel lama dan alur PDF dengan data representatif.
 3. **Diskusi.** Verifikasi komentar dan balasan pada catatan, pembuatan topik tanpa catatan terkait, serta edit dan hapus oleh pemilik atau staff. Tautan forum hanya menampilkan catatan publik.
 
 Jalankan verifikasi Django dari shell Linux menggunakan `uv`.

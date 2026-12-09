@@ -7,7 +7,7 @@ CatetPacil adalah ruang untuk mahasiswa Fasilkom UI berbagi dan mencari catatan 
 - Beranda sederhana dengan pencarian dan catatan terbaru.
 - Masuk memakai SSO UI atau akun CatetPacil dengan nama pengguna dan kata sandi.
 - Jelajah catatan dengan pencarian dan filter semester, jenis catatan, tahun ajaran, serta rating.
-- Tulis artikel Markdown dengan pratinjau dan draf otomatis, atau unggah satu atau beberapa file PDF (maksimal 50 MB per file).
+- Tulis artikel dengan editor visual, catatan kaki, rumus, diagram Mermaid, dan draf otomatis, atau unggah PDF (maksimal 50 MB per file).
 - Beri komentar pada catatan atau buat topik dan balasan di forum mandiri.
 - Dashboard untuk mengelola catatan sendiri dan melihat catatan tersimpan.
 - Halaman catatan dengan pratinjau, unduh berkas, rating, dan komentar yang dikelola aplikasi `forums`.
@@ -18,12 +18,14 @@ Rencana autentikasi, penerbitan Markdown, dan forum mandiri ada di [Arsitektur C
 
 ## Instalasi di Linux
 
-Pasang `uv` jika belum tersedia. Proyek memakai Python 3.12.7 sesuai `.python-version`. [Panduan instalasi uv](https://docs.astral.sh/uv/getting-started/installation/)
+Pasang `uv` serta Node.js 24 LTS dengan npm jika belum tersedia. Proyek memakai Python 3.12.7 sesuai `.python-version`. [Panduan instalasi uv](https://docs.astral.sh/uv/getting-started/installation/)
 
 Jalankan perintah berikut dari folder repositori. `uv` menyiapkan lingkungan Python dan memasang dependensi dari `uv.lock`.
 
 ```sh
 uv sync --locked
+npm ci
+npm run build
 uv run python manage.py migrate
 uv run python manage.py runserver localhost:8000
 ```
@@ -32,7 +34,7 @@ Buka `http://localhost:8000/`. Migrasi menyiapkan database SQLite yang siap dipa
 
 ## Instalasi di Windows
 
-Pastikan Python 3.12.7 atau yang lebih baru tersedia. Untuk memasang `uv`, jalankan perintah berikut di PowerShell. Setelah selesai, tutup dan buka kembali PowerShell, lalu pastikan `uv --version` menampilkan versinya.
+Pastikan Python 3.12.7 atau yang lebih baru dan Node.js 24 LTS dengan npm tersedia. Untuk memasang `uv`, jalankan perintah berikut di PowerShell. Setelah selesai, tutup dan buka kembali PowerShell, lalu pastikan `uv --version` menampilkan versinya.
 
 ```powershell
 powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
@@ -42,6 +44,8 @@ Buka PowerShell di folder repositori. Siapkan dependensi dan database, lalu jala
 
 ```powershell
 uv sync --locked
+npm.cmd ci
+npm.cmd run build
 uv run python manage.py migrate
 uv run python manage.py runserver localhost:8000
 ```
@@ -60,7 +64,7 @@ Interpreter yang dipilih harus memenuhi versi Python minimum proyek (`>=3.12.7`)
 
 - **Masuk.** Buat akun lokal di `/akun/daftar/` atau masuk melalui `/akun/masuk/`. SSO UI memakai callback `/accounts/login` dan memerlukan pemetaan ke akun CatetPacil khusus SSO. [Panduan penyiapan CAS](docs/cas-sso-setup.md)
 - **Cari catatan.** Buka **Jelajahi catatan** untuk mencari judul atau menyaring catatan. Catatan publik bisa dibaca tanpa akun.
-- **Bagikan catatan.** Setelah masuk, pilih **Tambah catatan**. Tulis Markdown dan gunakan **Pratinjau**, atau unggah PDF. Isian semester menerima teks bebas seperti `Semester 3-4`. Pilih **Simpan draf** atau **Publikasikan**. Kelola catatan dari **Dashboard**.
+- **Bagikan catatan.** Setelah masuk, pilih **Tambah catatan**. Tulis di editor visual atau unggah PDF. Gunakan **Catatan kaki** dan **Diagram Mermaid** untuk menyisipkan elemen ke artikel. Isian semester menerima teks bebas seperti `Semester 3-4`. Pilih **Simpan draf** atau **Publikasikan**. Kelola catatan dari **Dashboard**.
 - **Berdiskusi.** Beri komentar di halaman catatan atau buka **Forum** untuk membuat topik dan membalas diskusi.
 
 Jika perlu akses Django Admin, buat akun admin lokal dari terminal lain.

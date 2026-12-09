@@ -29,6 +29,11 @@ $$
 print(42)
 ```
 
+```mermaid
+flowchart LR
+  A["A & B"] --> C["<strong>teks</strong>"]
+```
+
 <strong>HTML teks biasa</strong>
 """
 
@@ -71,6 +76,10 @@ class ArticleTests(TestCase):
         response = self.client.get(reverse("articles:create"))
         self.assertContains(response, 'aria-current="step"')
         self.assertContains(response, 'aria-live="polite" aria-atomic="true"')
+        self.assertContains(response, "data-visual-editor")
+        self.assertContains(response, "data-insert-footnote")
+        self.assertContains(response, "data-insert-diagram")
+        self.assertNotContains(response, "data-markdown-preview")
 
     def test_metadata_fields_show_word_limits(self):
         self.client.force_login(self.author)
@@ -153,7 +162,11 @@ class ArticleTests(TestCase):
         self.assertTrue(self.client.post(autosave, fields).json()["saved"])
         self.assertEqual(self.client.post(autosave, fields).status_code, 409)
         self.assertRedirects(self.client.post(edit_url, payload | {"action": "publish"}), detail_url)
-        self.assertContains(Client().get(detail_url), preview.content.decode().strip())
+        published = Client().get(detail_url)
+        self.assertContains(published, preview.content.decode().strip())
+        self.assertContains(published, '<code class="language-mermaid">flowchart LR')
+        self.assertContains(published, 'A["A &amp; B"]')
+        self.assertNotContains(published, "<strong>teks</strong>")
         self.assertContains(Client().get(reverse("articles:list")), '<option value="Topik Catatan">')
         draft.refresh_from_db()
         self.assertEqual(draft.view_count, 0)
@@ -173,6 +186,7 @@ class ArticleTests(TestCase):
         self.assertContains(self.client.get(reverse("articles:detail", args=[post.pk])), "<mark>lama</mark>")
 
         self.client.force_login(self.author)
+        self.assertNotContains(self.client.get(reverse("articles:edit", args=[post.pk])), "data-visual-editor")
         saved = self.client.post(reverse("articles:create"), {
             "title": "PDF", "post_type": "pdf",
             "semester": "Semester 3-4", "rights_confirmed": True, "action": "draft",

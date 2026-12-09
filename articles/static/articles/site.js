@@ -182,31 +182,6 @@
   });
 
   const csrf = uploadForm?.elements.csrfmiddlewaretoken?.value;
-  const previewButton = uploadForm?.querySelector("[data-markdown-preview]");
-  const previewOutput = uploadForm?.querySelector("[data-markdown-output]");
-  previewButton?.addEventListener("click", async () => {
-    previewButton.disabled = true;
-    previewButton.setAttribute("aria-expanded", "true");
-    previewOutput.hidden = false;
-    previewOutput.textContent = "Menyiapkan pratinjau…";
-    try {
-      const response = await fetch(uploadForm.dataset.previewUrl, {
-        method: "POST",
-        headers: { "X-CSRFToken": csrf },
-        body: new URLSearchParams({ content: articleField.value, format: uploadForm.dataset.contentFormat }),
-      });
-      if (!response.ok || response.redirected) throw new Error("Pratinjau gagal");
-      // The server returns the same sanitized fragment used on the reading page.
-      previewOutput.innerHTML = await response.text();
-      if (!previewOutput.textContent.trim() && !previewOutput.children.length) {
-        previewOutput.textContent = "Belum ada isi untuk ditampilkan.";
-      }
-    } catch {
-      previewOutput.textContent = "Pratinjau gagal. Periksa panjang artikel dan koneksi, lalu coba lagi.";
-    } finally {
-      previewButton.disabled = false;
-    }
-  });
 
   const viewForm = document.querySelector("[data-record-view]");
   if (viewForm) {

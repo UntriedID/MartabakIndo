@@ -97,7 +97,6 @@ class StudyPostForm(forms.ModelForm):
                     "class": "form-control form-content",
                     "rows": 14,
                     "placeholder": "Mulai tulis di sini...",
-                    "data-word-count": "true",
                     "data-autosave-field": "content",
                 }
             ),

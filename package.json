@@ -1,0 +1,21 @@
+{
+  "name": "catetpacil-editor",
+  "private": true,
+  "scripts": {
+    "build": "esbuild articles/frontend/editor.js articles/frontend/diagrams.js --bundle --splitting --format=esm --minify --loader:.woff=file --loader:.woff2=file --loader:.ttf=file --outdir=articles/static/articles/editor-build"
+  },
+  "dependencies": {
+    "@milkdown/crepe": "7.24.0",
+    "@milkdown/kit": "7.24.0",
+    "dompurify": "3.5.1",
+    "pele": "1.13.0"
+  },
+  "overrides": {
+    "micromark-extension-math": {
+      "katex": "0.19.1"
+    }
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

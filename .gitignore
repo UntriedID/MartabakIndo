@@ -11,3 +11,7 @@ wheels/
 .env
 db.sqlite3
 /media/
+
+# Built frontend assets
+/node_modules/
+/articles/static/articles/editor-build/

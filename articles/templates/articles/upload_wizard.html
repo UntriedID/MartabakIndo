@@ -1,6 +1,14 @@
 {% extends "core/base.html" %}
+{% load static %}
 
 {% block title %}{{ page_title }} · CatetPacil{% endblock %}
+
+{% block extra_head %}
+  {% if form.instance.content_format == "markdown" %}
+    <link rel="stylesheet" href="{% static 'articles/editor-build/editor.css' %}">
+    <script type="module" src="{% static 'articles/editor-build/editor.js' %}"></script>
+  {% endif %}
+{% endblock %}
 
 {% block content %}
   <a class="link-secondary text-decoration-none" href="{% url 'articles:dashboard' %}">← Kembali ke dashboard</a>
@@ -8,7 +16,7 @@
   <div class="d-flex align-items-center gap-2 mb-3 small text-secondary" aria-label="Langkah upload"><span class="badge rounded-pill text-bg-primary" data-step-indicator="1" aria-current="step">1 Jenis</span><span class="flex-grow-1 border-top"></span><span class="badge rounded-pill text-bg-secondary" data-step-indicator="2">2 Konten</span><span class="flex-grow-1 border-top"></span><span class="badge rounded-pill text-bg-secondary" data-step-indicator="3">3 Info</span></div>
 
   <form id="upload-form" class="card shadow-sm" action="{{ request.path }}" method="post" enctype="multipart/form-data"
-        data-upload-form data-preview-url="{% url 'articles:preview_article' %}" data-content-format="{{ form.instance.content_format }}"
+        data-upload-form
         {% if post.status == "draft" %}data-autosave-url="{% url 'articles:autosave' post.pk %}" data-revision="{{ post.updated_at.isoformat }}"{% endif %}>
     {% csrf_token %}
     <div class="card-body p-3 p-md-4">
@@ -34,40 +42,44 @@
           <ul data-file-list class="list-group mt-3" aria-live="polite"><li class="list-group-item">Belum ada berkas dipilih</li></ul>
           <div class="progress mt-3" data-upload-progress hidden><div class="progress-bar" data-progress-bar role="progressbar" style="width:0%" aria-label="Progres unggah"></div></div>
         </div>
-        <div class="mt-4" data-article-section>
-          <div class="d-flex justify-content-between"><label class="form-label" for="{{ form.content.id_for_label }}">Isi artikel</label><small class="text-secondary" aria-live="polite" aria-atomic="true"><span data-word-count>0</span> kata</small></div>
-          <div class="btn-toolbar gap-2 mb-2" role="toolbar" aria-label="Pemformatan tulisan">
-            <button class="btn btn-sm btn-outline-secondary" type="button" data-wrap="**"><strong>Tebal</strong></button>
-            <button class="btn btn-sm btn-outline-secondary" type="button" data-wrap="*"><em>Miring</em></button>
-            <button class="btn btn-sm btn-outline-secondary" type="button" data-prefix="## ">Judul</button>
-            <button class="btn btn-sm btn-outline-secondary" type="button" data-prefix="- ">Daftar</button>
-            <button class="btn btn-sm btn-outline-secondary" type="button" data-prefix="> ">Kutipan</button>
-            <button class="btn btn-sm btn-outline-secondary" type="button" data-block="&#96;&#96;&#96;">Blok kode</button>
+        <div class="mt-4" data-article-section {% if form.instance.content_format == "markdown" %}data-visual-editor{% endif %}>
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <label class="form-label mb-0" id="article-content-label" for="{{ form.content.id_for_label }}">Isi artikel</label>
+            <div class="d-flex gap-2 align-items-center">
+              <small class="text-secondary" aria-live="polite" aria-atomic="true"><span data-word-count>0</span> kata</small>
+              <button class="btn btn-sm btn-outline-secondary" type="button" data-focus-toggle aria-pressed="false">Fokus</button>
+            </div>
+          </div>
+          {% if form.instance.content_format == "markdown" %}
+            <div class="mb-2" data-visual-tools hidden>
+              <div class="d-flex flex-wrap gap-2" role="group" aria-label="Sisipkan ke artikel">
+                <button class="btn btn-sm btn-outline-secondary" type="button" data-insert-footnote>Catatan kaki</button>
+                <button class="btn btn-sm btn-outline-secondary" type="button" data-insert-diagram>Diagram Mermaid</button>
+              </div>
+            </div>
+            <div class="catetpacil-editor border rounded" data-editor-surface hidden></div>
+          {% endif %}
+          <div data-source-tools>
+            <div class="btn-toolbar gap-2 mb-2" role="toolbar" aria-label="Pemformatan tulisan">
+              <button class="btn btn-sm btn-outline-secondary" type="button" data-wrap="**"><strong>Tebal</strong></button>
+              <button class="btn btn-sm btn-outline-secondary" type="button" data-wrap="*"><em>Miring</em></button>
+              <button class="btn btn-sm btn-outline-secondary" type="button" data-prefix="## ">Judul</button>
+              <button class="btn btn-sm btn-outline-secondary" type="button" data-prefix="- ">Daftar</button>
+              <button class="btn btn-sm btn-outline-secondary" type="button" data-prefix="> ">Kutipan</button>
+              <button class="btn btn-sm btn-outline-secondary" type="button" data-block="&#96;&#96;&#96;">Blok kode</button>
+              {% if form.instance.content_format == "legacy" %}
+                <button class="btn btn-sm btn-outline-secondary" type="button" data-wrap="==">Sorot</button>
+              {% else %}
+                <button class="btn btn-sm btn-outline-secondary" type="button" data-prefix="- [ ] ">Tugas</button>
+                <button class="btn btn-sm btn-outline-secondary" type="button" data-wrap="$">Rumus sebaris</button>
+                <button class="btn btn-sm btn-outline-secondary" type="button" data-block="$$">Rumus blok</button>
+              {% endif %}
+            </div>
             {% if form.instance.content_format == "legacy" %}
-              <button class="btn btn-sm btn-outline-secondary" type="button" data-wrap="==">Sorot</button>
-            {% else %}
-              <button class="btn btn-sm btn-outline-secondary" type="button" data-prefix="- [ ] ">Tugas</button>
-              <button class="btn btn-sm btn-outline-secondary" type="button" data-wrap="$">Rumus sebaris</button>
-              <button class="btn btn-sm btn-outline-secondary" type="button" data-block="$$">Rumus blok</button>
+              <p class="form-text">Artikel ini memakai format lama.</p>
             {% endif %}
-            <button class="btn btn-sm btn-outline-secondary" type="button" data-focus-toggle aria-pressed="false">Fokus</button>
           </div>
           {{ form.content }}
-          {% if form.instance.content_format == "legacy" %}
-            <p class="form-text">Artikel ini memakai format lama.</p>
-          {% else %}
-            <p class="form-text">Markdown mendukung tabel, daftar tugas, catatan kaki, blok kode, dan rumus LaTeX.</p>
-            <details class="form-text mt-2">
-              <summary class="fw-semibold">Contoh format Markdown</summary>
-              <pre class="bg-body-tertiary border rounded p-3 mt-2 mb-0"><code>## Judul bagian
-
-**Tebal** dan *miring*
-- Poin pertama
-- Poin kedua</code></pre>
-            </details>
-          {% endif %}
-          <button class="btn btn-outline-primary btn-sm my-2" type="button" data-markdown-preview aria-controls="markdown-preview" aria-expanded="false">Pratinjau</button>
-          <div id="markdown-preview" class="article-preview border rounded p-3" data-markdown-output aria-live="polite" hidden></div>
           {% if form.content.errors %}<div class="text-danger small mt-2">{{ form.content.errors }}</div>{% endif %}
         </div>
         <div class="d-flex justify-content-between mt-4"><button class="btn btn-outline-secondary" type="button" data-step-back>← Kembali</button><button class="btn btn-primary" type="button" data-step-next>Atur info →</button></div>
