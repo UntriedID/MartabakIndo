@@ -7,7 +7,6 @@
 
   <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 my-4">
     <div>
-      <p class="text-primary fw-semibold small text-uppercase mb-1">Koleksi belajar</p>
       <h1 class="h2 fw-bold mb-1">{{ collection.name }}</h1>
       <p class="text-secondary mb-0">{{ notes|length }} catatan</p>
     </div>
@@ -17,7 +16,7 @@
     </form>
   </div>
 
-  <section class="card shadow-sm mb-4">
+  <section class="card mb-4">
     <div class="card-body p-4">
       <h2 class="h6 fw-semibold mb-3">Ubah nama folder</h2>
       <form method="post" action="{% url 'articles:collection_rename' collection.public_id %}" class="row g-2 align-items-center">
@@ -48,10 +47,10 @@
       {% endfor %}
     </div>
   {% else %}
-    <div class="card shadow-sm border-0">
-      <div class="card-body text-center p-5">
-        <h2 class="h5 fw-semibold">Folder ini belum berisi catatan</h2>
-        <p class="text-secondary">Tambahkan catatan dari halaman detail catatan.</p>
+    <div class="card">
+      <div class="card-body p-4 p-sm-5">
+        <h2 class="h5 fw-semibold mb-1">Folder ini belum berisi catatan</h2>
+        <p class="text-secondary max-w-prose mb-3">Tambahkan catatan dari halaman detail catatan.</p>
         <a class="btn btn-primary" href="{% url 'articles:list' %}">Jelajahi catatan</a>
       </div>
     </div>

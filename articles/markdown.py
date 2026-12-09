@@ -22,6 +22,7 @@ from pygments.lexers import get_lexer_by_name
 from pygments.util import ClassNotFound
 
 MAX_MARKDOWN_LENGTH = 50_000
+MAX_INLINE_LATEX_LENGTH = 5_000
 MATH_ERRORS = tuple(
     error for error in vars(latex_errors).values()
     if isclass(error) and issubclass(error, Exception)
@@ -57,6 +58,23 @@ SANITIZER = nh3.Cleaner(
     },
     url_schemes={"http", "https", "mailto"},
 )
+INLINE_MATH_SANITIZER = nh3.Cleaner(
+    tags=MATH_TAGS,
+    attributes={
+        "math": {"display"},
+        "mo": {"fence", "stretchy", "largeop", "movablelimits", "lspace", "rspace"},
+        "mfrac": {"linethickness"},
+        "mspace": {"width", "height", "depth"},
+        "mtable": {"columnalign", "columnspacing", "rowspacing"},
+    },
+)
+INLINE_LATEX_TOKEN = re.compile(
+    r"\\\$|(?<!\$)\$(?!\$|\s)((?:\\\$|[^$\r\n])+?)(?<!\s)(?<!\\)\$(?!\$|[0-9])"
+)
+MATH_FUNCTION_ARG = re.compile(
+    r"(<mi>(?:arc(?:sin|cos|tan)|(?:sin|cos|tan|cot)h?|csc|sec|log|ln|exp|det|dim|gcd|lcm|lim|max|min|sup|inf|arg|deg|ker|hom|Pr)</mi>)"
+    r"(?=<(?:mi|mn|msup|msub|msubsup|mfrac|msqrt|mroot)\b|<mrow>(?!<mo\b))"
+)
 EMPTY_LINE_PLACEHOLDER = re.compile(r"<br[ \t]*/?[ \t]*>", re.IGNORECASE)
 
 
@@ -71,10 +89,15 @@ def highlight_code(source: str, language: str, _attrs: str) -> str:
     return str(escape(source))
 
 
+def _convert_math(source: str, *, display: str) -> str:
+    html = convert(source, display=display)
+    return MATH_FUNCTION_ARG.sub(r'\1<mspace width="0.167em"></mspace>', html)
+
+
 def render_math(source: str, options: dict) -> str:
     if len(source) <= 2_000:
         try:
-            return convert(source, display="block" if options["display_mode"] else "inline")
+            return _convert_math(source, display="block" if options["display_mode"] else "inline")
         except MATH_ERRORS:
             pass
     return str(escape(source))
@@ -105,13 +128,52 @@ def render_markdown(source: str, *, namespace: str = "") -> str:
     return render_markdown_with_toc(source, namespace=namespace)[0]
 
 
+def render_inline_latex(source: str, *, multiline: bool = False) -> str:
+    """Render plain text with inline $...$ LaTeX into sanitized HTML."""
+    text = str(source or "")
+    if not text:
+        return mark_safe("")
+
+    def format_plain(chunk: str) -> str:
+        escaped = str(escape(chunk))
+        if multiline:
+            return escaped.replace("\r\n", "\n").replace("\r", "\n").replace("\n", "<br>")
+        return escaped
+
+    parts: list[str] = []
+    cursor = 0
+    for match in INLINE_LATEX_TOKEN.finditer(text):
+        if match.start() > cursor:
+            parts.append(format_plain(text[cursor:match.start()]))
+        token = match.group(0)
+        if token == r"\$":
+            parts.append("$")
+        else:
+            expr = match.group(1)
+            rendered = None
+            if len(expr) <= 2_000:
+                try:
+                    rendered = INLINE_MATH_SANITIZER.clean(_convert_math(expr, display="inline"))
+                except MATH_ERRORS:
+                    rendered = None
+            parts.append(rendered if rendered else str(escape(token)))
+        cursor = match.end()
+    if cursor < len(text):
+        parts.append(format_plain(text[cursor:]))
+    return mark_safe("".join(parts))
+
+
 def markdown_excerpt(source: str) -> str:
     for opening, inline in pairwise(PARSER.parse(source)):
         if opening.type == "paragraph_open" and inline.type == "inline":
             text = "".join(
-                " " if child.type in {"softbreak", "hardbreak"} else child.content
+                " "
+                if child.type in {"softbreak", "hardbreak"}
+                else f"${child.content}$"
+                if child.type == "math_inline"
+                else child.content
                 for child in inline.children or ()
-                if child.type in {"text", "code_inline", "softbreak", "hardbreak"}
+                if child.type in {"text", "code_inline", "math_inline", "softbreak", "hardbreak"}
             ).strip()
             if text:
                 return text

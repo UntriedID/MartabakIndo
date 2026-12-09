@@ -226,6 +226,88 @@ class ArticleTests(TestCase):
                 self.assertSetEqual({note.semester for note in response.context["posts"]}, expected)
         self.assertContains(self.client.get(explore, {"semester": "3-4"}), "Masukkan angka bulat untuk semester.")
 
+    def test_article_tags_link_to_tag_filtered_explore_results(self):
+        tag_db = Tag.objects.create(name="Basis Data", slug="basis-data")
+        tag_other = Tag.objects.create(name="Jaringan", slug="jaringan")
+        tagged_note = StudyPost.objects.create(
+            author=self.author,
+            title="Ringkasan SQL",
+            status=StudyPost.Status.PUBLISHED,
+        )
+        tagged_note.tags.add(tag_db)
+        draft_tagged = StudyPost.objects.create(
+            author=self.author,
+            title="Draf SQL",
+            status=StudyPost.Status.DRAFT,
+        )
+        draft_tagged.tags.add(tag_db)
+        title_only_note = StudyPost.objects.create(
+            author=self.author,
+            title="Catatan Basis Data Tanpa Tag",
+            status=StudyPost.Status.PUBLISHED,
+        )
+        other_tag_note = StudyPost.objects.create(
+            author=self.author,
+            title="Ringkasan TCP",
+            status=StudyPost.Status.PUBLISHED,
+        )
+        other_tag_note.tags.add(tag_other)
+
+        explore_url = reverse("articles:list")
+        expected_href = f'href="{explore_url}?tag=basis-data"'
+
+        detail_response = self.client.get(reverse("articles:detail", args=[tagged_note.public_id]))
+        self.assertContains(detail_response, expected_href)
+        self.assertContains(detail_response, "#Basis Data")
+
+        list_response = self.client.get(explore_url)
+        self.assertContains(list_response, expected_href)
+
+        filtered = self.client.get(explore_url, {"tag": "basis-data"})
+        self.assertEqual(list(filtered.context["posts"]), [tagged_note])
+        self.assertContains(filtered, "Hasil untuk tag")
+        self.assertContains(filtered, "#Basis Data ×")
+        self.assertNotContains(filtered, "Hasil untuk tag #Basis Data")
+        self.assertNotContains(filtered, title_only_note.title)
+        self.assertNotContains(filtered, other_tag_note.title)
+        self.assertNotContains(filtered, draft_tagged.title)
+
+        filtered_by_name = self.client.get(explore_url, {"tag": "basis data"})
+        self.assertEqual(list(filtered_by_name.context["posts"]), [tagged_note])
+
+        tag_uts = Tag.objects.create(name="UTS", slug="uts")
+        both_tags_note = StudyPost.objects.create(
+            author=self.author,
+            title="Latihan UTS Basis Data",
+            status=StudyPost.Status.PUBLISHED,
+        )
+        both_tags_note.tags.add(tag_db, tag_uts)
+
+        multi_comma = self.client.get(explore_url, {"tag": "basis-data,uts"})
+        self.assertEqual(list(multi_comma.context["posts"]), [both_tags_note])
+        self.assertContains(multi_comma, 'data-tag-picker')
+        self.assertContains(multi_comma, f'data-search-url="{reverse("articles:public_tag_search")}"')
+        self.assertContains(multi_comma, 'value="Basis Data, UTS"')
+        self.assertContains(multi_comma, "#Basis Data ×")
+        self.assertContains(multi_comma, "#UTS ×")
+        self.assertContains(multi_comma, f'href="{explore_url}?tag=uts"')
+        self.assertContains(multi_comma, f'href="{explore_url}?tag=basis-data"')
+
+        multi_repeated = self.client.get(f"{explore_url}?tag=basis-data&tag=uts")
+        self.assertEqual(list(multi_repeated.context["posts"]), [both_tags_note])
+
+        draft_only_tag = Tag.objects.create(name="Rahasia", slug="rahasia")
+        draft_tagged.tags.add(draft_only_tag)
+        public_tag_url = reverse("articles:public_tag_search")
+        self.assertEqual(
+            self.client.get(public_tag_url, {"q": "basis"}).json(),
+            {"results": ["Basis Data"]},
+        )
+        self.assertEqual(
+            self.client.get(public_tag_url, {"q": "rahasia"}).json(),
+            {"results": []},
+        )
+
     def test_note_admin_uses_the_same_semester_validation(self):
         staff = get_user_model().objects.create_superuser(username="semester-admin")
         self.client.force_login(staff)
@@ -663,3 +745,69 @@ class ArticleTests(TestCase):
         self.assertFalse(default_storage.exists(first.file.name))
         second.refresh_from_db()
         self.assertEqual(second.position, 0)
+
+    def test_inline_latex_rendering_sanitization_and_preview_endpoint(self):
+        preview_url = reverse("articles:preview_inline_latex")
+        self.assertEqual(self.client.post(preview_url, {"text": "$x^2$"}).status_code, 302)
+
+        self.client.force_login(self.author)
+        self.assertEqual(self.client.get(preview_url).status_code, 405)
+
+        too_long = self.client.post(preview_url, {"text": "a" * 5_001})
+        self.assertEqual(too_long.status_code, 400)
+
+        math_resp = self.client.post(
+            preview_url,
+            {
+                "text": r"<script>alert(1)</script> Teorema $a^2 + b^2 = c^2$ dan \$100",
+                "multiline": "0",
+            },
+        )
+        self.assertEqual(math_resp.status_code, 200)
+        self.assertEqual(math_resp["Cache-Control"], "no-store")
+        payload = math_resp.json()
+        self.assertTrue(payload["has_math"])
+        self.assertIn("<math", payload["html"])
+        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", payload["html"])
+        self.assertIn("dan $100", payload["html"])
+        self.assertNotIn("<script>", payload["html"])
+
+        multiline_resp = self.client.post(
+            preview_url,
+            {"text": "Baris 1 $\\frac{1}{2}$\nBaris 2", "multiline": "1"},
+        )
+        self.assertTrue(multiline_resp.json()["has_math"])
+        self.assertIn("<br>", multiline_resp.json()["html"])
+        self.assertIn("<mfrac>", multiline_resp.json()["html"])
+
+        price_resp = self.client.post(preview_url, {"text": "Harga $5 dan $10"})
+        self.assertFalse(price_resp.json()["has_math"])
+        self.assertEqual(price_resp.json()["html"], "Harga $5 dan $10")
+
+        trig_resp = self.client.post(preview_url, {"text": r"Fungsi $\sin x$, $\sin{x}$, dan $\sin(x)$"})
+        trig_html = trig_resp.json()["html"]
+        self.assertIn('<mi>sin</mi><mspace width="0.167em"></mspace><mi>x</mi>', trig_html)
+        self.assertIn('<mi>sin</mi><mspace width="0.167em"></mspace><mrow><mi>x</mi></mrow>', trig_html)
+        self.assertIn('<mi>sin</mi><mo stretchy="false">(</mo><mi>x</mi>', trig_html)
+
+        note = StudyPost.objects.create(
+            author=self.author,
+            title=r"Teorema $a^2 + b^2 = c^2$",
+            summary="Penjelasan $\\frac{1}{2}$\nBaris kedua",
+            content="Isi artikel",
+            status=StudyPost.Status.PUBLISHED,
+        )
+        detail = self.client.get(note.get_absolute_url())
+        self.assertContains(detail, f"<title>{note.title} · CatetPacil</title>")
+        self.assertContains(detail, "<math")
+        self.assertContains(detail, "<mfrac>")
+        self.assertContains(detail, "<br>")
+        self.assertContains(detail, 'data-inline-latex-preview="multiline"')
+        self.assertContains(detail, f'data-latex-preview-url="{preview_url}"')
+
+        explore = self.client.get(reverse("articles:list"))
+        self.assertContains(explore, "<math")
+
+        create_page = self.client.get(reverse("articles:create"))
+        self.assertContains(create_page, 'data-inline-latex-preview="line"')
+        self.assertContains(create_page, 'data-inline-latex-preview="multiline"')

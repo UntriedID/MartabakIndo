@@ -4,7 +4,7 @@ from django import template
 from django.utils.html import escape
 from django.utils.safestring import mark_safe
 
-from articles.markdown import render_markdown
+from articles.markdown import render_inline_latex, render_markdown
 from articles.models import StudyPost
 
 register = template.Library()
@@ -104,3 +104,13 @@ def article_markup(value, content_format):
     if content_format == StudyPost.ContentFormat.LEGACY:
         return study_markup(value)
     return render_markdown(value)
+
+
+@register.filter
+def inline_latex(value):
+    return render_inline_latex(value)
+
+
+@register.filter
+def inline_latex_br(value):
+    return render_inline_latex(value, multiline=True)

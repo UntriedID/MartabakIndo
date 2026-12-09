@@ -1,4 +1,5 @@
 {% extends "core/base.html" %}
+{% load study_format %}
 
 {% block title %}Saran edit · {{ suggestion.heading_title }}{% endblock %}
 
@@ -7,16 +8,16 @@
     <header class="mb-4">
       <a class="mb-3 inline-block text-sm" href="{% url 'articles:suggestion_list' note.public_id %}">← Saran edit</a>
       <h1 class="mb-2">{{ suggestion.heading_title }}</h1>
-      <p class="mb-0 text-sm text-muted"><a href="{{ note.get_absolute_url }}{% if section %}#diskusi-{{ section.anchor }}{% endif %}">{{ note.title }}</a> · {{ suggestion.author.username }} · {{ suggestion.get_status_display }}</p>
+      <p class="mb-0 text-sm text-muted"><a href="{{ note.get_absolute_url }}{% if section %}#diskusi-{{ section.anchor }}{% endif %}">{{ note.title|inline_latex }}</a> · {{ suggestion.author.username }} · {{ suggestion.get_status_display }}</p>
     </header>
-    <p class="mb-4 wrap-break-word">{{ suggestion.reason|linebreaksbr }}</p>
+    <p class="mb-4 wrap-break-word">{{ suggestion.reason|inline_latex_br }}</p>
 
     <h2 class="mb-3 text-lg">Perubahan Markdown</h2>
     <pre class="mb-4 max-h-96 overflow-auto rounded-md border border-line bg-surface p-3 text-sm" tabindex="0"><code>{{ diff }}</code></pre>
 
     {% if suggestion.resolved_at %}
       <p class="text-sm text-muted">{{ suggestion.get_status_display }}{% if suggestion.reviewer %} oleh {{ suggestion.reviewer.username }}{% endif %} · {{ suggestion.resolved_at|date:"d M Y · H:i" }}</p>
-      {% if suggestion.review_note %}<p class="wrap-break-word">{{ suggestion.review_note|linebreaksbr }}</p>{% endif %}
+      {% if suggestion.review_note %}<p class="wrap-break-word">{{ suggestion.review_note|inline_latex_br }}</p>{% endif %}
     {% endif %}
     {% if form.errors %}<div class="form-error mb-3" role="alert">{{ form.errors }}</div>{% endif %}
 

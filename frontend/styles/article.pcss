@@ -4,6 +4,7 @@
   font-size: 1.0625rem;
   line-height: 1.8;
 
+  & > :is(p, ul, ol, blockquote, pre, table, figure) { margin-block-end: 0; }
   & > * + * { margin-block-start: 1em; }
   & :is(h1, h2, h3, h4, h5, h6) { margin-block-start: 1.6em; line-height: 1.2; font-weight: 650; }
   & h2 { font-size: 1.55rem; }
@@ -175,6 +176,7 @@
     max-width: 100%;
     height: auto;
     background: #fff;
+    color: #171717;
     filter: grayscale(1);
     border-radius: .375rem;
   }

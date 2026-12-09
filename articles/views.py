@@ -6,7 +6,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import DatabaseError, transaction
-from django.db.models import Avg, Count, F, Sum
+from django.db.models import Avg, Count, F, Q, Sum
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -27,7 +27,12 @@ from .forms import (
     StudyPostForm,
 )
 from .images import prepare_article_image, referenced_image_ids, sync_article_images
-from .markdown import MAX_MARKDOWN_LENGTH, render_markdown_with_toc
+from .markdown import (
+    MAX_INLINE_LATEX_LENGTH,
+    MAX_MARKDOWN_LENGTH,
+    render_inline_latex,
+    render_markdown_with_toc,
+)
 from .models import (
     ArticleImage,
     Bookmark,
@@ -48,6 +53,28 @@ from .sections import has_markdown_sections
 from .validators import MAX_SUMMARY_WORDS, MAX_TITLE_WORDS, count_words
 
 
+def _parse_tag_filters(request) -> list[str]:
+    seen = set()
+    values = []
+    for raw in request.GET.getlist("tag"):
+        for part in raw.split(","):
+            cleaned = part.strip().lstrip("#").strip()
+            if not cleaned:
+                continue
+            key = cleaned.lower()
+            if key not in seen:
+                seen.add(key)
+                values.append(cleaned)
+    return values
+
+
+def _published_tag_names(query: str) -> list[str]:
+    tags = Tag.objects.filter(notes__status=StudyPost.Status.PUBLISHED).exclude(name__contains=",")
+    if query:
+        tags = tags.filter(name__icontains=query)
+    return list(tags.order_by("name").values_list("name", flat=True).distinct()[:10])
+
+
 def explore(request):
     posts = (
         StudyPost.objects.filter(status=StudyPost.Status.PUBLISHED)
@@ -56,6 +83,25 @@ def explore(request):
         .annotate(rating_average=Avg("ratings__value"), rating_count=Count("ratings"))
     )
     query = request.GET.get("q", "").strip()
+    tag_values = _parse_tag_filters(request)
+    selected_tags = []
+    seen_tag_keys = set()
+    for tag_value in tag_values:
+        resolved = Tag.objects.filter(
+            Q(slug__iexact=tag_value) | Q(name__iexact=tag_value)
+        ).first()
+        dedupe_key = ("id", resolved.pk) if resolved else ("raw", tag_value.lower())
+        if dedupe_key in seen_tag_keys:
+            continue
+        seen_tag_keys.add(dedupe_key)
+        selected_tags.append({
+            "tag": resolved,
+            "label": resolved.name if resolved else tag_value,
+            "value": resolved.slug if resolved else tag_value,
+        })
+        posts = posts.filter(
+            Q(tags__slug__iexact=tag_value) | Q(tags__name__iexact=tag_value)
+        )
     semester_filter = SemesterFilterForm(request.GET)
     semester = semester_filter.cleaned_data["semester"] if semester_filter.is_valid() else None
     post_type = request.GET.get("type", "")
@@ -93,6 +139,24 @@ def explore(request):
     query_params.pop("major", None)
     query_params.pop("course", None)
     query_params.pop("lecturer", None)
+    if selected_tags:
+        query_params.setlist("tag", [",".join(item["value"] for item in selected_tags)])
+    else:
+        query_params.pop("tag", None)
+    for index, item in enumerate(selected_tags):
+        remaining = [other["value"] for pos, other in enumerate(selected_tags) if pos != index]
+        remove_params = query_params.copy()
+        if remaining:
+            remove_params.setlist("tag", [",".join(remaining)])
+        else:
+            remove_params.pop("tag", None)
+        item["remove_query_string"] = remove_params.urlencode()
+    tag_suggestions = list(
+        Tag.objects.filter(notes__status=StudyPost.Status.PUBLISHED)
+        .order_by("name")
+        .values_list("name", flat=True)
+        .distinct()[:24]
+    )
     search_suggestions = list(
         posts.order_by("title").values_list("title", flat=True).distinct()[:12]
     )
@@ -102,12 +166,7 @@ def explore(request):
         .values_list("name", flat=True)
         .distinct()[:12]
     )
-    search_suggestions += list(
-        Tag.objects.filter(notes__status=StudyPost.Status.PUBLISHED)
-        .order_by("name")
-        .values_list("name", flat=True)
-        .distinct()[:12]
-    )
+    search_suggestions += tag_suggestions[:12]
     saved_ids = (
         set(
             Bookmark.objects.filter(user=request.user).values_list("note_id", flat=True)
@@ -122,6 +181,8 @@ def explore(request):
             "page_obj": page,
             "posts": page.object_list,
             "query": query,
+            "tag_input_value": ", ".join(item["label"] for item in selected_tags),
+            "selected_tags": selected_tags,
             "semester_filter": semester_filter,
             "post_types": StudyPost.PostType.choices,
             "selected_type": post_type,
@@ -129,10 +190,11 @@ def explore(request):
             "minimum_rating": minimum_rating,
             "rating_options": (1, 2, 3, 4, 5),
             "sort": sort,
-            "has_active_filters": any((query, semester is not None, post_type, academic_year, minimum_rating)),
+            "has_active_filters": any((query, selected_tags, semester is not None, post_type, academic_year, minimum_rating)),
             "saved_ids": saved_ids,
             "query_string": query_params.urlencode(),
             "search_suggestions": search_suggestions,
+            "tag_suggestions": tag_suggestions,
         },
     )
 
@@ -269,11 +331,14 @@ def save_note(form, user, action, *, revision=None):
 @require_safe
 def search_tags(request):
     query = request.GET.get("q", "").strip()[:40]
-    tags = Tag.objects.filter(notes__status=StudyPost.Status.PUBLISHED).exclude(name__contains=",")
-    if query:
-        tags = tags.filter(name__icontains=query)
-    names = tags.order_by("name").values_list("name", flat=True).distinct()[:10]
-    return JsonResponse({"results": list(names)})
+    return JsonResponse({"results": _published_tag_names(query)})
+
+
+@never_cache
+@require_safe
+def public_tag_search(request):
+    query = request.GET.get("q", "").strip()[:40]
+    return JsonResponse({"results": _published_tag_names(query)})
 
 
 @login_required
@@ -286,6 +351,22 @@ def preview_article(request):
         "source": source,
         "content_format": request.POST.get("format"),
     })
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+@login_required
+@require_POST
+def preview_inline_latex(request):
+    text = request.POST.get("text", "")
+    if len(text) > MAX_INLINE_LATEX_LENGTH:
+        return JsonResponse(
+            {"message": "Teks terlalu panjang untuk dipratinjau."},
+            status=400,
+        )
+    multiline = request.POST.get("multiline") == "1"
+    rendered = str(render_inline_latex(text, multiline=multiline))
+    response = JsonResponse({"html": rendered, "has_math": "<math" in rendered})
     response["Cache-Control"] = "no-store"
     return response
 

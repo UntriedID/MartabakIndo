@@ -1,4 +1,5 @@
 {% extends "core/base.html" %}
+{% load study_format %}
 
 {% block title %}Sarankan edit · {{ note.title }}{% endblock %}
 
@@ -11,7 +12,7 @@
     <header class="mb-4">
       <a class="mb-3 inline-block text-sm" href="{{ note.get_absolute_url }}#diskusi-{{ section.anchor }}">← Kembali ke bagian artikel</a>
       <h1 class="mb-2">Sarankan edit</h1>
-      <p class="mb-0 text-muted">{{ section.title }} · {{ note.title }}</p>
+      <p class="mb-0 text-muted">{{ section.title }} · {{ note.title|inline_latex }}</p>
     </header>
     <form method="post" class="grid gap-4">
       {% csrf_token %}

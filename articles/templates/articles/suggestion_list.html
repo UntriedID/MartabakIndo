@@ -1,11 +1,12 @@
 {% extends "core/base.html" %}
+{% load study_format %}
 
 {% block title %}Saran edit · {{ note.title }}{% endblock %}
 
 {% block content %}
   <section class="mx-auto max-w-3xl">
     <header class="mb-4">
-      <a class="mb-3 inline-block text-sm" href="{{ note.get_absolute_url }}">← {{ note.title }}</a>
+      <a class="mb-3 inline-block text-sm" href="{{ note.get_absolute_url }}">← {{ note.title|inline_latex }}</a>
       <h1 class="mb-0">Saran edit</h1>
     </header>
     <div class="divide-y divide-line">
@@ -13,7 +14,7 @@
         <article class="py-4">
           <h2 class="mb-2 text-base"><a href="{{ suggestion.get_absolute_url }}">{{ suggestion.heading_title }}</a></h2>
           <p class="mb-2 text-sm text-muted">{{ suggestion.get_status_display }} · {{ suggestion.author.username }} · {{ suggestion.created_at|date:"d M Y" }}</p>
-          <p class="mb-0">{{ suggestion.reason|truncatewords:30 }}</p>
+          <p class="mb-0">{{ suggestion.reason|truncatewords:30|inline_latex }}</p>
         </article>
       {% empty %}
         <p class="text-muted">Belum ada saran edit.</p>

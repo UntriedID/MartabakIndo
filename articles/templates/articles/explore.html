@@ -1,19 +1,39 @@
 {% extends "core/base.html" %}
 
-{% block title %}Jelajah Catatan · CatetPacil{% endblock %}
+{% block title %}Jelajah catatan · CatetPacil{% endblock %}
 
 {% block content %}
   <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
-    <div><p class="text-primary fw-semibold small text-uppercase mb-1">Perpustakaan Pacil</p><h1 class="display-6 fw-bold mb-1">Jelajah catatan</h1><p class="text-secondary mb-0">Cari materi dari teman-teman Pacil.</p></div>
+    <div><h1 class="display-6 fw-bold mb-1">Jelajah catatan</h1><p class="text-secondary max-w-prose mb-0">Cari materi dan rangkuman dari mahasiswa Fasilkom UI.</p></div>
     <span class="text-secondary">{{ page_obj.paginator.count }} hasil</span>
   </div>
 
   <div class="row g-4">
     <aside class="col-lg-3">
-      <form method="get" class="card shadow-sm filter-card" role="search">
+      <form method="get" class="card filter-card" role="search">
         <div class="card-body">
           <h2 class="h5 mb-3">Cari &amp; filter</h2>
           <div class="mb-3"><label class="form-label" for="filter-query">Kata pencarian</label><input id="filter-query" class="form-control" type="search" name="q" value="{{ query }}" placeholder="Judul, isi, atau tag" list="note-suggestions"><datalist id="note-suggestions">{% for suggestion in search_suggestions %}<option value="{{ suggestion }}">{% endfor %}</datalist></div>
+          <div class="mb-3" data-tag-picker data-search-url="{% url 'articles:public_tag_search' %}">
+            <label class="form-label" for="filter-tag" data-tag-label>Tag</label>
+            <input id="filter-tag" class="form-control" type="text" name="tag" value="{{ tag_input_value }}" placeholder="Pisahkan dengan koma" data-tag-value>
+            <div data-tag-ui hidden>
+              <div class="relative">
+                <div class="tag-picker-field" data-tag-field>
+                  <div class="contents" data-tag-chips></div>
+                  <input class="tag-picker-input" type="text" id="filter-tag-query" autocomplete="off" placeholder="Cari atau ketik tag"
+                    role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="filter-tag-options"
+                    aria-describedby="filter-tag-help" data-tag-query>
+                </div>
+                <div class="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-md border border-line bg-paper shadow-md" data-search-menu hidden>
+                  <p class="mb-0 px-3 py-2 text-sm text-muted" role="status" data-search-status></p>
+                  <ul class="mb-0 max-h-56 list-none divide-y divide-line overflow-y-auto" id="filter-tag-options"
+                    role="listbox" aria-label="Saran tag" data-search-results></ul>
+                </div>
+              </div>
+            </div>
+            <div id="filter-tag-help" class="form-text">Tekan Enter atau koma untuk menambah beberapa tag.</div>
+          </div>
           {% with field=semester_filter.semester %}
             <div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>
           {% endwith %}
@@ -27,8 +47,23 @@
     </aside>
 
     <section class="col-lg-9" aria-label="Hasil pencarian">
-      <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
-        <p class="text-secondary mb-0">{% if query %}Hasil untuk “{{ query }}”{% else %}Catatan yang tersedia{% endif %}</p>
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <p class="text-secondary mb-0">
+            {% if query and selected_tags %}
+              Hasil untuk “{{ query }}” dengan tag
+            {% elif selected_tags %}
+              Hasil untuk tag
+            {% elif query %}
+              Hasil untuk “{{ query }}”
+            {% else %}
+              Catatan yang tersedia
+            {% endif %}
+          </p>
+          {% for item in selected_tags %}
+            <a class="badge rounded-pill bg-body-tertiary text-body border text-decoration-none tag-link" href="{% url 'articles:list' %}{% if item.remove_query_string %}?{{ item.remove_query_string }}{% endif %}" aria-label="Hapus filter tag {{ item.label }}">#{{ item.label }} ×</a>
+          {% endfor %}
+        </div>
         {% if has_active_filters %}<a class="small" href="{% url 'articles:list' %}">Reset filter</a>{% endif %}
       </div>
       {% if posts %}
@@ -43,7 +78,7 @@
           </nav>
         {% endif %}
       {% else %}
-        <div class="card border-0 shadow-sm"><div class="card-body text-center p-5"><h2 class="h4">{% if has_active_filters %}Tidak ada catatan yang cocok{% else %}Belum ada catatan yang dibagikan{% endif %}</h2><p class="text-secondary">Coba ubah pencarian atau filternya.</p><a class="btn btn-outline-primary" href="{% url 'articles:list' %}">Reset pencarian</a></div></div>
+        <div class="card"><div class="card-body p-4 p-sm-5"><h2 class="h5 mb-1">{% if has_active_filters %}Tidak ada catatan yang cocok{% else %}Belum ada catatan yang dibagikan{% endif %}</h2><p class="text-secondary max-w-prose mb-3">Coba ubah kata kunci atau filter yang dipilih.</p><a class="btn btn-outline-primary" href="{% url 'articles:list' %}">Reset pencarian</a></div></div>
       {% endif %}
     </section>
   </div>

@@ -10,10 +10,12 @@ urlpatterns = [
     # Preserve the existing articles:home reverse name.
     path("", home, name="home"),
     path("jelajahi/", views.explore, name="list"),
+    path("jelajahi/tag/", views.public_tag_search, name="public_tag_search"),
     path("dashboard/", views.dashboard, name="dashboard"),
     path("upload/", views.create_post, name="create"),
     path("upload/tag/", views.search_tags, name="tag_search"),
     path("upload/pratinjau/", views.preview_article, name="preview_article"),
+    path("upload/pratinjau-latex/", views.preview_inline_latex, name="preview_inline_latex"),
     path("upload/gambar/", views.upload_article_image, name="upload_image"),
     path("gambar/<uuid:image_id>/", views.article_image, name="image"),
     path("dashboard/collections/new/", views.create_collection, name="collection_create"),

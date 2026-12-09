@@ -14,14 +14,14 @@ export function mountTagPicker(form: HTMLFormElement): void {
   const selected = new Map<string, string>();
 
   const addTag = (text: string) => {
-    const name = text.trim();
+    const name = text.trim().replace(/^#+/, "").trim();
     const key = name.toLowerCase();
     if (name && !selected.has(key)) selected.set(key, name);
   };
 
   const syncValue = () => {
     const tags = [...selected.values()];
-    const draft = input.value.trim();
+    const draft = input.value.trim().replace(/^#+/, "").trim();
     if (draft && !selected.has(draft.toLowerCase())) tags.push(draft);
     value.value = tags.join(",");
   };
@@ -29,10 +29,10 @@ export function mountTagPicker(form: HTMLFormElement): void {
   const renderTags = () => {
     const items = Array.from(selected, ([key, name]) => {
       const chip = document.createElement("span");
-      chip.className = "tag max-w-full gap-1.5 py-0 pr-1";
+      chip.className = "badge rounded-pill bg-body-tertiary text-body border d-inline-flex align-items-center gap-1 tag-chip max-w-full";
       const text = document.createElement("span");
       text.className = "min-w-0 wrap-break-word";
-      text.textContent = name;
+      text.textContent = `#${name}`;
       const remove = document.createElement("button");
       remove.type = "button";
       remove.className = "tag-picker-remove";
@@ -87,6 +87,15 @@ export function mountTagPicker(form: HTMLFormElement): void {
   input.addEventListener("compositionend", updateInput);
   input.addEventListener("keydown", (event) => {
     if (event.defaultPrevented || event.isComposing) return;
+    if (event.key === "Backspace" && !input.value && selected.size > 0) {
+      const lastKey = [...selected.keys()].at(-1);
+      if (lastKey) {
+        selected.delete(lastKey);
+        renderTags();
+        syncValue();
+      }
+      return;
+    }
     const draft = input.value.trim();
     if (event.key === "Tab" && !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey) {
       if (suggestions.acceptSuggestion(Boolean(draft))) event.preventDefault();

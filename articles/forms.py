@@ -131,18 +131,31 @@ class StudyPostForm(StudyPostSemesterForm):
             "content": "Isi artikel",
         }
         help_texts = {
+            "title": "Mendukung LaTeX sebaris dengan $...$.",
+            "summary": "Mendukung LaTeX sebaris dengan $...$.",
             "content": "Tulis isi artikel atau rangkuman catatan di sini.",
         }
         widgets = {
             "title": forms.TextInput(
-                attrs={"class": "field title-input", "placeholder": "Contoh: Rangkuman struktur data", "data-autosave-field": "title"}
+                attrs={
+                    "class": "field title-input",
+                    "placeholder": "Contoh: Rangkuman struktur data atau Teorema $a^2 + b^2 = c^2$",
+                    "data-autosave-field": "title",
+                    "data-inline-latex-preview": "line",
+                }
             ),
             "post_type": forms.Select(attrs={"class": "field", "data-post-type": "true"}),
             "academic_year": forms.TextInput(
                 attrs={"class": "field", "placeholder": "Contoh: 2026/2027"}
             ),
             "summary": forms.Textarea(
-                attrs={"class": "field", "rows": 4, "placeholder": "Gambaran isi catatan dalam beberapa kalimat", "data-autosave-field": "summary"}
+                attrs={
+                    "class": "field",
+                    "rows": 4,
+                    "placeholder": "Gambaran isi catatan dalam beberapa kalimat (mendukung $...$)",
+                    "data-autosave-field": "summary",
+                    "data-inline-latex-preview": "multiline",
+                }
             ),
             "content": forms.Textarea(
                 attrs={
@@ -245,7 +258,8 @@ class EditSuggestionForm(forms.Form):
     )
     reason = forms.CharField(
         max_length=2000, label="Alasan perubahan",
-        widget=forms.Textarea(attrs={"class": "field", "rows": 3}),
+        help_text="Mendukung LaTeX sebaris dengan $...$.",
+        widget=forms.Textarea(attrs={"class": "field", "rows": 3, "data-inline-latex-preview": "multiline"}),
     )
 
 
@@ -253,7 +267,8 @@ class SuggestionDecisionForm(forms.Form):
     action = forms.ChoiceField(choices=[("accept", "Terima"), ("reject", "Tolak"), ("withdraw", "Tarik")])
     review_note = forms.CharField(
         required=False, max_length=2000, label="Catatan peninjau",
-        widget=forms.Textarea(attrs={"class": "field", "rows": 3}),
+        help_text="Mendukung LaTeX sebaris dengan $...$.",
+        widget=forms.Textarea(attrs={"class": "field", "rows": 3, "data-inline-latex-preview": "multiline"}),
     )
 
 
