@@ -60,7 +60,15 @@ const variants = await Promise.all(outputFiles
   }));
 
 // Replace only generated assets, after bundling and compression succeed.
-await rm(outdir, { recursive: true, force: true });
+// Cloud-synced directories (for example OneDrive placeholders) can reject
+// removing the directory itself. In that case keep the folder and overwrite
+// the emitted assets below; unused content-hashed chunks are harmless.
+try {
+  await rm(outdir, { recursive: true, force: true });
+} catch (error) {
+  if (!new Set(["EPERM", "EBUSY", "EACCES"]).has(error?.code)) throw error;
+  console.warn("Could not replace the generated assets folder; updating files in place.");
+}
 await mkdir(outdir, { recursive: true });
 const writes = outputFiles.map(({ path, contents }) => writeFile(path, contents));
 for (const { path, contents, br, gz } of variants) {
