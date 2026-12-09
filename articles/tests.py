@@ -108,6 +108,30 @@ class ArticleTests(TestCase):
             self.assertContains(response, f'id="bagian-{anchor}"', count=1)
         self.assertContains(response, 'href="#bagian-analisis">Analisis</a>')
 
+    def test_published_note_renders_milkdown_blank_paragraphs(self):
+        post = StudyPost.objects.create(
+            author=self.author, title="Jeda baris", status=StudyPost.Status.PUBLISHED,
+            content=(
+                "Paragraf pertama\n\n<br />\n\nParagraf kedua\n\n"
+                "`<br />`\n\n"
+                "```\n<br />\n```\n\n"
+                "\\<br />\n\n"
+                "Contoh <br /> di tengah paragraf.\n\n"
+                "<br onclick=\"alert(1)\">\n\n"
+                "| Kolom |\n| --- |\n| <br /> |"
+            ),
+        )
+        response = self.client.get(reverse("articles:detail", args=[post.pk]))
+        self.assertContains(
+            response, "<p>Paragraf pertama</p><p><br></p><p>Paragraf kedua</p>", html=True,
+        )
+        self.assertContains(response, "<td><br></td>", html=True)
+        self.assertContains(response, "<code>&lt;br /&gt;</code>")
+        self.assertContains(response, "<pre><code>&lt;br /&gt;\n</code></pre>")
+        self.assertContains(response, "<p>&lt;br /&gt;</p>")
+        self.assertContains(response, "Contoh &lt;br /&gt; di tengah paragraf.")
+        self.assertContains(response, "&lt;br onclick=")
+
     @override_settings(STORAGES={
         "default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
         "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},

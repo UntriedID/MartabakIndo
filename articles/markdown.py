@@ -1,6 +1,8 @@
 """Render author Markdown into an HTML fragment suitable for Django templates."""
 
+import re
 from inspect import isclass
+from itertools import pairwise
 
 import nh3
 from django.utils.html import escape
@@ -9,6 +11,8 @@ from django.utils.text import slugify
 from latex2mathml import exceptions as latex_errors
 from latex2mathml.converter import convert
 from markdown_it import MarkdownIt
+from markdown_it.rules_core import StateCore
+from markdown_it.token import Token
 from mdit_py_plugins.dollarmath import dollarmath_plugin
 from mdit_py_plugins.footnote import footnote_plugin
 from mdit_py_plugins.tasklists import tasklists_plugin
@@ -55,6 +59,7 @@ SANITIZER = nh3.Cleaner(
     filter_style_properties={"color", "background-color", "font-weight", "font-style", "text-decoration"},
     url_schemes={"http", "https", "mailto"},
 )
+EMPTY_LINE_PLACEHOLDER = re.compile(r"<br[ \t]*/?[ \t]*>", re.IGNORECASE)
 
 
 def highlight_code(source: str, language: str, _attrs: str) -> str:
@@ -75,6 +80,17 @@ def render_math(source: str, options: dict) -> str:
     return str(escape(source))
 
 
+def render_empty_lines(state: StateCore) -> None:
+    # Milkdown writes a lone <br /> to preserve empty paragraphs on reload.
+    for opening, inline in pairwise(state.tokens):
+        if (
+            opening.type in {"paragraph_open", "td_open", "th_open"}
+            and inline.type == "inline"
+            and EMPTY_LINE_PLACEHOLDER.fullmatch(inline.content)
+        ):
+            inline.children = [Token("hardbreak", "br", 0)]
+
+
 PARSER = (
     MarkdownIt("commonmark", {"html": False, "highlight": highlight_code})
     .enable(["table", "strikethrough"])
@@ -82,6 +98,7 @@ PARSER = (
     .use(footnote_plugin)
     .use(dollarmath_plugin, renderer=render_math, allow_labels=False)
 )
+PARSER.core.ruler.after("inline", "milkdown_empty_line", render_empty_lines)
 
 
 def render_markdown(source: str) -> str:
