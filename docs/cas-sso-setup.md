@@ -1,28 +1,46 @@
-# Menyiapkan login SSO CAS
+# Menyiapkan SSO UI
 
-CatetPacil memakai CAS SSO UI. Aplikasi hanya dapat menyelesaikan login setelah pengelola CAS mengizinkan alamat layanan (service callback) CatetPacil.
+CatetPacil menggunakan CAS v2 di `https://sso.ui.ac.id/cas2/`. Login membutuhkan dua hal. Pengelola SSO UI harus menyetujui callback layanan, dan pengelola CatetPacil harus memetakan identitas UI ke akun khusus SSO.
 
-Rute login, logout, dan backend autentikasi memakai `django-cas-ng`. Integrasi UI memakai CAS v2 dan mengarahkan pengguna ke beranda setelah masuk. Setelah memverifikasi tiket, backend mencari akun khusus SSO melalui pemetaan `CASIdentity`. Pengguna baru memerlukan pemetaan ini sebelum dapat masuk. [Contoh proyek django-cas-ng](https://djangocas.dev/blog/django-cas-ng-example-project/)
+## 1. Daftarkan callback
 
-## Untuk menjalankan di komputer sendiri
+| Lingkungan | Alamat dasar callback | Perilaku default |
+| --- | --- | --- |
+| Lokal | `http://localhost:8000/accounts/login` | Parameter `next` ikut pada alamat layanan jika ada tujuan setelah login. |
+| Hosting dengan `DEBUG=False` | `https://<domain-catetpacil>/accounts/login` | Alamat layanan tetap. Tujuan setelah login disimpan di sesi CatetPacil. |
 
-1. Jalankan Django di port `8000`.
-2. Buka aplikasi melalui `http://localhost:8000`.
-3. Buka `http://localhost:8000/akun/masuk/` lalu tekan **Masuk dengan SSO UI**. Mode pengembangan memakai format layanan awal, misalnya `http://localhost:8000/accounts/login?next=%2F` dari halaman masuk.
-4. Jika layanan ditolak, periksa nilai `service` di URL login CAS dan cocokkan dengan alamat yang diizinkan UI. Tambahkan `CAS_STORE_NEXT=True` di `.env` jika UI mendaftarkan callback tanpa parameter `next`.
+Gunakan domain HTTPS CatetPacil yang sebenarnya saat mendaftarkan layanan. Atur `CAS_STORE_NEXT=True` di `.env` jika UI mengizinkan callback tetap, atau `False` jika pendaftaran mengharuskan parameter `next` ikut pada layanan. Cocokkan nilai `service` yang dikirim ke CAS dengan pendaftaran UI.
 
-`localhost` dan `127.0.0.1` menuju komputer yang sama, tetapi CAS melihatnya sebagai alamat yang berbeda. Jangan berganti di tengah proses login.
+Untuk pengembangan, jalankan `uv run python manage.py runserver localhost:8000` dan gunakan `localhost` sepanjang alur agar alamat layanan dan cookie sesi cocok. Mulai login dari **Masuk → Masuk dengan SSO UI**. Login dengan akun mandiri tetap tersedia untuk pengembangan lokal.
 
-## Untuk server yang dihosting
+## 2. Siapkan akun SSO
 
-Minta pengelola mendaftarkan alamat HTTPS server, misalnya `https://catetpacil.example.edu/accounts/login`, sesuai nama domain dan jalur callback yang digunakan saat aplikasi dipasang. Jangan meminta pendaftaran alamat contoh di atas; ganti dengan domain CatetPacil yang sebenarnya.
+Pastikan username CAS berasal dari identitas UI yang sudah diverifikasi. Gunakan ID pengguna CatetPacil tersendiri untuk SSO dengan kata sandi lokal yang tidak dapat digunakan. Setelah identitas dikonfirmasi, pengelola dapat membuat pasangan akun melalui `uv run python manage.py shell`.
 
-## Jika login gagal
+```python
+from django.contrib.auth import get_user_model
+from django.db import transaction
 
-- **Alamat callback ditolak.** Jika CAS menampilkan **Application Not Authorized to Use CAS**, periksa alamat yang didaftarkan ke pengelola SSO UI. Penolakan izin layanan perlu ditangani di konfigurasi CAS UI.
-- **Alamat callback berbeda atau tiket tidak berlaku.** Mulai lagi dari halaman masuk CatetPacil dengan host yang sama. Setiap upaya login memakai tiket baru.
-- **Respons validasi tidak terbaca.** CAS v2 mengharapkan XML dari `/cas/serviceValidate`. Jika server atau gateway mengirim halaman HTML, parser XML bawaan dapat melaporkan `ParseError`. [Spesifikasi CAS v2](https://apereo.github.io/cas/development/protocol/CAS-Protocol-V2-Specification.html)
-- **Timeout, kegagalan koneksi, atau respons HTTP.** Server CatetPacil gagal menyelesaikan permintaan validasi ke CAS UI. Coba ulang login dari halaman masuk CatetPacil. Gunakan akun mandiri jika CAS UI sedang tidak tersedia.
-- **Verifikasi sertifikat gagal.** Periksa tanggal dan penyimpanan sertifikat CA pada server CatetPacil. Jika pengelola jaringan menyediakan berkas CA yang diperlukan, jalankan aplikasi dengan variabel shell `REQUESTS_CA_BUNDLE` yang menunjuk ke berkas CA tersebut.
+from accounts.models import CASIdentity
 
-Jangan mengirim kata sandi UI, tiket CAS, atau URL callback yang memuat `ticket=...` ke orang lain. Jika muncul error, kirim tangkapan layar yang tidak memperlihatkan tiket login.
+with transaction.atomic():
+    sso_user = get_user_model().objects.create_user(
+        username="ui-contoh",
+        password=None,
+    )
+    CASIdentity.objects.create(subject="username-ui-terverifikasi", user=sso_user)
+```
+
+Ganti kedua nilai contoh dengan username CatetPacil yang tersedia dan identitas CAS yang sudah dikonfirmasi. Untuk akun SSO lama, gunakan akun lama setelah pengelola memastikan bahwa akun itu khusus SSO dan benar milik identitas tersebut. Langkah ini mempertahankan kepemilikan catatan. Kesamaan username atau email saja tidak cukup untuk memetakan akun.
+
+## Periksa jika login gagal
+
+| Gejala | Pemeriksaan |
+| --- | --- |
+| CAS menolak layanan | Cocokkan skema, domain, port, path, dan parameter `service` dengan callback yang didaftarkan ke UI. |
+| Tiket tidak berlaku | Mulai lagi dari halaman masuk dengan host yang sama untuk memperoleh tiket baru. |
+| Tiket valid tetapi CatetPacil menolak login | Periksa pemetaan `CASIdentity`, nilai `subject`, dan status aktif akun tujuan. |
+| Sertifikat gagal diverifikasi | Periksa tanggal sistem dan penyimpanan CA. Untuk CA yang disediakan pengelola jaringan, arahkan `REQUESTS_CA_BUNDLE` ke berkas CA yang sesuai. |
+| Koneksi habis waktu atau respons tak terbaca | Periksa konektivitas server CatetPacil ke CAS UI dan kesesuaian endpoint CAS v2. |
+
+Jalankan `uv run python manage.py test accounts` untuk menguji pemetaan, callback, dan penolakan tiket dengan respons CAS tiruan. Verifikasi login langsung dengan callback yang telah disetujui saat menyiapkan host. Saat melaporkan masalah, hapus tiket, kata sandi, dan identitas pribadi dari tangkapan layar atau log yang dibagikan.

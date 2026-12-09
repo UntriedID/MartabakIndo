@@ -1,82 +1,65 @@
 # Wireframe CatetPacil
 
-Tampilan memakai utilitas Tailwind CSS dan komponen bersama untuk menyesuaikan tata letak dengan ukuran layar.
+Rancangan ringkas ini menunjukkan letak kontrol dan alur utama. Untuk batas aplikasi dan izin, lihat [Arsitektur CatetPacil](../project_rules_architecture.md).
 
-Lihat [arsitektur CatetPacil](../project_rules_architecture.md) untuk batas aplikasi dan kriteria penerimaan.
-
-## Beranda
+## Navigasi dan pencarian
 
 ```text
-┌ CatetPacil ───────── Beranda · Jelajahi · Dashboard · Akun ┐
-│ Catatan kuliah, lebih mudah ditemukan.                        │
-│ Cari rangkuman atau materi teman [________________] [Cari]    │
-│                                                     Panda      │
-├ Catatan terbaru ──────────────────────────────────────────────┤
-│ [Artikel] [PDF] [Catatan teman]                               │
-└ Footer                                                         ┘
+Desktop  CatetPacil   Beranda   Jelajahi   Forum   [Cari]     Tema   Akun
+Ponsel   CatetPacil   [Cari]                              Tema   Menu
+
+         ┌ Cari di CatetPacil ──────────────────── Tutup ┐
+         │ [Cari catatan atau topik forum____________]  │
+         │ Jenis hasil   Judul                          │
+         │ Jenis hasil   Judul                          │
+         │ Lihat semua hasil                            │
+         └──────────────────────────────────────────────┘
 ```
 
-## Jelajah
-
-```text
-┌ Cari & filter       ┌ Catatan yang tersedia ─────────────────┐
-│ Kata pencarian      │ [kartu] [kartu] [kartu]                 │
-│ Nomor semester      │                                         │
-│ Jenis catatan       │ [Sebelumnya] Halaman [Berikutnya]       │
-│ Tahun ajaran        │                                         │
-│ Rating / urutan     │                                         │
-│ [Terapkan] [Reset]  │                                         │
-└─────────────────────┴─────────────────────────────────────────┘
-```
+Beranda menampilkan kolom pencarian dan catatan terbaru. Tombol **Cari** membuka dialog di atas halaman. Ketik minimal dua karakter untuk melihat hasil awal. Pilih hasil atau tekan Enter untuk membuka halaman hasil. Di halaman hasil, pilih **Semua**, **Catatan**, atau **Forum**. **Jelajahi catatan** tetap menyediakan filter catatan yang lebih khusus.
 
 ## Detail catatan
 
 ```text
-┌ Jenis · Topik · Semester · Judul catatan ──────────────────────┐
-│ Pratinjau PDF / artikel                      │ Info catatan    │
-│                                             │ Unduh / Simpan  │
-│ Rating dan diskusi (komentar dikelola oleh aplikasi forums)    │
-├ Catatan terkait ──────────────────────────────────────────────┤
-└───────────────────────────────────────────────────────────────┘
+┌ Judul · jenis · mata kuliah · semester ────────────────┐
+│ Daftar isi                             Info catatan   │
+│ Isi artikel                            Simpan         │
+│   Judul bagian                         Saran edit     │
+│   ▸ Diskusi                                           │
+│   Paragraf                                            │
+│ Rating & komentar                                     │
+│ Catatan terkait                                       │
+└────────────────────────────────────────────────────────┘
 ```
+
+Artikel Markdown publik menampilkan panel diskusi ringkas di bawah judul bagian. Tautan **Diskusi** di daftar isi membuka panel yang sesuai. Klik **Buat topik** atau balas topik yang sudah ada. Klik judul topik untuk melihat diskusi lengkap di forum. Komentar umum berada di akhir halaman. Diskusi yang bagian asalnya hilang muncul di **Bagian sebelumnya**.
+
+Pada catatan PDF, pratinjau muncul di tempat isi artikel. Daftar berkas di bawah pratinjau menyediakan satu tombol **Unduh PDF** untuk setiap berkas.
 
 ## Upload dan edit
 
 ```text
-┌ Langkah 1 Jenis ─── Langkah 2 Konten ─── Langkah 3 Info ─────┐
-│ [PDF] [Artikel]                                                │
-│ Unggah PDF atau tulis artikel langsung.                        │
-│ Judul · Deskripsi · Semester · Tahun ajaran · Tag              │
-│                                     [Simpan draf] [Publikasikan]│
-└────────────────────────────────────────────────────────────────┘
+┌ 1 Jenis ────────── 2 Konten ────────── 3 Info ──────────┐
+│ Pilih PDF atau artikel.                                │
+│ Unggah PDF atau isi editor Markdown.                   │
+│ Isi judul, deskripsi, semester, tahun ajaran, dan tag.  │
+│                         Simpan draf     Publikasikan   │
+└─────────────────────────────────────────────────────────┘
 ```
 
-Langkah konten artikel menampilkan editor sumber Markdown dan toolbar. Tombol **Pratinjau** menampilkan hasil render di bawah editor. **Simpan draf** dan **Publikasikan** tersedia di akhir formulir.
+Editor artikel menampilkan hasil pemformatan langsung, toolbar, dan daftar isi. Semester menerima bilangan bulat opsional. Tag menampilkan saran dari catatan publik. Tekan Tab untuk memakai saran yang aktif atau ketik koma untuk menambahkan tag ke kotak tag.
 
-## Dashboard
+## Saran edit bagian
 
-```text
-┌ Catatan kamu                                  [Upload catatan] ┐
-│ Catatan saya | Draf | Tersimpan | Folder | Statistik           │
-│ Jumlah catatan · Dilihat · Diunduh                             │
-│ Daftar catatan dengan tombol edit dan hapus                    │
-└────────────────────────────────────────────────────────────────┘
-```
+1. Buka **Diskusi** pada bagian artikel dan pilih **Sarankan edit**.
+2. Sunting isi bagian yang terisi otomatis di editor Markdown, tulis alasan, lalu kirim.
+3. Lihat status melalui **Saran edit** dari halaman catatan. Pengusul dapat menarik saran yang masih menunggu.
+4. Penulis atau staff membuka saran untuk melihat perubahan, menulis catatan keputusan bila diperlukan, lalu menerapkan atau menolak. Jika isi bagian sudah berubah, halaman peninjauan menampilkan konflik.
 
-## Masuk dan moderasi
+## Forum, dashboard, dan moderasi
 
-- Pengguna dapat masuk dengan akun CatetPacil atau CAS SSO UI.
-- Agar login SSO berhasil, pengelola UI harus mengizinkan alamat callback CatetPacil yang tepat.
-- Moderator masuk ke `/admin/`, melihat laporan, lalu dapat menyembunyikan catatan atau menandai laporan selesai.
-
-## Forum mandiri
-
-Daftar forum menampilkan topik dan tombol **Buat topik**. Halaman topik menampilkan pembuka diskusi, daftar balasan, dan tombol **Tulis balasan**. Topik dapat memuat tautan ke catatan publik. Komentar pada halaman catatan tetap tersedia.
-
-## Bagian yang masih versi sederhana
-
-- Artikel lama memakai format teks sederhana. Artikel baru memakai Markdown.
-- PDF dibuka memakai penampil bawaan browser.
-- Jenis catatan yang didukung adalah artikel dan PDF.
-- Isian semester opsional menerima bilangan bulat seperti `3`. Catatan lama tetap menampilkan isian aslinya.
-- Komentar tersimpan di aplikasi Django `forums`; artikel, PDF, rating, koleksi, dan laporan tetap di `articles`.
+- **Forum** menampilkan daftar topik dan **Buat topik**. Saat membuat topik, kolom **Catatan terkait** dapat mencari catatan publik. Halaman topik memuat tulisan pembuka, balasan, dan tautan ke catatan atau bagian terkait jika tersedia.
+- **Papan bounty** mengelompokkan permintaan catatan. Pengguna dapat mengirim catatan publik miliknya. Pembuat bounty atau staff dapat memberi keputusan dan komentar.
+- **Dashboard** menampilkan catatan sendiri, draf, catatan tersimpan, koleksi, dan statistik.
+- **Masuk** menyediakan akun mandiri dan SSO UI. Penyiapan SSO dijelaskan di [Panduan SSO UI](cas-sso-setup.md).
+- **Moderasi** berlangsung di `/admin/`. Staff dengan izin yang sesuai dapat menangani laporan dan menyembunyikan catatan.
