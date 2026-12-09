@@ -1,6 +1,6 @@
 # CatetPacil
 
-CatetPacil adalah ruang untuk mahasiswa Fasilkom UI berbagi dan mencari catatan kuliah untuk persiapan kuis, UTS, dan UAS. Project dibuat dengan Django dan SQLite untuk pengembangan lokal, serta memakai CAS SSO UI.
+CatetPacil adalah ruang untuk mahasiswa Fasilkom UI berbagi dan mencari catatan kuliah untuk persiapan kuis, UTS, dan UAS. Aplikasi memakai Django, SQLite untuk pengembangan lokal, dan CAS SSO UI.
 
 ## Fitur utama
 
@@ -14,53 +14,41 @@ CatetPacil adalah ruang untuk mahasiswa Fasilkom UI berbagi dan mencari catatan 
 - Moderasi laporan melalui Django Admin.
 - Tampilan responsif berbasis Bootstrap untuk komputer dan ponsel.
 
-Rencana autentikasi, penerbitan Markdown, dan forum mandiri ada di [Arsitektur CatetPacil](project_rules_architecture.md). Rancangan layar ada di [Wireframe CatetPacil](docs/catetpacil-wireframes.md).
+Pembagian aplikasi, alur penerbitan Markdown, dan pipeline TypeScript serta PostCSS dijelaskan di [Arsitektur CatetPacil](project_rules_architecture.md). Rancangan layar ada di [Wireframe CatetPacil](docs/catetpacil-wireframes.md).
 
-## Instalasi di Linux
+## Instalasi dan penggunaan lokal
 
-Pasang `uv` serta Node.js 24 LTS dengan npm jika belum tersedia. Proyek memakai Python 3.12.7 sesuai `.python-version`. [Panduan instalasi uv](https://docs.astral.sh/uv/getting-started/installation/)
+Pasang `uv` dan Node.js 24 LTS beserta npm. `uv` memakai versi Python 3.12.7 dari `.python-version` dan memasang dependensi dari `uv.lock`. [Panduan instalasi uv](https://docs.astral.sh/uv/getting-started/installation/)
 
-Jalankan perintah berikut dari folder repositori. `uv` menyiapkan lingkungan Python dan memasang dependensi dari `uv.lock`.
+Untuk penyiapan pertama, jalankan perintah ini dari direktori repositori di shell Linux. Migrasi menyiapkan database SQLite lokal.
 
 ```sh
 uv sync --locked
 npm ci
 uv run python manage.py migrate
+```
+
+Untuk sesi pengembangan sehari-hari, jalankan server dari direktori yang sama.
+
+```sh
 uv run python manage.py runserver localhost:8000
 ```
 
-Buka `http://localhost:8000/`. Perintah `runserver` menjalankan `npm run build` sebelum server menerima request. Jalankan kembali `npm ci` ketika `package-lock.json` berubah. Migrasi menyiapkan database SQLite yang siap dipakai. Jika perlu mengubah pengaturan lokal, salin `.env.example` ke `.env` lalu sesuaikan nilainya.
+Buka `http://localhost:8000/` di browser. Untuk menghentikan server, tekan `Ctrl+C` di terminal. Setiap kali dimulai, `runserver` menjalankan `npm run build` sebelum Django menerima permintaan. Jika build gagal, periksa keluaran npm di terminal.
 
-## Instalasi di Windows
+Jalankan kembali `npm ci` saat `package-lock.json` berubah dan `uv run python manage.py migrate` saat ada migrasi baru. Jika perlu konfigurasi lokal, salin `.env.example` ke `.env` lalu sesuaikan nilainya.
 
-Pastikan Python 3.12.7 atau yang lebih baru dan Node.js 24 LTS dengan npm tersedia. Untuk memasang `uv`, jalankan perintah berikut di PowerShell. Setelah selesai, tutup dan buka kembali PowerShell, lalu pastikan `uv --version` menampilkan versinya.
+### Windows
 
-```powershell
-powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-```
+Di Command Prompt, jalankan langkah yang sama dan gunakan `npm.cmd ci` untuk memasang dependensi frontend. Jika Python yang dikelola `uv` diblokir oleh kebijakan Windows, gunakan interpreter Python 3.12.7 atau yang lebih baru yang sudah terpasang dan diizinkan. Jalankan `py -0p` untuk melihat lokasinya, lalu berikan lokasinya ke `uv`.
 
-Buka PowerShell di folder repositori. Siapkan dependensi dan database, lalu jalankan server:
-
-```powershell
-uv sync --locked
-npm.cmd ci
-uv run python manage.py migrate
-uv run python manage.py runserver localhost:8000
-```
-
-Buka `http://localhost:8000/` di browser. Biarkan jendela PowerShell tetap terbuka selama server digunakan; tekan `Ctrl+C` untuk menghentikannya.
-
-Jika kebijakan keamanan Windows memblokir Python yang dikelola `uv`, jangan mematikan atau melewati kebijakan tersebut. Gunakan Python yang sudah terpasang dan diizinkan: `py -0p` menampilkan lokasi interpreter, lalu berikan lokasi itu ke sinkronisasi, misalnya:
-
-```powershell
+```cmd
 uv sync --locked --python "C:\Path\to\python.exe"
 ```
 
-Interpreter yang dipilih harus memenuhi versi Python minimum proyek (`>=3.12.7`).
-
 ## Cara menggunakan
 
-- **Masuk.** Buat akun lokal di `/akun/daftar/` atau masuk melalui `/akun/masuk/`. SSO UI memakai callback `/accounts/login` dan memerlukan pemetaan ke akun CatetPacil khusus SSO. [Panduan penyiapan CAS](docs/cas-sso-setup.md)
+- **Masuk.** Buat akun lokal di `/akun/daftar/`. Di `/akun/masuk/`, pakai akun lokal atau pilih **Masuk dengan SSO UI**. SSO UI memakai callback `/accounts/login`.
 - **Cari catatan.** Buka **Jelajahi catatan** untuk mencari judul atau menyaring catatan. Catatan publik bisa dibaca tanpa akun.
 - **Bagikan catatan.** Setelah masuk, pilih **Tambah catatan**. Tulis di editor visual atau unggah PDF. Pilih **Sisipkan** di toolbar atau ketik `/` di awal baris untuk menambahkan **Catatan kaki** atau **Diagram Mermaid**. Isian semester menerima teks bebas seperti `Semester 3-4`. Pilih **Simpan draf** atau **Publikasikan**. Kelola catatan dari **Dashboard**.
 - **Daftar isi dan gambar.** Gunakan format judul di editor untuk mengisi **Daftar isi** secara otomatis di editor dan halaman baca. Ketik `/gambar`, tempel tangkapan layar, atau seret file ke editor. Unggah JPEG, PNG, atau WebP statis hingga 5 MB per gambar. Gambar draf mengikuti hak baca catatan.
@@ -87,7 +75,17 @@ Ubah warna merek di `frontend/styles/theme.pcss` dan gaya komponen di `home.pcss
 
 Jalankan `npm run typecheck` untuk memeriksa tipe saat menyunting. Setelah mengubah sumber frontend saat server berjalan, jalankan `npm run build` dan muat ulang halaman, atau mulai ulang `runserver`. Build memeriksa TypeScript, memproses nesting PostCSS, lalu membundel dan meminifikasi aset. Bootstrap, editor, dan diagram disajikan sebagai aset lokal. Perender diagram dimuat saat halaman menemukan blok Mermaid.
 
-Untuk deployment, jalankan `npm ci`, `npm run build`, lalu `uv run python manage.py collectstatic --noinput`. Build menyertakan berkas `.br` dan `.gz` yang lebih kecil dari aset aslinya. Aktifkan penyajian berkas prakompresi di server statis untuk mengirim varian Brotli atau gzip sesuai `Accept-Encoding`. Server pengembangan Django menyajikan berkas minified.
+### Deployment
+
+Siapkan aset pada tahap build deployment.
+
+```sh
+npm ci
+npm run build
+uv run python manage.py collectstatic --noinput
+```
+
+Build menyertakan varian `.br` dan `.gz` jika ukurannya lebih kecil dari aset asli. Server statis dapat mengirim varian Brotli atau gzip sesuai `Accept-Encoding`.
 
 ## Penyimpanan lokal
 
