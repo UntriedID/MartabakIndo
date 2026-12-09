@@ -75,14 +75,14 @@ MIDDLEWARE = [
 
 AUTHENTICATION_BACKENDS = [
     "django.contrib.auth.backends.ModelBackend",
-    "django_cas_ng.backends.CASBackend",
+    "accounts.backends.CatetPacilCASBackend",
 ]
 
 CAS_SERVER_URL = "https://sso.ui.ac.id/cas2/"
 CAS_VERSION = "2"
 # Match a verified UI username to a dedicated SSO account.
 CAS_CREATE_USER = True
-# CAS_LOCAL_NAME_FIELD = "cas_identity__subject"
+CAS_LOCAL_NAME_FIELD = "cas_identity__subject"
 CAS_ADMIN_REDIRECT = False
 CAS_VERIFY_SSL_CERTIFICATE = False
 CAS_CHECK_NEXT = False

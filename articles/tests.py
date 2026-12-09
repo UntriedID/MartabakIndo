@@ -595,7 +595,7 @@ class ArticleTests(TestCase):
         self.assertEqual(response.json(), {"saved": True, "value": 5, "average": 5.0, "count": 1})
 
     def test_cas_session_can_publish(self):
-        self.client.force_login(self.author, backend="django_cas_ng.backends.CASBackend")
+        self.client.force_login(self.author, backend="accounts.backends.CatetPacilCASBackend")
         response = self.client.post(reverse("articles:create"), {
             "title": "Artikel SSO", "post_type": "article",
             "semester": "3", "rights_confirmed": True, "action": "publish",

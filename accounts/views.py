@@ -1,5 +1,5 @@
 from django.contrib import messages
-from django.contrib.auth import BACKEND_SESSION_KEY, login, logout
+from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import LoginView, PasswordChangeView
@@ -9,6 +9,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 from django_cas_ng.views import LogoutView as CASLogoutView
 
+from .backends import is_cas_session
 from .forms import (
     CatetPacilAuthenticationForm,
     CatetPacilPasswordChangeForm,
@@ -48,7 +49,7 @@ def signup(request):
 
 @require_POST
 def logout_user(request):
-    if request.session.get(BACKEND_SESSION_KEY) == "django_cas_ng.backends.CASBackend":
+    if is_cas_session(request.session):
         return CASLogoutView.as_view()(request)
 
     logout(request)
@@ -73,8 +74,7 @@ def profile(request):
         {
             "form": form,
             "can_change_password": request.user.has_usable_password(),
-            "is_sso_session": request.session.get(BACKEND_SESSION_KEY)
-            == "django_cas_ng.backends.CASBackend",
+            "is_sso_session": is_cas_session(request.session),
         },
     )
 
