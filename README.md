@@ -12,7 +12,7 @@ CatetPacil adalah ruang untuk mahasiswa Fasilkom UI berbagi dan mencari catatan 
 - Dashboard untuk mengelola catatan sendiri dan melihat catatan tersimpan.
 - Halaman catatan dengan pratinjau, unduh berkas, rating, dan komentar yang dikelola aplikasi `forums`.
 - Moderasi laporan melalui Django Admin.
-- Tampilan responsif berbasis Bootstrap untuk komputer dan ponsel.
+- Tampilan Tailwind dengan pilihan tema sistem, terang, gelap monokrom, dan Catppuccin Mocha di navigasi. Pilihan disimpan di browser.
 
 Pembagian aplikasi, alur penerbitan Markdown, dan pipeline TypeScript serta PostCSS dijelaskan di [Arsitektur CatetPacil](project_rules_architecture.md). Rancangan layar ada di [Wireframe CatetPacil](docs/catetpacil-wireframes.md).
 
@@ -71,9 +71,9 @@ uv run python manage.py test
 
 ## Build aset frontend
 
-Ubah warna merek di `frontend/styles/theme.pcss` dan gaya komponen di `home.pcss`, `article.pcss`, atau `upload.pcss` dalam direktori yang sama. Untuk perilaku halaman, ubah `frontend/article.ts` untuk pembaca, `frontend/upload/` untuk formulir, atau `frontend/editor/` untuk Milkdown.
+Ubah palet monokrom, Catppuccin Mocha, dan komponen bersama di `frontend/styles/theme.pcss`. Gaya pembaca dan formulir unggah ada di `article.pcss` dan `upload.pcss` dalam direktori yang sama. Untuk perilaku halaman, ubah `frontend/article.ts` untuk pembaca, `frontend/upload/` untuk formulir, atau `frontend/editor/` untuk Milkdown.
 
-Jalankan `npm run typecheck` untuk memeriksa tipe saat menyunting. Setelah mengubah sumber frontend saat server berjalan, jalankan `npm run build` dan muat ulang halaman, atau mulai ulang `runserver`. Build memeriksa TypeScript, memproses nesting PostCSS, lalu membundel dan meminifikasi aset. Bootstrap, editor, dan diagram disajikan sebagai aset lokal. Perender diagram dimuat saat halaman menemukan blok Mermaid.
+Jalankan `npm run typecheck` untuk memeriksa tipe saat menyunting. Setelah mengubah sumber frontend saat server berjalan, jalankan `npm run build` dan muat ulang halaman, atau mulai ulang `runserver`. Build memeriksa TypeScript, memproses utilitas Tailwind dan nesting melalui PostCSS, lalu membundel dan meminifikasi aset. Font, editor, dan diagram disajikan sebagai aset lokal. Perender diagram dimuat saat halaman menemukan blok Mermaid.
 
 ### Deployment
 
@@ -82,10 +82,10 @@ Siapkan aset pada tahap build deployment.
 ```sh
 npm ci
 npm run build
-uv run python manage.py collectstatic --noinput
+uv run python manage.py collectstatic --clear --noinput
 ```
 
-Build menyertakan varian `.br` dan `.gz` jika ukurannya lebih kecil dari aset asli. Server statis dapat mengirim varian Brotli atau gzip sesuai `Accept-Encoding`.
+Opsi `--clear` membersihkan keluaran lama di `STATIC_ROOT` sebelum Django menyalin aset baru. Build menyertakan varian `.br` dan `.gz` jika ukurannya lebih kecil dari aset asli. Server statis dapat mengirim varian Brotli atau gzip sesuai `Accept-Encoding`.
 
 ## Penyimpanan lokal
 

@@ -2,13 +2,13 @@
 
 {% block title %}Konfirmasi hapus · Forum{% endblock %}
 {% block content %}
-  <section class="card card-body shadow-sm mb-3">
+  <section class="panel panel-content mb-3">
     <h1>Hapus dari forum?</h1>
     <p>{{ object }}</p>
     <form method="post">
       {% csrf_token %}
-      <button class="btn btn-danger" type="submit">Hapus</button>
-      <a class="btn btn-outline-secondary" href="{{ object.get_absolute_url }}">Batal</a>
+      <button class="button button-solid" type="submit">Hapus</button>
+      <a class="button" href="{{ object.get_absolute_url }}">Batal</a>
     </form>
   </section>
 {% endblock %}

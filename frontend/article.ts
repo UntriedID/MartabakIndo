@@ -43,8 +43,6 @@ if (ratingForm) {
     savingRating = true;
     if (ratingStatus) {
       ratingStatus.textContent = "Menyimpan rating...";
-      ratingStatus.classList.remove("text-success", "text-danger");
-      ratingStatus.classList.add("text-secondary");
     }
     if (typeof ratingForm.requestSubmit === "function") ratingForm.requestSubmit();
     else ratingForm.submit();

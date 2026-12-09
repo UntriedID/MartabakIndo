@@ -1,15 +1,14 @@
 {% extends "core/base.html" %}
-{% load django_bootstrap5 %}
 
 {% block title %}{{ heading }} · Forum{% endblock %}
 {% block content %}
-  <section class="card card-body shadow-sm mb-3">
+  <section class="panel panel-content mb-3">
     <h1>{{ heading }}</h1>
     <form method="post">
       {% csrf_token %}
-      {% bootstrap_form form %}
-      <button class="btn btn-primary" type="submit">Simpan</button>
-      <a class="btn btn-outline-secondary" href="{% if object %}{{ object.get_absolute_url }}{% else %}{% url 'forums:list' %}{% endif %}">Batal</a>
+      <div class="stacked-form">{{ form.as_div }}</div>
+      <button class="button button-solid" type="submit">Simpan</button>
+      <a class="button" href="{% if object %}{{ object.get_absolute_url }}{% else %}{% url 'forums:list' %}{% endif %}">Batal</a>
     </form>
   </section>
 {% endblock %}

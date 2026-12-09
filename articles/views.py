@@ -430,9 +430,11 @@ def post_detail(request, pk):
     )
     if note.semester:
         related_posts = related_posts.filter(semester__iexact=note.semester)
-    related = related_posts.select_related("author", "course").annotate(
-        rating_average=Avg("ratings__value")
-    )[:4]
+    related = (
+        related_posts.select_related("author", "course")
+        .prefetch_related("tags")
+        .annotate(rating_average=Avg("ratings__value"))[:4]
+    )
     context = {
         "post": note,
         "files": note.files.all(),
@@ -543,6 +545,7 @@ def collection_detail(request, pk):
     notes = (
         collection.notes.filter(status=StudyPost.Status.PUBLISHED)
         .select_related("author", "course")
+        .prefetch_related("tags")
         .annotate(rating_average=Avg("ratings__value"))
     )
     return render(

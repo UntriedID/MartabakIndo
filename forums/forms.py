@@ -13,7 +13,7 @@ class CommentForm(forms.ModelForm):
         widgets = {
             "body": forms.Textarea(
                 attrs={
-                    "class": "form-control",
+                    "class": "field",
                     "rows": 3,
                     "placeholder": "Tulis komentar yang sopan",
                 }

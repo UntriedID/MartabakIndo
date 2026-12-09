@@ -19,12 +19,14 @@ export function mountFileUpload(form: HTMLFormElement) {
     fileList.replaceChildren();
     if (!orderedFiles.length) {
       const empty = document.createElement("li");
+      empty.className = "py-2";
       empty.textContent = "Belum ada berkas dipilih";
       fileList.append(empty);
     }
     orderedFiles.forEach((file, index) => {
       const item = document.createElement("li");
       item.draggable = true;
+      item.className = "flex items-center justify-between gap-3 py-2";
       item.dataset.fileIndex = String(index);
       item.addEventListener("dragstart", (event) => {
         draggingFileIndex = index;
@@ -43,14 +45,16 @@ export function mountFileUpload(form: HTMLFormElement) {
         item.classList.remove("is-reordering");
       });
       const label = document.createElement("span");
+      label.className = "min-w-0 wrap-break-word";
       label.textContent = file.name + " · " + (file.size / 1024 / 1024).toFixed(1) + " MB";
       item.append(label);
       if (orderedFiles.length > 1) {
         const controls = document.createElement("span");
-        controls.className = "d-flex flex-shrink-0 gap-1";
+        controls.className = "flex shrink-0 gap-1";
         ["↑", "↓"].forEach((symbol, offset) => {
           const move = document.createElement("button");
           move.type = "button";
+          move.className = "button button-small";
           move.textContent = symbol;
           move.setAttribute("aria-label", (offset === 0 ? "Naikkan " : "Turunkan ") + file.name);
           move.disabled = offset === 0 ? index === 0 : index === orderedFiles.length - 1;

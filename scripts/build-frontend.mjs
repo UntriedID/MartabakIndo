@@ -5,11 +5,14 @@ import { promisify } from "node:util";
 import { brotliCompress, constants, gzip } from "node:zlib";
 import { build } from "esbuild";
 import postcss from "postcss";
+import tailwind from "@tailwindcss/postcss";
 import nesting from "postcss-nesting";
 
 const project = fileURLToPath(new URL("../", import.meta.url));
 const outdir = join(project, "articles/static/articles/assets");
+const siteStyles = join(project, "frontend/styles/site.pcss");
 const entryPoints = {
+  theme: "frontend/theme.ts",
   site: "frontend/site.ts",
   article: "frontend/article.ts",
   upload: "frontend/upload/index.ts",
@@ -24,7 +27,7 @@ const { outputFiles } = await build({
     setup(builder) {
       builder.onLoad({ filter: /\.pcss$/ }, async ({ path }) => {
         const source = await readFile(path, "utf8");
-        const { css } = await postcss([nesting()]).process(source, { from: path });
+        const { css } = await postcss(path === siteStyles ? [tailwind({ base: project, optimize: false }), nesting()] : [nesting()]).process(source, { from: path });
         return { contents: css, loader: "css", resolveDir: dirname(path) };
       });
     },

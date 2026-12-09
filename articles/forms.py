@@ -35,7 +35,7 @@ class StudyPostForm(forms.ModelForm):
         label="Berkas PDF",
         widget=MultipleFileInput(
             attrs={
-                "class": "form-control",
+                "class": "field",
                 "accept": ".pdf,application/pdf",
                 "data-file-input": "true",
             }
@@ -48,7 +48,7 @@ class StudyPostForm(forms.ModelForm):
         help_text="Pisahkan beberapa tag dengan koma.",
         widget=forms.TextInput(
             attrs={
-                "class": "form-control",
+                "class": "field",
                 "placeholder": "contoh: kuis, UTS, UAS",
                 "data-preset-tags": "true",
             }
@@ -77,24 +77,24 @@ class StudyPostForm(forms.ModelForm):
         }
         widgets = {
             "title": forms.TextInput(
-                attrs={"class": "form-control title-input", "placeholder": "Contoh: Rangkuman struktur data", "data-autosave-field": "title"}
+                attrs={"class": "field title-input", "placeholder": "Contoh: Rangkuman struktur data", "data-autosave-field": "title"}
             ),
-            "post_type": forms.Select(attrs={"class": "form-select", "data-post-type": "true"}),
+            "post_type": forms.Select(attrs={"class": "field", "data-post-type": "true"}),
             "semester": forms.TextInput(
                 attrs={
-                    "class": "form-control",
+                    "class": "field",
                     "placeholder": "Contoh: Semester 3 atau Semester 3-4",
                 }
             ),
             "academic_year": forms.TextInput(
-                attrs={"class": "form-control", "placeholder": "Contoh: 2026/2027"}
+                attrs={"class": "field", "placeholder": "Contoh: 2026/2027"}
             ),
             "summary": forms.Textarea(
-                attrs={"class": "form-control", "rows": 4, "placeholder": "Gambaran isi catatan dalam beberapa kalimat", "data-autosave-field": "summary"}
+                attrs={"class": "field", "rows": 4, "placeholder": "Gambaran isi catatan dalam beberapa kalimat", "data-autosave-field": "summary"}
             ),
             "content": forms.Textarea(
                 attrs={
-                    "class": "form-control form-content",
+                    "class": "field form-content",
                     "rows": 14,
                     "placeholder": "Mulai tulis di sini...",
                     "data-autosave-field": "content",
@@ -169,7 +169,7 @@ class RatingForm(forms.ModelForm):
                     (2, "Kurang membantu (2 bintang)"),
                     (1, "Tidak membantu (1 bintang)"),
                 ),
-                attrs={"class": "form-select"},
+                attrs={"class": "field"},
             )
         }
 
@@ -180,9 +180,9 @@ class ReportForm(forms.ModelForm):
         fields = ("reason", "details")
         labels = {"reason": "Alasan", "details": "Keterangan tambahan"}
         widgets = {
-            "reason": forms.Select(attrs={"class": "form-select"}),
+            "reason": forms.Select(attrs={"class": "field"}),
             "details": forms.Textarea(
-                attrs={"class": "form-control", "rows": 3, "placeholder": "Jelaskan singkat (opsional)"}
+                attrs={"class": "field", "rows": 3, "placeholder": "Jelaskan singkat (opsional)"}
             ),
         }
 
@@ -194,6 +194,6 @@ class CollectionForm(forms.ModelForm):
         labels = {"name": "Nama koleksi"}
         widgets = {
             "name": forms.TextInput(
-                attrs={"class": "form-control", "placeholder": "Contoh: Persiapan kuis, UTS & UAS"}
+                attrs={"class": "field", "placeholder": "Contoh: Persiapan kuis, UTS & UAS"}
             )
         }

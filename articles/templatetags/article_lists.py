@@ -11,6 +11,7 @@ def latest_notes(user):
     latest = (
         StudyPost.objects.filter(status=StudyPost.Status.PUBLISHED)
         .select_related("author", "course")
+        .prefetch_related("tags")
         .order_by("-created_at")[:6]
     )
     return {"latest": latest, "user": user}

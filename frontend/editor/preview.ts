@@ -8,7 +8,7 @@ function diagramPreview(source: string) {
     // Invalid source and load failures are reported in the editor below.
   }
   const message = document.createElement("p");
-  message.className = "text-danger small";
+  message.className = "form-error text-sm";
   message.textContent = drawDiagram
     ? "Diagram belum bisa ditampilkan. Periksa sintaks Mermaid."
     : "Perender diagram gagal dimuat.";

@@ -11,8 +11,8 @@ export function mountWritingTools(form: HTMLFormElement) {
       }
       const exceedsLimit = count > limit;
       counter.textContent = `${count}/${limit} kata${exceedsLimit ? " — batas terlampaui" : ""}`;
-      counter.classList.toggle("text-danger", exceedsLimit);
-      counter.classList.toggle("text-secondary", !exceedsLimit);
+      counter.classList.toggle("form-error", exceedsLimit);
+      counter.classList.toggle("text-muted", !exceedsLimit);
       if (exceedsLimit) field.setAttribute("aria-invalid", "true");
       else field.removeAttribute("aria-invalid");
     };

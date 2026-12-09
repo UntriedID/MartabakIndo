@@ -18,7 +18,7 @@ Kedua jalur memakai akun terpisah. Catatan, komentar, dan hak akses melekat pada
 | **Web Framework** | Django 5.x sebagai target blueprint (arsitektur MVT) | Periksa `pyproject.toml` dan `uv.lock` untuk versi aktif. Perubahan versi memerlukan pekerjaan kompatibilitas tersendiri. |
 | **Authentication** | `django-cas-ng` + `django.contrib.auth` | Gunakan CAS versi `2` dan callback yang disetujui UI. Pengembangan lokal menggunakan `http://localhost:8000`. |
 | **Templating** | Django Template Language (DTL) | *Lihat Bagian 7 untuk perbedaan sintaks DTL vs Jinja2.* |
-| **UI & Styling** | HTML5, Bootstrap 5.3+, PostCSS | *Bootstrap-first* (utamakan kelas utilitas & komponen bawaan). |
+| **UI & Styling** | HTML5, Tailwind CSS, PostCSS | Utamakan utilitas Tailwind dan komponen bersama. |
 | **Interactivity** | TypeScript strict, dikompilasi menjadi JavaScript ES modules | Minimalis (*progressive enhancement*); dilarang memakai React/Vue/jQuery. |
 | **Database** | SQLite (Local Dev) / PostgreSQL *(Opsional)* | Gunakan Django ORM sepenuhnya; konfigurasi via environment variables. |
 | **OS & CLI** | Linux | Gunakan sintaks shell standar dan jalankan perintah Python melalui `uv run`. |
@@ -146,7 +146,7 @@ CAS_LOGIN_NEXT_PAGE = '/'
 
 ---
 
-## 7. Frontend, Templates (DTL vs Jinja2), & Bootstrap Rules
+## 7. Frontend, Templates (DTL vs Jinja2), & Tailwind CSS
 
 1. **Peringatan Penting Sintaks Template (DTL vs Jinja2):**
    Meskipun konsep *template inheritance* (`{% extends %}`, `{% block %}`) dan ekspresi variabel (`{{ variable }}`) serupa dengan Jinja2, proyek ini menggunakan **Django Template Language (DTL)** bawaan Django:
@@ -154,10 +154,10 @@ CAS_LOGIN_NEXT_PAGE = '/'
    * **JANGAN** menggunakan tag `{% set %}` ala Jinja2; gunakan `{% with %}` jika perlu variabel lokal.
    * **JANGAN** menulis logika bisnis kompleks di dalam HTML; proses data di `views.py` atau metode model.
 2. **Hierarki Template:**
-   * `core/templates/core/base.html`: Kerangka utama HTML5 dengan Bootstrap 5, navbar, dan notifikasi. App lain mewarisinya dengan `{% extends "core/base.html" %}`.
+   * `core/templates/core/base.html`: Kerangka utama HTML5 dengan navigasi dan notifikasi. App lain mewarisinya dengan `{% extends "core/base.html" %}`.
    * `templates/<app_name>/<action>.html`: Setiap app menyimpan template spesifiknya di dalam subfolder sesuai nama app (contoh: `article/templates/article/article_list.html`).
-3. **Bootstrap 5 dan TypeScript**
-   * Manfaatkan sistem grid Bootstrap (`container`, `row`, `col-md-*`), komponen `card`, `navbar`, `badge`, dan `alert` untuk pesan Django (`django.contrib.messages`).
+3. **Tailwind CSS dan TypeScript**
+   * Gunakan utilitas Tailwind untuk tata letak dan komponen di `frontend/styles/theme.pcss` untuk tombol, formulir, dan notifikasi. Gunakan token warna bersama untuk tema monokrom dan Catppuccin Mocha.
    * Simpan interaksi DOM di modul TypeScript dalam `frontend/` dan gaya komponen di `frontend/styles/`. Muat bundle halaman melalui tag `static` dan `<script type="module">` di template terkait. Pasang dependensi dengan `npm ci`. `runserver` menjalankan `npm run build` saat dimulai. Saat server berjalan, jalankan build manual setelah mengubah sumber frontend.
 
 4. **Authoring dan perenderan Markdown.** Simpan sumber Markdown sebagai teks untuk artikel baru. Sediakan editor visual yang dapat dipakai dengan keyboard, toolbar, dan aksi simpan draf serta publikasi. Gunakan perender Markdown di server untuk halaman publik. Cakup tabel, daftar tugas, catatan kaki, blok kode dengan penyorotan sintaks, rumus LaTeX sebaris serta blok, dan diagram Mermaid melalui Pele. Nonaktifkan HTML mentah dan sanitasi hasil render. Pertahankan keterbacaan artikel lama melalui kompatibilitas format atau migrasi yang terverifikasi. Daftar dukungan dan kriteria penerimaan ada di [dokumen arsitektur](project_rules_architecture.md#authoring-dan-rendering-markdown).
@@ -209,7 +209,7 @@ Proyek ini juga berfungsi sebagai medium pembelajaran aktif untuk memperdalam **
    Saat memperkenalkan `class` baru (seperti `models.Model`, `forms.ModelForm`, atau *Class-Based Views*), jelaskan secara singkat peran *inheritance* (pewarisan atribut/metode dari parent class) dan *method overriding*.
 3. **Pengembangan Bertahap (*Incremental Vertical Slices*):**
    Hindari menghasilkan puluhan file sekaligus dalam satu respons. Bangun fitur secara vertikal dari lapisan paling dasar ke permukaan:
-   `1. Model & Migration` -> `2. Form & Validasi` -> `3. View & Permission` -> `4. URL Routing` -> `5. Template Bootstrap` -> `6. Verifikasi (manage.py check/test) & Git Commit`.
+   `1. Model & Migration` -> `2. Form & Validasi` -> `3. View & Permission` -> `4. URL Routing` -> `5. Template Django dan Tailwind` -> `6. Verifikasi (manage.py check/test) & Git Commit`.
 4. **Sertakan perintah shell Linux dan Git yang eksplisit.**
    Di akhir setiap langkah implementasi, cantumkan perintah `uv run python manage.py ...` yang perlu dijalankan serta saran pesan `git commit` yang relevan.
 5. **Verifikasi Konteks Terlebih Dahulu:**

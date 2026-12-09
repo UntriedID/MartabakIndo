@@ -3,19 +3,19 @@
 {% block title %}Masuk · CatetPacil{% endblock %}
 
 {% block content %}
-  <div class="row justify-content-center align-items-center g-4 py-lg-4">
-    <div class="col-lg-5"><div class="p-3 p-lg-4"><span class="badge text-bg-primary mb-3">CATETPACIL</span><h1 class="display-6 fw-bold">Catatan kuliah, ada di satu tempat.</h1><p class="lead text-secondary">Masuk untuk menyimpan, menulis, dan membagikan catatan.</p></div></div>
-    <div class="col-md-9 col-lg-6 col-xl-5"><section class="card border-0 shadow-sm"><div class="card-body p-4 p-md-5">
-      <h2 class="h3 fw-bold">Masuk ke akun</h2><p class="text-secondary">Pilih cara masuk yang kamu gunakan.</p>
-      <a class="btn btn-outline-primary btn-lg w-100" href="{% url 'cas_ng_login' %}">Masuk dengan SSO UI</a>
-      <div class="d-flex align-items-center gap-3 my-4"><hr class="flex-grow-1"><span class="small text-secondary text-nowrap">atau akun CatetPacil</span><hr class="flex-grow-1"></div>
+  <section class="mx-auto w-full max-w-md">
+    <h1 class="mb-6 font-serif text-5xl font-normal tracking-tight">Masuk ke akun</h1>
+    <div class="panel panel-content">
+      <p class="mb-4 text-sm text-muted">Pilih cara masuk yang kamu gunakan.</p>
+      <a class="button min-h-12 w-full" href="{% url 'cas_ng_login' %}">Masuk dengan SSO UI</a>
+      <div class="flex items-center gap-3 my-4"><hr class="grow"><span class="text-sm text-muted whitespace-nowrap">atau akun CatetPacil</span><hr class="grow"></div>
       <form method="post">
         {% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
-        {% if form.non_field_errors %}<div class="alert alert-danger">{% for error in form.non_field_errors %}<p class="mb-0">{{ error }}</p>{% endfor %}</div>{% endif %}
-        {% for field in form %}<div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>{% endfor %}
-        <button class="btn btn-primary btn-lg w-100" type="submit">Masuk</button>
+        {% if form.non_field_errors %}<div class="notice border-ink">{% for error in form.non_field_errors %}<p class="mb-0">{{ error }}</p>{% endfor %}</div>{% endif %}
+        {% for field in form %}<div class="mb-3"><label class="field-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<div class="form-error text-sm">{{ error }}</div>{% endfor %}</div>{% endfor %}
+        <button class="button button-solid min-h-12 w-full" type="submit">Masuk</button>
       </form>
-      <p class="text-center small mt-4 mb-0">Belum punya akun? <a href="{% url 'account_signup' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Buat akun CatetPacil</a></p>
-    </div></section></div>
-  </div>
+      <p class="text-center text-sm mt-4 mb-0">Belum punya akun? <a href="{% url 'account_signup' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Buat akun CatetPacil</a></p>
+    </div>
+  </section>
 {% endblock %}

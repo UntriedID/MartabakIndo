@@ -20,14 +20,9 @@ export function mountWizard(form: HTMLFormElement) {
     pages.forEach((page) => {
       const active = Number(page.dataset.wizardPage) === currentStep;
       page.hidden = !active;
-      page.classList.toggle("is-active", active);
     });
     indicators.forEach((item) => {
       const number = Number(item.dataset.stepIndicator);
-      item.classList.toggle("is-active", number === currentStep);
-      item.classList.toggle("is-done", number < currentStep);
-      item.classList.toggle("text-bg-primary", number === currentStep);
-      item.classList.toggle("text-bg-secondary", number !== currentStep);
       if (number === currentStep) {
         item.setAttribute("aria-current", "step");
       } else {
@@ -64,7 +59,7 @@ export function mountWizard(form: HTMLFormElement) {
   form.querySelectorAll("[data-step-back]").forEach((button) => button.addEventListener("click", () => setStep(currentStep - 1)));
 
   form.dataset.enhanced = "";
-  const errorPage = pages.find((page) => page.querySelector(".text-danger"));
+  const errorPage = pages.find((page) => page.querySelector(".form-error"));
   const hasErrors = form.querySelector(".form-error-summary");
   setStep(errorPage ? Number(errorPage.dataset.wizardPage) : hasErrors ? 3 : 1, Boolean(hasErrors));
 }

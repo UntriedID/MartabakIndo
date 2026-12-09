@@ -1,4 +1,9 @@
-@import "bootstrap/dist/css/bootstrap.min.css";
+@import "tailwindcss" source(none);
 @import "./theme.pcss";
-@import "./home.pcss";
 @import "./article.pcss";
+
+@source "../../core/templates";
+@source "../../articles/templates";
+@source "../../accounts/templates";
+@source "../../forums/templates";
+@source "../**/*.ts";

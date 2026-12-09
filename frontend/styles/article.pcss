@@ -1,45 +1,29 @@
-.note-card-summary {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-}
-
-.pdf-viewer iframe {
-  display: block;
-  min-height: 36rem;
-}
-
 .article-preview {
-  & > :last-child {
-    margin-bottom: 0;
-  }
+  max-width: 68ch;
+  overflow-wrap: anywhere;
+  font-size: 1.0625rem;
+  line-height: 1.8;
 
-  & :is(pre, .math.block) {
-    overflow-x: auto;
-  }
-
-  & pre {
-    padding: .75rem;
-    background: var(--bs-tertiary-bg);
-    border-radius: var(--bs-border-radius);
-  }
-
-  & table {
-    display: block;
-    overflow-x: auto;
-    border-collapse: collapse;
-  }
-
-  & :is(th, td) {
-    border: 1px solid var(--bs-border-color);
-    padding: .4rem .6rem;
-  }
-
-  & img {
-    max-width: 100%;
-    height: auto;
-  }
+  & > * + * { margin-block-start: 1em; }
+  & :is(h1, h2, h3, h4, h5, h6) { margin-block-start: 1.6em; line-height: 1.2; font-weight: 650; }
+  & h2 { font-size: 1.55rem; }
+  & h3 { font-size: 1.25rem; }
+  & ul { list-style: disc; padding-inline-start: 1.5em; }
+  & ol { list-style: decimal; padding-inline-start: 1.5em; }
+  & li + li { margin-block-start: .25em; }
+  & .task-list-item { list-style: none; }
+  & .task-list-item-checkbox { margin-inline-end: .4em; }
+  & blockquote { border-inline-start: 2px solid var(--line); padding-inline-start: 1em; color: var(--muted); }
+  & pre { padding: .9rem; background: var(--surface); border: 1px solid var(--line); border-radius: .375rem; }
+  & :is(pre, .math.block) { overflow-x: auto; }
+  & code { font-size: .9em; }
+  & pre code span { color: inherit !important; }
+  & :not(pre) > code { background: var(--surface); padding: .15em .35em; border-radius: .2em; }
+  & table { display: block; overflow-x: auto; border-collapse: collapse; }
+  & :is(th, td) { border: 1px solid var(--line); padding: .4rem .6rem; }
+  & th { background: var(--surface); }
+  & img { height: auto; max-width: 100%; }
+  & p:has(> br:only-child) { margin-block-start: 0; }
 }
 
 .article-toc [data-heading-level="2"] { padding-inline-start: .5rem; }
@@ -48,72 +32,40 @@
 .article-toc [data-heading-level="5"] { padding-inline-start: 2rem; }
 .article-toc [data-heading-level="6"] { padding-inline-start: 2.5rem; }
 
-:is(.article-preview, .catetpacil-editor) :is(h1, h2, h3, h4, h5, h6) {
-  scroll-margin-block-start: 6rem;
-}
+:is(.article-preview, .catetpacil-editor) :is(h1, h2, h3, h4, h5, h6) { scroll-margin-block-start: 1.5rem; }
 
 .article-diagram {
   overflow-x: auto;
+
+  & svg {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    background: #fff;
+    filter: grayscale(1);
+    border-radius: .375rem;
+  }
 }
 
-.article-diagram svg {
-  display: block;
-  max-width: 100%;
-  height: auto;
-}
+.pdf-viewer iframe { min-height: max(28rem, 65vh); }
 
 .rating-stars {
   display: flex;
   flex-direction: row-reverse;
   justify-content: flex-end;
-  gap: 0.15rem;
-}
+  gap: .15rem;
 
-.rating-stars input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.rating-stars label {
-  padding: 0.1rem;
-  color: #c4cbd4;
-  cursor: pointer;
-  font-size: 1.8rem;
-  line-height: 1;
-  transition: color 120ms ease, transform 120ms ease;
-}
-
-.rating-stars label:hover,
-.rating-stars label:hover ~ label,
-.rating-stars input:checked ~ label {
-  color: #f2b705;
-}
-
-.rating-stars label:hover {
-  transform: scale(1.12);
-}
-
-.rating-stars input:focus-visible + label {
-  border-radius: 0.25rem;
-  outline: 2px solid var(--bs-primary);
-  outline-offset: 2px;
-}
-
-.note-card {
-  transition: transform 240ms cubic-bezier(.2,.8,.2,1), box-shadow 240ms ease, border-color 240ms ease;
-}
-
-.note-card:hover,
-.note-card:focus-within {
-  transform: translateY(-5px) rotate(-0.25deg);
-  border-color: rgba(var(--brand-accent-rgb), 28%);
-  box-shadow: 0 1rem 2.1rem rgb(36 48 91 / 13%) !important;
-}
-
-@media (max-width: 575.98px) {
-  .pdf-viewer iframe { min-height: 65vh; }
+  & input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+  & label { color: var(--muted); cursor: pointer; font-size: 1.65rem; line-height: 1; }
+  & input:focus-visible + label { outline: 2px solid var(--ink); outline-offset: 2px; }
+  & label:hover, & label:hover ~ label, & input:checked ~ label {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: .14em;
+  }
 }

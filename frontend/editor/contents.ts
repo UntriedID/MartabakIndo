@@ -10,7 +10,7 @@ export function updateTableOfContents(toc: HTMLDetailsElement, view: EditorView)
     item.dataset.headingLevel = String(node.attrs.level);
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "btn btn-link p-0 text-start";
+    button.className = "text-start underline decoration-line underline-offset-4";
     button.textContent = node.textContent;
     button.addEventListener("click", () => {
       if (view.state.doc !== doc) {

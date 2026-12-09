@@ -3,5 +3,5 @@
 {% block title %}Hapus catatan · CatetPacil{% endblock %}
 
 {% block content %}
-  <div class="row justify-content-center"><div class="col-md-8 col-lg-6"><section class="card border-danger shadow-sm"><div class="card-body p-4"><h1 class="h3 text-danger">Hapus catatan ini?</h1><p>Catatan <strong>{{ post.title }}</strong> dan file PDF yang terkait akan dihapus.</p><form method="post" class="d-flex flex-wrap gap-2">{% csrf_token %}<button class="btn btn-danger" type="submit">Ya, hapus catatan</button><a class="btn btn-outline-secondary" href="{% url 'articles:dashboard' %}">Batal</a></form></div></section></div></div>
+  <div class="grid grid-cols-12 justify-center"><div class="col-span-12 min-w-0 md:col-span-8 lg:col-span-6"><section class="panel border-ink"><div class="panel-content p-4"><h1 class="text-xl font-semibold form-error">Hapus catatan ini?</h1><p>Catatan <strong>{{ post.title }}</strong> dan file PDF yang terkait akan dihapus.</p><form method="post" class="flex flex-wrap gap-2">{% csrf_token %}<button class="button button-solid" type="submit">Ya, hapus catatan</button><a class="button" href="{% url 'articles:dashboard' %}">Batal</a></form></div></section></div></div>
 {% endblock %}

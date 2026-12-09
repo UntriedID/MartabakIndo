@@ -1,4 +1,4 @@
 {% if user == entry.author or user.is_staff %}
-  <a class="small" href="{% url 'forums:comment_edit' post.pk entry.pk %}">Edit</a>
-  <a class="small" href="{% url 'forums:comment_delete' post.pk entry.pk %}">Hapus</a>
+  <a class="text-sm" href="{% url 'forums:comment_edit' post.pk entry.pk %}">Edit</a>
+  <a class="text-sm" href="{% url 'forums:comment_delete' post.pk entry.pk %}">Hapus</a>
 {% endif %}

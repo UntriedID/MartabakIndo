@@ -20,7 +20,7 @@
 }
 
 .catetpacil-editor .milkdown .image-edit input[type="file"]:focus-visible + label {
-  outline: 2px solid var(--bs-primary);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
@@ -30,11 +30,42 @@
 
 .type-choice:has(input:checked),
 [data-drop-zone].is-dragging {
-  border-color: var(--bs-primary) !important;
-  background: #f1f7fd !important;
+  border-color: var(--ink);
+  background: var(--surface);
 }
 
 body.is-focus-mode > nav,
 body.is-focus-mode > footer {
   display: none;
 }
+
+[data-step-indicator][aria-current="step"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+
+.catetpacil-editor .milkdown {
+  --crepe-color-background: var(--paper);
+  --crepe-color-on-background: var(--ink);
+  --crepe-color-surface: var(--surface);
+  --crepe-color-surface-low: var(--surface);
+  --crepe-color-on-surface: var(--ink);
+  --crepe-color-on-surface-variant: var(--muted);
+  --crepe-color-outline: var(--line);
+  --crepe-color-primary: var(--ink);
+  --crepe-color-secondary: var(--surface);
+  --crepe-color-on-secondary: var(--ink);
+  --crepe-color-inverse: var(--ink);
+  --crepe-color-on-inverse: var(--paper);
+  --crepe-color-inline-code: var(--ink);
+  --crepe-color-error: var(--ink);
+  --crepe-color-hover: var(--line);
+  --crepe-color-selected: var(--line);
+  --crepe-color-inline-area: var(--surface);
+  --crepe-font-title: var(--type-sans);
+  --crepe-font-default: var(--type-sans);
+  --crepe-font-code: var(--type-mono);
+}
+
+.catetpacil-editor .milkdown .cm-content { filter: grayscale(1); }

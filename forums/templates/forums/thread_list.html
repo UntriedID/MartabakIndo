@@ -2,36 +2,36 @@
 
 {% block title %}Forum · CatetPacil{% endblock %}
 {% block content %}
-  <div class="d-flex justify-content-between align-items-center mb-3">
+  <div class="flex justify-between items-center mb-3">
     <div><h1>Forum</h1></div>
-    <a class="btn btn-primary" href="{% url 'forums:create' %}">Buat topik</a>
+    <a class="button button-solid" href="{% url 'forums:create' %}">Buat topik</a>
   </div>
-  <form method="get" class="card card-body shadow-sm mb-3" role="search">
-    <label class="visually-hidden" for="forum-search">Cari topik forum</label>
-    <div class="row g-2 align-items-end">
-      <div class="col-md">
-        <input id="forum-search" class="form-control" type="search" name="q" value="{{ query }}" placeholder="Cari judul atau isi topik">
+  <form method="get" class="panel panel-content mb-3" role="search">
+    <label class="sr-only" for="forum-search">Cari topik forum</label>
+    <div class="grid grid-cols-12 gap-2 items-end">
+      <div class="col-span-12 min-w-0 md:col-span-6">
+        <input id="forum-search" class="field" type="search" name="q" value="{{ query }}" placeholder="Cari judul atau isi topik">
       </div>
-      <div class="col-md-auto">
-        <label class="form-label mb-1" for="forum-sort">Urutkan</label>
-        <select id="forum-sort" class="form-select" name="sort">
+      <div class="col-span-12 min-w-0 md:col-span-3">
+        <label class="field-label mb-1" for="forum-sort">Urutkan</label>
+        <select id="forum-sort" class="field" name="sort">
           <option value="latest" {% if sort == "latest" %}selected{% endif %}>Terbaru</option>
           <option value="active" {% if sort == "active" %}selected{% endif %}>Paling banyak balasan</option>
         </select>
       </div>
-<div class="col-md-auto d-flex gap-2">
-        <button class="btn btn-outline-primary" type="submit">Terapkan</button>
-        {% if query %}<a class="btn btn-outline-secondary" href="{% url 'forums:list' %}">Hapus pencarian</a>{% endif %}
+<div class="col-span-12 min-w-0 md:col-span-3 flex gap-2">
+        <button class="button" type="submit">Terapkan</button>
+        {% if query %}<a class="button" href="{% url 'forums:list' %}">Hapus pencarian</a>{% endif %}
       </div>
     </div>
   </form>
-  <div class="card card-body shadow-sm mb-3">
-    <p class="small text-secondary">{{ page_obj.paginator.count }} topik ditemukan{% if query %} untuk “{{ query }}”{% endif %}.</p>
+  <div class="panel panel-content mb-3">
+    <p class="text-sm text-muted">{{ page_obj.paginator.count }} topik ditemukan{% if query %} untuk “{{ query }}”{% endif %}.</p>
     {% for thread in thread_list %}
-      <article class="py-2 {% if not forloop.first %}border-top{% endif %}">
-        <h2 class="h5"><a href="{{ thread.get_absolute_url }}">{{ thread.title }}</a></h2>
+      <article class="py-2 {% if not forloop.first %}border-t border-line{% endif %}">
+        <h2 class="text-lg font-semibold"><a href="{{ thread.get_absolute_url }}">{{ thread.title }}</a></h2>
         <p class="mb-1">{{ thread.body|truncatewords:24 }}</p>
-        <p class="small text-secondary mb-0">{{ thread.author }} · {{ thread.created_at|date:"d M Y" }} · {{ thread.reply_count }} balasan</p>
+        <p class="text-sm text-muted mb-0">{{ thread.author }} · {{ thread.created_at|date:"d M Y" }} · {{ thread.reply_count }} balasan</p>
       </article>
     {% empty %}
       {% if query %}

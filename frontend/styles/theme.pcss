@@ -1,53 +1,83 @@
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-accent: var(--accent);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --font-sans: var(--type-sans);
+  --font-serif: var(--type-serif);
+  --font-mono: var(--type-mono);
+}
+
 :root {
-  --brand-primary-rgb: 33, 111, 186;
-  --brand-accent-rgb: 81, 71, 217;
-  --bs-primary: rgb(var(--brand-primary-rgb));
-  --bs-primary-rgb: var(--brand-primary-rgb);
+  color-scheme: light dark;
+  --type-sans: "Geist Variable", system-ui, sans-serif;
+  --type-serif: "Instrument Serif", Georgia, serif;
+  --type-mono: ui-monospace, "Liberation Mono", monospace;
+  --paper: light-dark(#fcfcfc, #161616);
+  --surface: light-dark(#f1f1f1, #222);
+  --ink: light-dark(#171717, #f4f4f4);
+  --muted: light-dark(#525252, #b6b6b6);
+  --line: light-dark(#d4d4d4, #454545);
+  --accent: var(--ink);
 }
 
-.brand-logo {
-  width: 3.8rem;
-  height: 3rem;
-  object-fit: contain;
-  filter: drop-shadow(0 0.25rem 0.4rem rgb(38 54 91 / 12%));
+:root[data-theme="light"] { color-scheme: light; }
+:root:is([data-theme="dark"], [data-theme="mocha"]) { color-scheme: dark; }
+
+/* Catppuccin Mocha: Base, Surface 0, Text, Subtext 1, Surface 2, Mauve. */
+:root[data-theme="mocha"] {
+  --paper: #1e1e2e;
+  --surface: #313244;
+  --ink: #cdd6f4;
+  --muted: #bac2de;
+  --line: #585b70;
+  --accent: #cba6f7;
 }
 
-.brand-caption {
-  font-size: 0.62rem;
-  letter-spacing: 0.12em;
+@layer base {
+  body { @apply flex min-h-dvh flex-col bg-paper font-sans text-ink; }
+  a { @apply underline decoration-line underline-offset-4 hover:decoration-ink; }
+  button, summary { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--ink); }
+  h1 { @apply text-3xl font-semibold tracking-tight; }
+  h2 { @apply text-xl font-semibold tracking-tight; }
+  h3 { @apply text-lg font-semibold; }
 }
 
-.avatar-circle {
-  width: 2rem;
-  height: 2rem;
-  flex: 0 0 2rem;
-}
-
-.reveal-pending {
-  opacity: 0;
-  transform: translateY(1.2rem) scale(.985);
-  transition: opacity 650ms cubic-bezier(.2,.7,.2,1), transform 650ms cubic-bezier(.2,.7,.2,1);
-  transition-delay: var(--reveal-delay, 0ms);
-}
-
-.reveal-pending.is-visible {
-  opacity: 1;
-  transform: translateY(0) scale(1);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+@layer components {
+  .page-width { @apply mx-auto w-full max-w-6xl px-5 sm:px-8; }
+  .editorial-title {
+    @apply font-serif font-normal tracking-tight;
+    font-size: clamp(3rem, 9vw, 6.25rem);
+    line-height: .98;
   }
-
-  .reveal-pending,
-  .reveal-pending.is-visible {
-    opacity: 1;
-    transform: none;
+  .nav-item { @apply text-muted no-underline hover:text-ink hover:underline; }
+  .nav-item:is([aria-current="page"], .active) { @apply font-semibold text-ink; }
+  .button {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-line px-3 py-2 text-center text-sm font-semibold no-underline hover:bg-surface;
   }
+  .button-solid { @apply border-accent bg-accent text-paper hover:opacity-85 hover:bg-accent; }
+  .button-small { @apply min-h-8 px-2 py-1 text-xs; }
+  .button-link { @apply underline underline-offset-4; }
+  .panel { @apply block rounded-md border border-line; }
+  .panel-content { @apply block p-4 sm:p-5; }
+  .field {
+    @apply block w-full min-w-0 rounded-md border border-line bg-paper px-3 py-2 text-sm text-ink placeholder:text-muted;
+  }
+  .field::file-selector-button { @apply mr-3 rounded-sm bg-surface px-2 py-1 font-semibold; }
+  .field-label { @apply mb-1 block text-sm font-semibold; }
+  .field-help { @apply mt-1 text-xs text-muted; }
+  .form-error, .errorlist { @apply text-sm font-semibold underline decoration-dotted underline-offset-2; }
+  .form-error-summary { @apply border-ink; }
+  .stacked-form > div { @apply mb-4; }
+  .stacked-form label { @apply mb-1 block text-sm font-semibold; }
+  .stacked-form :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), textarea, select) { @apply w-full rounded-md border border-line bg-paper px-3 py-2 text-sm; }
+  .stacked-form .helptext { @apply text-xs text-muted; }
+  .tag { @apply inline-flex items-center rounded-sm border border-line px-1.5 py-0.5 font-mono text-xs text-muted; }
+  .notice { @apply rounded-md border border-line bg-surface p-3 text-sm; }
 }
+
+.avatar-circle { width: 2rem; height: 2rem; flex: 0 0 2rem; }

@@ -1,6 +1,6 @@
 # Wireframe CatetPacil
 
-Tampilan memakai komponen Bootstrap agar bisa menyesuaikan ukuran layar dan tidak bergantung pada animasi berat.
+Tampilan memakai utilitas Tailwind CSS dan komponen bersama untuk menyesuaikan tata letak dengan ukuran layar.
 
 Lihat [arsitektur CatetPacil](../project_rules_architecture.md) untuk batas aplikasi dan kriteria penerimaan.
 

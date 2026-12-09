@@ -44,15 +44,16 @@ Daftar isi editor membaca judul dari dokumen visual. Di halaman baca, parser Dja
 
 | Sumber | Tanggung jawab |
 | --- | --- |
-| `frontend/site.ts` | Bootstrap dan animasi yang dipakai template induk. |
+| `frontend/site.ts` | Font lokal, navigasi responsif, dan tombol penutup notifikasi. |
+| `frontend/theme.ts` | Pilihan tema di navigasi dan preferensi browser. Tema tersimpan diterapkan sebelum halaman tampil. |
 | `frontend/article.ts` | Aksi di halaman detail, termasuk rating, balasan komentar, dan penayangan diagram. |
 | `frontend/upload/` | Langkah formulir, urutan PDF, alat bantu textarea, dan autosave. |
 | `frontend/editor/` | Integrasi Milkdown, perintah sisipkan, daftar isi, dan unggah gambar. |
-| `frontend/styles/` | Warna merek bersama di `theme.pcss` dan gaya untuk beranda, artikel, serta formulir unggah. |
+| `frontend/styles/` | Palet monokrom dan Catppuccin Mocha serta komponen bersama di `theme.pcss`, dengan gaya khusus pembaca dan formulir unggah. |
 
-Django merender HTML dan template memuat bundle halaman melalui tag `static`. Editor dan pembaca memuat perender Mermaid bersama dari `frontend/diagram.ts` saat menemukan blok diagram. Gunakan utilitas Bootstrap untuk tata letak dan simpan gaya yang dipakai bersama di stylesheet komponen.
+Django merender HTML dan template memuat bundle halaman melalui tag `static`. Editor dan pembaca memuat perender Mermaid bersama dari `frontend/diagram.ts` saat menemukan blok diagram. Gunakan utilitas Tailwind untuk tata letak. Simpan token warna terang dan gelap serta gaya yang dipakai berulang di stylesheet komponen.
 
-`npm run build` memeriksa tipe TypeScript dalam mode strict, memproses nesting PostCSS, lalu memakai esbuild untuk membagi dan meminifikasi modul serta stylesheet. Skrip build menulis JavaScript, CSS, font, dan varian Brotli serta gzip ke `articles/static/articles/assets/`.
+`npm run build` memeriksa tipe TypeScript dalam mode strict, menghasilkan utilitas Tailwind dan memproses nesting melalui PostCSS, lalu memakai esbuild untuk membagi dan meminifikasi modul serta stylesheet. Skrip build menulis JavaScript, CSS, font, dan varian Brotli serta gzip ke `articles/static/articles/assets/`.
 
 Untuk pengembangan, pasang dependensi dengan `npm ci`. Perintah [`runserver`](core/management/commands/runserver.py) mewarisi perintah Django yang menyajikan aset statis. Proses induk menjalankan build sekali sebelum server dimulai. Proses autoreload Django memakai hasil build tersebut. Perubahan TypeScript atau PostCSS saat server aktif memerlukan build manual atau restart server. Kegagalan build menghentikan startup dan mempertahankan keluaran npm di terminal.
 
