@@ -5,6 +5,7 @@ from inspect import isclass
 import nh3
 from django.utils.html import escape
 from django.utils.safestring import mark_safe
+from django.utils.text import slugify
 from latex2mathml import exceptions as latex_errors
 from latex2mathml.converter import convert
 from markdown_it import MarkdownIt
@@ -35,6 +36,7 @@ SANITIZER = nh3.Cleaner(
     attributes={
         "*": {"class"},
         "a": {"href", "id", "title"},
+        **{f"h{level}": {"id"} for level in range(1, 7)},
         "img": {"src", "alt", "title"},
         "input": {"checked"},
         "li": {"id"},
@@ -46,7 +48,10 @@ SANITIZER = nh3.Cleaner(
         "mspace": {"width", "height", "depth"},
         "mtable": {"columnalign", "columnspacing", "rowspacing"},
     },
-    set_tag_attribute_values={"input": {"type": "checkbox", "disabled": ""}},
+    set_tag_attribute_values={
+        "img": {"loading": "lazy"},
+        "input": {"type": "checkbox", "disabled": ""},
+    },
     filter_style_properties={"color", "background-color", "font-weight", "font-style", "text-decoration"},
     url_schemes={"http", "https", "mailto"},
 )
@@ -80,4 +85,41 @@ PARSER = (
 
 
 def render_markdown(source: str) -> str:
-    return mark_safe(SANITIZER.clean(PARSER.render(source)))
+    return render_markdown_with_toc(source)[0]
+
+
+def render_markdown_with_toc(source: str) -> tuple[str, list[dict]]:
+    env = {}
+    tokens = PARSER.parse(source, env)
+    headings = []
+    used = set()
+    suffixes = {}
+    for index, token in enumerate(tokens):
+        if token.type != "heading_open":
+            continue
+        children = tokens[index + 1].children or ()
+        title = " ".join("".join(
+            child.content for child in children
+            if child.type in {"text", "code_inline", "math_inline", "image"}
+        ).split())
+        if not title:
+            continue
+        base = f"bagian-{slugify(title, allow_unicode=True) or 'judul'}"
+        anchor = base
+        suffix = suffixes.get(base, 1)
+        while anchor in used:
+            suffix += 1
+            anchor = f"{base}-{suffix}"
+        suffixes[base] = suffix
+        used.add(anchor)
+        token.attrSet("id", anchor)
+        headings.append({"anchor": anchor, "title": title, "level": token.tag[1:]})
+    html = PARSER.renderer.render(tokens, PARSER.options, env)
+    return mark_safe(SANITIZER.clean(html)), headings
+
+
+def markdown_image_sources(source: str):
+    for token in PARSER.parse(source):
+        for child in token.children or ():
+            if child.type == "image":
+                yield child.attrGet("src")

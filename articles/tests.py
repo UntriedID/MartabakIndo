@@ -1,11 +1,15 @@
+from io import BytesIO
+
 from django.contrib.auth import get_user_model
+from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
+from PIL import Image
 
 from forums.models import Comment
 
-from .models import StudyPost
+from .models import ArticleImage, StudyPost
 
 
 SOURCE = """
@@ -77,8 +81,8 @@ class ArticleTests(TestCase):
         self.assertContains(response, 'aria-current="step"')
         self.assertContains(response, 'aria-live="polite" aria-atomic="true"')
         self.assertContains(response, "data-visual-editor")
-        self.assertContains(response, "data-insert-footnote")
-        self.assertContains(response, "data-insert-diagram")
+        self.assertContains(response, "data-editor-toc")
+        self.assertContains(response, reverse("articles:upload_image"))
         self.assertNotContains(response, "data-markdown-preview")
 
     def test_metadata_fields_show_word_limits(self):
@@ -87,6 +91,92 @@ class ArticleTests(TestCase):
         self.assertContains(response, 'data-word-count-for="id_title" data-word-limit="25"')
         self.assertContains(response, 'data-word-count-for="id_summary" data-word-limit="450"')
         self.assertContains(response, '<textarea')
+
+    def test_table_of_contents_uses_rendered_headings_and_unique_anchors(self):
+        post = StudyPost.objects.create(
+            author=self.author, title="Daftar isi", status=StudyPost.Status.PUBLISHED,
+            content=(
+                '# **Topik**\n\n### Topik\n\n## Topik-2\n\n# Topik\n\n'
+                '```python\n# bukan judul\n```\n\n## [Analisis](https://example.org)\n'
+            ),
+        )
+        response = self.client.get(reverse("articles:detail", args=[post.pk]))
+        self.assertContains(response, 'aria-label="Daftar isi"')
+        self.assertNotContains(response, 'href="#bagian-bukan-judul"')
+        for anchor in ("topik", "topik-2", "topik-2-2", "topik-3", "analisis"):
+            self.assertContains(response, f'href="#bagian-{anchor}"', count=1)
+            self.assertContains(response, f'id="bagian-{anchor}"', count=1)
+        self.assertContains(response, 'href="#bagian-analisis">Analisis</a>')
+
+    @override_settings(STORAGES={
+        "default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    })
+    def test_article_image_upload_and_visibility_follow_the_saved_note(self):
+        upload_url = reverse("articles:upload_image")
+        self.assertEqual(self.client.post(upload_url).status_code, 302)
+        csrf_client = Client(enforce_csrf_checks=True)
+        csrf_client.force_login(self.author)
+        self.assertEqual(csrf_client.post(upload_url).status_code, 403)
+        self.client.force_login(self.author)
+        self.assertEqual(self.client.get(upload_url).status_code, 405)
+        malformed = SimpleUploadedFile("invalid.png", b"invalid image", content_type="image/png")
+        self.assertEqual(self.client.post(upload_url, {"image": malformed}).status_code, 400)
+        self.assertFalse(ArticleImage.objects.exists())
+
+        output = BytesIO()
+        Image.new("RGB", (10, 10), "white").save(output, format="PNG")
+        upload = SimpleUploadedFile("tabel.png", output.getvalue(), content_type="image/png")
+        uploaded = self.client.post(upload_url, {"image": upload})
+        self.assertEqual(uploaded.status_code, 201)
+        image_url = uploaded.json()["url"]
+        image = ArticleImage.objects.get()
+        self.assertIsNone(image.note_id)
+        self.assertEqual(Client().get(image_url).status_code, 404)
+        self.assertEqual(self.client.get(image_url)["Content-Type"], "image/webp")
+
+        other_client = Client()
+        other_client.force_login(self.other)
+        self.assertEqual(other_client.get(image_url).status_code, 404)
+        payload = {
+            "title": "Tabel", "post_type": "article", "rights_confirmed": True, "action": "draft",
+            "content": f"```\n![Contoh]({image_url})\n```",
+        }
+        self.assertEqual(self.client.post(reverse("articles:create"), payload).status_code, 302)
+        note = StudyPost.objects.get()
+        image.refresh_from_db()
+        self.assertIsNone(image.note_id)
+
+        markdown = f"![Tabel contoh]({image_url})"
+        autosave = reverse("articles:autosave", args=[note.pk])
+        self.assertTrue(self.client.post(autosave, {
+            "revision": note.updated_at.isoformat(), "title": note.title, "content": markdown,
+        }).json()["saved"])
+        self.assertEqual(Client().get(image_url).status_code, 404)
+        image.refresh_from_db()
+        self.assertEqual(image.note_id, note.pk)
+
+        detail = reverse("articles:detail", args=[note.pk])
+        edit = reverse("articles:edit", args=[note.pk])
+        self.assertRedirects(self.client.post(edit, payload | {"content": markdown, "action": "publish"}), detail)
+        response = Client().get(image_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Cache-Control"], "private, no-store")
+        self.assertTrue(b"".join(response.streaming_content).startswith(b"RIFF"))
+        self.assertContains(Client().get(detail), f'src="{image_url}"')
+        self.assertContains(Client().get(detail), 'alt="Tabel contoh"')
+
+        StudyPost.objects.filter(pk=note.pk).update(status=StudyPost.Status.HIDDEN)
+        self.assertEqual(Client().get(image_url).status_code, 404)
+        StudyPost.objects.filter(pk=note.pk).update(status=StudyPost.Status.PUBLISHED)
+
+        self.assertRedirects(self.client.post(edit, payload | {"action": "publish"}), detail)
+        self.assertEqual(Client().get(image_url).status_code, 404)
+        self.assertEqual(self.client.get(image_url).status_code, 200)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse("articles:delete", args=[note.pk]))
+        self.assertFalse(ArticleImage.objects.exists())
+        self.assertFalse(default_storage.exists(image.file.name))
 
     def test_title_and_summary_word_limits_cover_form_and_autosave(self):
         self.client.force_login(self.author)

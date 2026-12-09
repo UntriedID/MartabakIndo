@@ -1,3 +1,7 @@
+import "./site.css";
+import "bootstrap/js/dist/alert.js";
+import "bootstrap/js/dist/collapse.js";
+
 (() => {
   const pages = [...document.querySelectorAll("[data-wizard-page]")];
   const presetTags = document.querySelector("[data-preset-tags]");
@@ -340,7 +344,7 @@
   }
 
   uploadForm?.addEventListener("submit", (event) => {
-    if (!fileInput?.files?.length || !window.XMLHttpRequest) return;
+    if (event.defaultPrevented || !fileInput?.files?.length || !window.XMLHttpRequest) return;
     event.preventDefault();
     const progress = document.querySelector("[data-upload-progress]");
     const bar = document.querySelector("[data-progress-bar]");

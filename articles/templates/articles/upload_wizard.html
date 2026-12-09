@@ -5,8 +5,8 @@
 
 {% block extra_head %}
   {% if form.instance.content_format == "markdown" %}
-    <link rel="stylesheet" href="{% static 'articles/editor-build/editor.css' %}">
-    <script type="module" src="{% static 'articles/editor-build/editor.js' %}"></script>
+    <link rel="stylesheet" href="{% static 'articles/assets/editor.css' %}">
+    <script type="module" src="{% static 'articles/assets/editor.js' %}"></script>
   {% endif %}
 {% endblock %}
 
@@ -51,12 +51,11 @@
             </div>
           </div>
           {% if form.instance.content_format == "markdown" %}
-            <div class="mb-2" data-visual-tools hidden>
-              <div class="d-flex flex-wrap gap-2" role="group" aria-label="Sisipkan ke artikel">
-                <button class="btn btn-sm btn-outline-secondary" type="button" data-insert-footnote>Catatan kaki</button>
-                <button class="btn btn-sm btn-outline-secondary" type="button" data-insert-diagram>Diagram Mermaid</button>
-              </div>
-            </div>
+            <details class="article-toc border rounded px-3 py-2 mb-2" data-editor-toc hidden>
+              <summary class="fw-semibold">Daftar isi</summary>
+              <ul class="list-unstyled mb-0 mt-2"></ul>
+            </details>
+            <div class="small text-secondary" role="status" data-image-upload-url="{% url 'articles:upload_image' %}"></div>
             <div class="catetpacil-editor border rounded" data-editor-surface hidden></div>
           {% endif %}
           <div data-source-tools>

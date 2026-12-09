@@ -1,3 +1,5 @@
+@import "bootstrap/dist/css/bootstrap.min.css";
+
 :root {
   --bs-primary: #216fba;
   --bs-primary-rgb: 33, 111, 186;
@@ -57,6 +59,16 @@
   height: auto;
 }
 
+.article-toc [data-heading-level="2"] { padding-inline-start: .5rem; }
+.article-toc [data-heading-level="3"] { padding-inline-start: 1rem; }
+.article-toc [data-heading-level="4"] { padding-inline-start: 1.5rem; }
+.article-toc [data-heading-level="5"] { padding-inline-start: 2rem; }
+.article-toc [data-heading-level="6"] { padding-inline-start: 2.5rem; }
+
+:is(.article-preview, .catetpacil-editor) :is(h1, h2, h3, h4, h5, h6) {
+  scroll-margin-block-start: 6rem;
+}
+
 [data-upload-form]:not([data-enhanced]) :is([data-step-next], [data-step-back], [role="toolbar"], [data-focus-toggle], [data-autosave-status]) {
   display: none;
 }
@@ -68,6 +80,19 @@
 .catetpacil-editor .milkdown .ProseMirror {
   min-height: 18rem;
   padding: 1.25rem;
+}
+
+.catetpacil-editor .milkdown .image-edit input[type="file"].hidden {
+  display: block;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+.catetpacil-editor .milkdown .image-edit input[type="file"]:focus-visible + label {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: 2px;
 }
 
 .article-diagram {

@@ -64,7 +64,8 @@ Interpreter yang dipilih harus memenuhi versi Python minimum proyek (`>=3.12.7`)
 
 - **Masuk.** Buat akun lokal di `/akun/daftar/` atau masuk melalui `/akun/masuk/`. SSO UI memakai callback `/accounts/login` dan memerlukan pemetaan ke akun CatetPacil khusus SSO. [Panduan penyiapan CAS](docs/cas-sso-setup.md)
 - **Cari catatan.** Buka **Jelajahi catatan** untuk mencari judul atau menyaring catatan. Catatan publik bisa dibaca tanpa akun.
-- **Bagikan catatan.** Setelah masuk, pilih **Tambah catatan**. Tulis di editor visual atau unggah PDF. Gunakan **Catatan kaki** dan **Diagram Mermaid** untuk menyisipkan elemen ke artikel. Isian semester menerima teks bebas seperti `Semester 3-4`. Pilih **Simpan draf** atau **Publikasikan**. Kelola catatan dari **Dashboard**.
+- **Bagikan catatan.** Setelah masuk, pilih **Tambah catatan**. Tulis di editor visual atau unggah PDF. Pilih **Sisipkan** di toolbar atau ketik `/` di awal baris untuk menambahkan **Catatan kaki** atau **Diagram Mermaid**. Isian semester menerima teks bebas seperti `Semester 3-4`. Pilih **Simpan draf** atau **Publikasikan**. Kelola catatan dari **Dashboard**.
+- **Daftar isi dan gambar.** Gunakan format judul di editor untuk mengisi **Daftar isi** secara otomatis di editor dan halaman baca. Ketik `/gambar`, tempel tangkapan layar, atau seret file ke editor. Unggah JPEG, PNG, atau WebP statis hingga 5 MB per gambar. Gambar draf mengikuti hak baca catatan.
 - **Berdiskusi.** Beri komentar di halaman catatan atau buka **Forum** untuk membuat topik dan membalas diskusi.
 
 Jika perlu akses Django Admin, buat akun admin lokal dari terminal lain.
@@ -81,6 +82,12 @@ Buka `http://localhost:8000/admin/` dan masuk dengan akun tersebut.
 uv run python manage.py check
 uv run python manage.py test
 ```
+
+## Build aset frontend
+
+Jalankan `npm run build` setelah mengubah berkas di `articles/frontend/`. Build menghasilkan JavaScript dan CSS terbundel serta diminifikasi. Bootstrap, editor, dan diagram disajikan sebagai aset lokal. Perender diagram baru dimuat ketika halaman menemukan blok Mermaid.
+
+Untuk deployment, jalankan build lalu jalankan `uv run python manage.py collectstatic --noinput`. Build menyertakan berkas `.br` dan `.gz` yang lebih kecil dari aset aslinya. Aktifkan penyajian berkas prakompresi di server statis untuk mengirim varian Brotli atau gzip sesuai `Accept-Encoding`. Server pengembangan Django menyajikan berkas minified.
 
 ## Penyimpanan lokal
 

@@ -36,7 +36,11 @@ Gunakan editor visual Milkdown Crepe pada alur artikel yang sudah ada. Penulis b
 
 Simpan teks sumber sebagai data utama artikel. Nonaktifkan HTML mentah dan sanitasi keluaran di server sebelum Django menampilkannya. Teks komentar tetap melalui autoescape biasa. Simpan diagram sebagai blok kode `mermaid`. Gunakan Pele di editor dan halaman baca, dengan tautan dan gambar diagram dinonaktifkan serta sanitasi SVG di browser. Saat diagram gagal dirender, halaman baca menampilkan kode sumbernya.
 
-Catatan dengan format lama tetap memakai editor teks dan perender lama. Artikel baru memakai Markdown. Catatan PDF tetap memakai alur PDF. Perender publik menggabungkan markdown-it-py dan mdit-py-plugins untuk sintaks Markdown, Pygments untuk blok kode, latex2mathml untuk MathML, dan nh3 untuk sanitasi HTML. Bangun aset editor dengan `npm ci` dan `npm run build` sebelum `collectstatic`.
+Catatan dengan format lama tetap memakai editor teks dan perender lama. Artikel baru memakai Markdown. Catatan PDF tetap memakai alur PDF. Perender publik menggabungkan markdown-it-py dan mdit-py-plugins untuk sintaks Markdown, Pygments untuk blok kode, latex2mathml untuk MathML, dan nh3 untuk sanitasi HTML.
+
+Daftar isi editor membaca judul dari dokumen visual. Di halaman baca, parser Django membentuk daftar isi dan ID judul unik dari token Markdown yang sama. Gambar memakai sintaks gambar Markdown dan dirujuk lewat URL Django. Pillow memvalidasi JPEG, PNG, dan WebP, lalu menyimpan ulang gambar sebagai WebP. Draf dan publikasi memperbarui gambar yang dirujuk bersama isi artikel. Django memeriksa izin catatan saat menyajikan gambar. Jadikan direktori `article-images/` di penyimpanan media privat. Unggahan tanpa catatan yang berumur lebih dari tujuh hari dibersihkan saat pemilik mengunggah gambar lagi.
+
+Sumber JavaScript dan CSS ada di `articles/frontend/`. Esbuild memisahkan aset dasar situs, editor, dan diagram serta menghasilkan varian Brotli dan gzip melalui skrip build. Jalankan `npm ci` dan `npm run build` sebelum `collectstatic`. Template Django menunjuk ke keluaran build melalui tag `static`.
 
 ## Publikasi, diskusi, dan hak akses
 

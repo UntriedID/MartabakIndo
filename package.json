@@ -1,12 +1,13 @@
 {
-  "name": "catetpacil-editor",
+  "name": "catetpacil-frontend",
   "private": true,
   "scripts": {
-    "build": "esbuild articles/frontend/editor.js articles/frontend/diagrams.js --bundle --splitting --format=esm --minify --loader:.woff=file --loader:.woff2=file --loader:.ttf=file --outdir=articles/static/articles/editor-build"
+    "build": "node scripts/build-frontend.mjs"
   },
   "dependencies": {
     "@milkdown/crepe": "7.24.0",
     "@milkdown/kit": "7.24.0",
+    "bootstrap": "5.3.9",
     "dompurify": "3.5.1",
     "pele": "1.13.0"
   },

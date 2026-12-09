@@ -5,7 +5,7 @@
 
 {% block extra_head %}
   {% if post.post_type == "article" and post.content_format == "markdown" %}
-    <script type="module" src="{% static 'articles/editor-build/diagrams.js' %}"></script>
+    <script type="module" src="{% static 'articles/assets/diagrams.js' %}"></script>
   {% endif %}
 {% endblock %}
 
@@ -27,7 +27,21 @@
         <div class="card-body">
           {% if post.post_type == "pdf" %}
             {% with preview=files|first %}{% if preview %}<div class="pdf-viewer overflow-hidden border rounded bg-body-secondary"><iframe class="d-block w-100 border-0" src="{% url 'articles:preview' post.pk preview.pk %}" title="Pratinjau PDF {{ post.title }}"></iframe></div>{% else %}<p class="text-secondary mb-0">PDF belum tersedia.</p>{% endif %}{% endwith %}
-          {% else %}<div class="article-preview text-break lh-lg" data-article-body>{% include "articles/partials/article_body.html" with source=post.content content_format=post.content_format only %}</div>{% endif %}
+          {% else %}
+            {% if article_toc %}
+              <nav class="article-toc border rounded p-3 mb-4" aria-label="Daftar isi">
+                <h3 class="h6">Daftar isi</h3>
+                <ul class="list-unstyled mb-0">
+                  {% for heading in article_toc %}
+                    <li data-heading-level="{{ heading.level }}"><a href="#{{ heading.anchor }}">{{ heading.title }}</a></li>
+                  {% endfor %}
+                </ul>
+              </nav>
+            {% endif %}
+            <div class="article-preview text-break lh-lg" data-article-body>
+              {% if post.content_format == "markdown" %}{{ article_body }}{% else %}{% include "articles/partials/article_body.html" with source=post.content content_format=post.content_format only %}{% endif %}
+            </div>
+          {% endif %}
         </div>
       </section>
 

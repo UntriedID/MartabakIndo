@@ -1,5 +1,6 @@
 from django.contrib import admin
 
+from .images import sync_article_images
 from .models import (
     Bookmark,
     Collection,
@@ -51,6 +52,10 @@ class StudyPostAdmin(admin.ModelAdmin):
     search_fields = ("title", "summary", "content", "author__username", "lecturer")
     readonly_fields = ("created_at", "updated_at", "view_count", "download_count")
     actions = ("publish_notes", "hide_notes")
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        sync_article_images(obj, request.user)
 
     @admin.action(description="Terbitkan catatan terpilih")
     def publish_notes(self, request, queryset):

@@ -6,9 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f9fa">
   <title>{% block title %}CatetPacil · Catatan kuliah Fasilkom{% endblock %}</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
-  <link rel="stylesheet" href="{% static 'articles/site.css' %}?v=16">
-  <script defer src="{% static 'articles/site.js' %}?v=11"></script>
+  <link rel="stylesheet" href="{% static 'articles/assets/site.css' %}">
+  <script type="module" src="{% static 'articles/assets/site.js' %}"></script>
   {% block extra_head %}{% endblock %}
 </head>
 <body class="bg-body-tertiary">
@@ -59,6 +58,5 @@
   <footer class="container py-4 border-top text-center text-secondary small">
     CatetPacil · Catatan kuliah dari teman ke teman.
   </footer>
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
 </body>
 </html>

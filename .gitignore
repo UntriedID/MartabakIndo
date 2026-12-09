@@ -14,4 +14,5 @@ db.sqlite3
 
 # Built frontend assets
 /node_modules/
-/articles/static/articles/editor-build/
+/articles/static/articles/assets/
+/staticfiles/

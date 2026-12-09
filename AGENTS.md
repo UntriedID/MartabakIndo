@@ -141,7 +141,7 @@ CAS_LOGIN_NEXT_PAGE = '/'
   * Setiap class model wajib mengimplementasikan metode OOP `def __str__(self) -> str:` yang informatif untuk memudahkan debugging di Django Admin dan shell.
 * **Skema model aktif.** Perbarui bagian ini setiap ada model baru.
   * `accounts` menggunakan User Django dan `CASIdentity` untuk menyimpan relasi antara identitas UI terverifikasi dan akun SSO.
-  * `articles` memiliki `StudyPost` untuk artikel dan PDF dengan isian semester berupa teks bebas, serta `NoteFile` untuk berkas. Fitur terkait memakai `Semester`, `Course`, `Tag`, `Rating`, `Bookmark`, `Collection`, `CollectionItem`, `Report`, dan `Notification`.
+  * `articles` memiliki `StudyPost` untuk artikel dan PDF dengan isian semester berupa teks bebas, `NoteFile` untuk PDF, serta `ArticleImage` untuk gambar di artikel. Fitur terkait memakai `Semester`, `Course`, `Tag`, `Rating`, `Bookmark`, `Collection`, `CollectionItem`, `Report`, dan `Notification`.
   * `forums` memiliki `Comment` untuk diskusi pada catatan serta `Thread` dan `Reply` untuk forum mandiri. Topik dapat merujuk ke catatan publik.
 
 ---

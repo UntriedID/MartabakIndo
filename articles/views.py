@@ -1,16 +1,18 @@
+from datetime import timedelta
 from pathlib import Path
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied
-from django.db import transaction
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import DatabaseError, transaction
 from django.db.models import Avg, Count, F, Q, Sum
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.text import slugify
 from django.utils.timezone import now
 from django.views.decorators.clickjacking import xframe_options_sameorigin
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_POST, require_safe
 
 from .forms import (
     CollectionForm,
@@ -18,9 +20,10 @@ from .forms import (
     ReportForm,
     StudyPostForm,
 )
-from .markdown import MAX_MARKDOWN_LENGTH
-from .validators import MAX_SUMMARY_WORDS, MAX_TITLE_WORDS, count_words
+from .images import prepare_article_image, sync_article_images
+from .markdown import MAX_MARKDOWN_LENGTH, render_markdown_with_toc
 from .models import (
+    ArticleImage,
     Bookmark,
     Collection,
     CollectionItem,
@@ -32,6 +35,7 @@ from .models import (
     StudyPost,
     Tag,
 )
+from .validators import MAX_SUMMARY_WORDS, MAX_TITLE_WORDS, count_words
 
 
 def explore(request):
@@ -220,6 +224,7 @@ def save_note(form, user, action):
     if post.status != StudyPost.Status.HIDDEN or user.is_staff:
         post.status = StudyPost.Status.PUBLISHED if action == "publish" else StudyPost.Status.DRAFT
     post.save()
+    sync_article_images(post, user)
     _save_tags(post, form.cleaned_data.get("tags_text", ""))
     _save_uploaded_files(post, form.cleaned_data.get("files", []))
     return post
@@ -241,6 +246,7 @@ def preview_article(request):
 
 @login_required
 @require_POST
+@transaction.atomic
 def autosave_post(request, pk):
     post = editable_note(request, pk)
     title = request.POST.get("title", "").strip()
@@ -271,7 +277,55 @@ def autosave_post(request, pk):
             {"saved": False, "message": "Draf berubah. Muat ulang halaman sebelum melanjutkan autosave."},
             status=409,
         )
+    post.content = content
+    sync_article_images(post, request.user)
     return JsonResponse({"saved": True, "revision": updated_at.isoformat()})
+
+
+@login_required
+@require_POST
+def upload_article_image(request):
+    try:
+        file = prepare_article_image(request.FILES.get("image"))
+    except ValidationError as exc:
+        return JsonResponse({"message": exc.messages[0]}, status=400)
+
+    # A form can receive images before its first save. Prune abandoned uploads.
+    with transaction.atomic():
+        abandoned = ArticleImage.objects.select_for_update().filter(
+            uploader=request.user, note__isnull=True, created_at__lt=now() - timedelta(days=7),
+        )
+        abandoned_ids = list(abandoned.values_list("pk", flat=True))
+        ArticleImage.objects.filter(pk__in=abandoned_ids).delete()
+    image = ArticleImage(uploader=request.user)
+    image.file.save(f"{image.pk}.webp", file, save=False)
+    try:
+        image.save()
+    except DatabaseError:
+        image.file.delete(save=False)
+        raise
+    return JsonResponse({"url": reverse("articles:image", args=[image.pk])}, status=201)
+
+
+@require_safe
+def article_image(request, image_id):
+    image = get_object_or_404(ArticleImage.objects.select_related("note"), pk=image_id)
+    user = request.user
+    if image.note_id and image.is_embedded:
+        allowed = can_read_note(user, image.note)
+    else:
+        owner_id = image.note.author_id if image.note_id else image.uploader_id
+        allowed = user.is_authenticated and (user.pk == owner_id or user.is_staff)
+    if not allowed:
+        raise Http404
+
+    try:
+        stream = image.file.open("rb")
+    except OSError as exc:
+        raise Http404 from exc
+    response = FileResponse(stream, content_type="image/webp")
+    response["Cache-Control"] = "private, no-store"
+    return response
 
 
 def _save_tags(post, raw_tags):
@@ -391,6 +445,8 @@ def post_detail(request, pk):
         "rating_average": note.average_rating,
         "rating_count": note.ratings.count(),
     }
+    if note.post_type == StudyPost.PostType.ARTICLE and note.content_format == StudyPost.ContentFormat.MARKDOWN:
+        context["article_body"], context["article_toc"] = render_markdown_with_toc(note.content)
     return render(request, "articles/detail.html", context)
 
 
