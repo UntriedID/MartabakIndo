@@ -44,11 +44,11 @@
                 <span class="type-pill {% if post.post_type == 'note' %}type-note{% endif %}">{{ post.get_post_type_display }}</span>
                 {% if post.subject %}<span>{{ post.subject }}</span>{% endif %}
               </div>
-              <h3><a href="{% url 'articles:detail' post.pk %}">{{ post.title }}</a></h3>
+              <h3><a href="{% url 'articles:detail' post.public_id %}">{{ post.title }}</a></h3>
               <p>{{ post.summary|default:post.content|truncatechars:165 }}</p>
               <div class="library-author"><span class="mini-avatar">{{ post.author.get_username|slice:":1"|upper }}</span>{{ post.author.get_username }} <span>·</span> {{ post.updated_at|date:"d M Y" }}</div>
             </div>
-            <a class="row-open" href="{% url 'articles:detail' post.pk %}" aria-label="Baca {{ post.title }}">↗</a>
+            <a class="row-open" href="{% url 'articles:detail' post.public_id %}" aria-label="Baca {{ post.title }}">↗</a>
           </article>
         {% endfor %}
       </div>

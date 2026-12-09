@@ -12,15 +12,20 @@
 
 :root {
   color-scheme: light dark;
-  --type-sans: "Geist Variable", system-ui, sans-serif;
+  --type-sans: "Inter Variable", system-ui, sans-serif;
   --type-serif: "Instrument Serif", Georgia, serif;
   --type-mono: ui-monospace, "Liberation Mono", monospace;
+  --type-code: "FiraCode Nerd Font Mono", var(--type-mono);
   --paper: light-dark(#fcfcfc, #161616);
   --surface: light-dark(#f1f1f1, #222);
   --ink: light-dark(#171717, #f4f4f4);
   --muted: light-dark(#525252, #b6b6b6);
   --line: light-dark(#d4d4d4, #454545);
   --accent: var(--ink);
+  --syntax-keyword: light-dark(#7c2369, #f1a8df);
+  --syntax-string: light-dark(#286227, #a9d89a);
+  --syntax-number: light-dark(#8a4717, #f8c188);
+  --syntax-name: light-dark(#146259, #8bddd0);
 }
 
 :root[data-theme="light"] { color-scheme: light; }
@@ -34,6 +39,10 @@
   --muted: #bac2de;
   --line: #585b70;
   --accent: #cba6f7;
+  --syntax-keyword: #cba6f7;
+  --syntax-string: #a6e3a1;
+  --syntax-number: #fab387;
+  --syntax-name: #94e2d5;
 }
 
 @layer base {
@@ -76,7 +85,7 @@
   .stacked-form label { @apply mb-1 block text-sm font-semibold; }
   .stacked-form :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), textarea, select) { @apply w-full rounded-md border border-line bg-paper px-3 py-2 text-sm; }
   .stacked-form .helptext { @apply text-xs text-muted; }
-  .tag { @apply inline-flex items-center rounded-sm border border-line px-1.5 py-0.5 font-mono text-xs text-muted; }
+  .tag { @apply inline-flex items-center rounded-sm border border-line px-1.5 py-0.5 text-xs text-muted; }
   .notice { @apply rounded-md border border-line bg-surface p-3 text-sm; }
 }
 

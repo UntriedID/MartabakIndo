@@ -3,6 +3,7 @@ from uuid import uuid4
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.urls import reverse
 
 
 class Semester(models.Model):
@@ -101,6 +102,9 @@ class StudyPost(models.Model):
 
     def __str__(self):
         return self.title
+
+    def get_absolute_url(self) -> str:
+        return reverse("articles:detail", args=[self.public_id])
 
     @property
     def average_rating(self):

@@ -5,7 +5,7 @@
 {% block content %}
   <section class="mx-auto max-w-xl">
     <h1>Nilai kiriman bounty</h1>
-    <p class="my-4"><a href="{% url 'articles:detail' submission.note_id %}">{{ submission.note.title }}</a></p>
+    <p class="my-4"><a href="{% url 'articles:detail' submission.note.public_id %}">{{ submission.note.title }}</a></p>
     <form method="post">
       {% csrf_token %}
       <div class="stacked-form">{{ form.as_div }}</div>

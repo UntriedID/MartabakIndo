@@ -1,11 +1,18 @@
 {% for section in sections %}
-  <details id="diskusi-{{ section.anchor }}" class="my-3 rounded-md border border-line px-3 py-2 text-sm" data-inline-heading="{{ section.anchor }}">
-    <summary class="font-semibold">Diskusi bagian {{ section.title }}{% if section.entries %} ({{ section.entries|length }}){% endif %}</summary>
-    <div class="mt-2 divide-y divide-line">
-      {% for entry in section.entries %}
-        {% include entry_template with entry=entry %}
-      {% endfor %}
+  <div id="diskusi-{{ section.anchor }}" class="my-3 scroll-mt-4 rounded-md border border-line px-3 py-2 text-sm" data-inline-heading="{{ section.anchor }}">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <p class="min-w-0 font-semibold">Diskusi bagian {{ section.title }}{% if section.entries %} ({{ section.entries|length }}){% endif %}</p>
+      <a class="button button-small" href="{{ reply_url }}?bagian={{ section.anchor|urlencode }}{% if is_article %}#comment-form{% endif %}">{{ action_label }}</a>
     </div>
-    <a class="mt-2 inline-block" href="{{ reply_url }}?bagian={{ section.anchor|urlencode }}{% if is_article %}#comment-form{% endif %}">{{ action_label }}</a>
-  </details>
+    {% if section.entries %}
+      <details class="mt-2" data-discussion-entries>
+        <summary class="text-muted">Lihat diskusi</summary>
+        <div class="mt-2 divide-y divide-line">
+          {% for entry in section.entries %}
+            {% include entry_template with entry=entry %}
+          {% endfor %}
+        </div>
+      </details>
+    {% endif %}
+  </div>
 {% endfor %}

@@ -7,7 +7,7 @@ from django.db import transaction
 from django.db.models import Count, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse, reverse_lazy
+from django.urls import reverse_lazy
 from django.views.decorators.http import require_http_methods, require_POST
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
@@ -29,8 +29,8 @@ def _skip_note_view_after_comment(request, note):
 
 @login_required
 @require_POST
-def add_comment(request, pk):
-    note = get_object_or_404(StudyPost, pk=pk)
+def add_comment(request, public_id):
+    note = get_object_or_404(StudyPost, public_id=public_id)
     if note.status != StudyPost.Status.PUBLISHED:
         raise Http404
 
@@ -38,7 +38,7 @@ def add_comment(request, pk):
     if not form.is_valid():
         messages.error(request, "Komentar belum terkirim. Periksa isi komentarmu.")
         _skip_note_view_after_comment(request, note)
-        return redirect("articles:detail", pk=note.pk)
+        return redirect(note)
 
     parent_id = request.POST.get("parent", "").strip()
     parent = None
@@ -60,7 +60,7 @@ def add_comment(request, pk):
         heading = next((item for item in headings if item["anchor"] == heading_anchor), None)
         if heading is None:
             messages.error(request, "Bagian catatan ini sudah berubah. Pilih bagian yang masih tersedia.")
-            return redirect("articles:detail", pk=note.pk)
+            return redirect(note)
         comment.heading_anchor = heading["anchor"]
         comment.heading_title = heading["title"]
     comment.save()
@@ -74,35 +74,39 @@ def add_comment(request, pk):
     messages.success(request, "Komentarmu berhasil dikirim.")
     _skip_note_view_after_comment(request, note)
     if comment.heading_anchor:
-        return redirect(f"{reverse('articles:detail', args=[note.pk])}#diskusi-{comment.heading_anchor}")
-    return redirect("articles:detail", pk=note.pk)
+        return redirect(f"{note.get_absolute_url()}#diskusi-{comment.heading_anchor}")
+    return redirect(note)
 
 
 @login_required
 @require_http_methods(["GET", "POST", "HEAD"])
-def edit_comment(request, pk, comment_id):
-    comment = editable_comment(request, pk, comment_id)
+def edit_comment(request, public_id, comment_id):
+    comment = editable_comment(request, public_id, comment_id)
     form = CommentForm(request.POST if request.method == "POST" else None, instance=comment)
     if request.method == "POST" and form.is_valid():
         form.save()
         _skip_note_view_after_comment(request, comment.note)
-        return redirect("articles:detail", pk=pk)
+        return redirect(comment.note)
     return render(request, "forums/comment_form.html", {"comment": comment, "form": form})
 
 
 @login_required
 @require_http_methods(["GET", "POST", "HEAD"])
-def delete_comment(request, pk, comment_id):
-    comment = editable_comment(request, pk, comment_id)
+def delete_comment(request, public_id, comment_id):
+    comment = editable_comment(request, public_id, comment_id)
     if request.method == "POST":
         comment.delete()
         _skip_note_view_after_comment(request, comment.note)
-        return redirect("articles:detail", pk=pk)
+        return redirect(comment.note)
     return render(request, "forums/comment_form.html", {"comment": comment})
 
 
-def editable_comment(request, pk, comment_id):
-    comment = get_object_or_404(Comment.objects.select_related("note"), pk=comment_id, note_id=pk)
+def editable_comment(request, public_id, comment_id):
+    comment = get_object_or_404(
+        Comment.objects.select_related("note"),
+        public_id=comment_id,
+        note__public_id=public_id,
+    )
     if request.user.pk != comment.author_id and not request.user.is_staff:
         raise PermissionDenied
     return comment
@@ -150,6 +154,8 @@ def thread_content(thread):
 
 
 class ThreadDetail(DetailView):
+    slug_field = "public_id"
+    slug_url_kwarg = "public_id"
     queryset = Thread.objects.select_related("author", "note")
 
     def get_context_data(self, **kwargs):
@@ -191,6 +197,8 @@ class DiscussionEditor(LoginRequiredMixin):
 
 
 class OwnEntry(LoginRequiredMixin):
+    slug_field = "public_id"
+    slug_url_kwarg = "public_id"
     http_method_names = ["get", "post", "head", "options"]
 
     def get_object(self, queryset=None):
@@ -233,7 +241,7 @@ class ReplyCreate(DiscussionEditor, CreateView):
 
     def dispatch(self, request, *args, **kwargs):
         if request.user.is_authenticated:
-            self.thread = get_object_or_404(Thread, pk=kwargs["pk"])
+            self.thread = get_object_or_404(Thread, public_id=kwargs["public_id"])
         return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
@@ -289,8 +297,8 @@ class ReplyDelete(OwnEntry, DeleteView):
 @login_required
 @require_POST
 @transaction.atomic
-def submit_bounty_note(request, pk):
-    thread = get_object_or_404(Thread.objects.select_for_update(), pk=pk, is_bounty=True)
+def submit_bounty_note(request, public_id):
+    thread = get_object_or_404(Thread.objects.select_for_update(), is_bounty=True, public_id=public_id)
     form = BountySubmissionForm(request.POST, thread=thread, user=request.user)
     if form.is_valid():
         BountySubmission.objects.get_or_create(thread=thread, note=form.cleaned_data["note"])
@@ -302,11 +310,13 @@ def submit_bounty_note(request, pk):
 
 @login_required
 @require_http_methods(["GET", "POST", "HEAD"])
-def review_bounty_note(request, pk, submission_id):
+def review_bounty_note(request, public_id, submission_id):
     submission = get_object_or_404(
         BountySubmission.objects.select_related("thread", "note"),
-        pk=submission_id, thread_id=pk, thread__is_bounty=True,
+        thread__is_bounty=True,
         note__status=StudyPost.Status.PUBLISHED,
+        public_id=submission_id,
+        thread__public_id=public_id,
     )
     if request.user.pk != submission.thread.author_id and not request.user.is_staff:
         raise PermissionDenied

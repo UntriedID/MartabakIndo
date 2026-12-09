@@ -16,6 +16,8 @@ Ikuti blueprint untuk penempatan tanggung jawab, alur HTTP, dan hak akses. Gunak
 
 `core` dan `accounts` tidak mengimpor model artikel atau forum di tingkat modul. Kedua app konten mereferensikan pengguna melalui `settings.AUTH_USER_MODEL`. Forum dapat memiliki relasi opsional ke catatan. Pakai SQLite untuk pengembangan lokal dan konfigurasi berbasis variabel lingkungan saat PostgreSQL diperlukan.
 
+URL catatan, topik, lampiran PDF, koleksi, komentar, balasan, dan kiriman bounty memakai UUID yang disimpan di model dan diberi batasan unik. Kunci primer basis data dipakai untuk relasi internal. Django memeriksa izin sebelum menyajikan catatan privat atau mengubah data.
+
 ## Migrasi database
 
 `uv run python manage.py migrate` memakai `0001_squashed_0004` di `articles` dan `forums` untuk membangun skema akhir pada database baru. Selama masa transisi, simpan migrasi asli `0001` sampai `0004` bersama migrasi gabungan agar database yang sudah menerapkan sebagian urutan lama tetap bisa menyelesaikan pengisian UUID dan mempertahankan format teks biasa untuk tulisan forum lama.
@@ -43,6 +45,8 @@ Gunakan editor visual Milkdown Crepe pada alur artikel yang sudah ada. Penulis b
 Simpan teks sumber sebagai data utama artikel. Nonaktifkan HTML mentah dan sanitasi keluaran di server sebelum Django menampilkannya. Teks komentar tetap melalui autoescape biasa. Simpan diagram sebagai blok kode `mermaid`. Gunakan Pele di editor dan halaman baca, dengan tautan dan gambar diagram dinonaktifkan serta sanitasi SVG di browser. Saat diagram gagal dirender, halaman baca menampilkan kode sumbernya.
 
 Catatan dengan format lama tetap memakai editor teks dan perender lama. Artikel baru memakai Markdown. Catatan PDF tetap memakai alur PDF. Perender publik menggabungkan markdown-it-py dan mdit-py-plugins untuk sintaks Markdown, Pygments untuk blok kode, latex2mathml untuk MathML, dan nh3 untuk sanitasi HTML.
+
+Pilih bahasa blok kode di CodeMirror atau tulis nama bahasanya setelah pagar pembuka Markdown. Pygments memberi kelas pada token blok kode artikel dan forum, lalu stylesheet pembaca memberi warna sesuai tema aktif. Blok dengan bahasa kosong atau tidak dikenali tetap tampil sebagai kode biasa.
 
 Daftar isi editor membaca judul dari dokumen visual. Di halaman baca, parser Django membentuk daftar isi dan ID judul unik dari token Markdown yang sama. Gambar memakai sintaks gambar Markdown dan dirujuk lewat URL Django. Pillow memvalidasi JPEG, PNG, dan WebP, lalu menyimpan ulang gambar sebagai WebP. Draf dan publikasi memperbarui gambar yang dirujuk bersama isi artikel. Django memeriksa izin catatan saat menyajikan gambar. Jadikan direktori `article-images/` di penyimpanan media privat. Unggahan tanpa catatan yang berumur lebih dari tujuh hari dibersihkan saat pemilik mengunggah gambar lagi.
 

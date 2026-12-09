@@ -31,7 +31,7 @@ MATH_TAGS = set(
     "munder mover munderover mspace mstyle mtable mtr mtd mphantom "
     "mpadded menclose mmultiscripts mprescripts none".split()
 )
-FORMATTER = HtmlFormatter(nowrap=True, noclasses=True)
+FORMATTER = HtmlFormatter(nowrap=True, classprefix="tok-")
 SANITIZER = nh3.Cleaner(
     tags=set(
         "a blockquote br code del div em h1 h2 h3 h4 h5 h6 hr img input li ol p pre "
@@ -45,7 +45,6 @@ SANITIZER = nh3.Cleaner(
         "input": {"checked"},
         "li": {"id"},
         "ol": {"start"},
-        "span": {"style"},
         "math": {"display"},
         "mo": {"fence", "stretchy", "largeop", "movablelimits", "lspace", "rspace"},
         "mfrac": {"linethickness"},
@@ -56,18 +55,19 @@ SANITIZER = nh3.Cleaner(
         "img": {"loading": "lazy"},
         "input": {"type": "checkbox", "disabled": ""},
     },
-    filter_style_properties={"color", "background-color", "font-weight", "font-style", "text-decoration"},
     url_schemes={"http", "https", "mailto"},
 )
 EMPTY_LINE_PLACEHOLDER = re.compile(r"<br[ \t]*/?[ \t]*>", re.IGNORECASE)
 
 
 def highlight_code(source: str, language: str, _attrs: str) -> str:
-    if language:
+    if language and language.lower() != "mermaid":
         try:
-            return highlight(source, get_lexer_by_name(language), FORMATTER)
+            lexer = get_lexer_by_name(language, stripnl=False, ensurenl=False)
         except ClassNotFound:
             pass
+        else:
+            return highlight(source, lexer, FORMATTER)
     return str(escape(source))
 
 

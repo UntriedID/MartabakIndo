@@ -18,7 +18,7 @@
 
   <form id="upload-form" class="panel" action="{{ request.path }}" method="post" enctype="multipart/form-data"
         data-upload-form
-        {% if post.status == "draft" %}data-autosave-url="{% url 'articles:autosave' post.pk %}" data-revision="{{ post.updated_at.isoformat }}"{% endif %}>
+        {% if post.status == "draft" %}data-autosave-url="{% url 'articles:autosave' post.public_id %}" data-revision="{{ post.updated_at.isoformat }}"{% endif %}>
     {% csrf_token %}
     <div class="panel-content p-3 md:p-4">
       {% if post.status == "draft" %}<p class="text-sm text-muted" data-autosave-status>Autosave aktif · tersimpan otomatis saat kamu mengetik.</p>{% endif %}

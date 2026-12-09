@@ -12,12 +12,23 @@ if (blocks.length) {
   }).catch(() => {});
 }
 
-for (const discussion of document.querySelectorAll<HTMLElement>("[data-inline-heading]")) {
+const discussions = Array.from(document.querySelectorAll<HTMLElement>("[data-inline-heading]"));
+for (const discussion of discussions) {
   const heading = document.getElementById(discussion.dataset.inlineHeading ?? "");
   if (!heading?.closest("[data-article-body], [data-markdown-body]")) continue;
   heading.after(discussion);
-  if (location.hash === new URL(`#${discussion.id}`, location.href).hash) {
-    if (discussion instanceof HTMLDetailsElement) discussion.open = true;
-    discussion.scrollIntoView();
-  }
+}
+
+function revealLinkedDiscussion() {
+  if (!location.hash) return;
+  const discussion = discussions.find((item) => location.hash === new URL(`#${item.id}`, location.href).hash);
+  if (!discussion) return;
+  const entries = discussion.querySelector<HTMLDetailsElement>("[data-discussion-entries]");
+  if (entries) entries.open = true;
+  discussion.scrollIntoView();
+}
+
+if (discussions.length) {
+  revealLinkedDiscussion();
+  window.addEventListener("hashchange", revealLinkedDiscussion);
 }

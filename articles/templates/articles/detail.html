@@ -9,28 +9,31 @@
 
 {% block content %}
   <a class="text-sm text-muted" href="{% url 'articles:list' %}">← Kembali ke jelajah</a>
-  {% if post.status == "published" %}<form action="{% url 'articles:record_view' post.pk %}" method="post" data-record-view hidden>{% csrf_token %}</form>{% endif %}
+  {% if post.status == "published" %}<form action="{% url 'articles:record_view' post.public_id %}" method="post" data-record-view hidden>{% csrf_token %}</form>{% endif %}
   <div class="mt-7 grid gap-9 lg:grid-cols-[minmax(0,1fr)_16rem]">
     <article class="min-w-0">
       <header class="mb-8 border-b border-line pb-6">
         <div class="flex flex-wrap gap-2 mb-3"><span class="tag">{{ post.get_post_type_display }}</span>{% if post.course %}<span class="tag">{{ post.course.code }} · {{ post.course.name }}</span>{% elif post.subject %}<span class="tag">{{ post.subject }}</span>{% endif %}{% if post.semester %}<span class="tag">{{ post.semester }}</span>{% endif %}{% if post.status == "draft" %}<span class="tag">Draf pribadi</span>{% elif post.status == "hidden" %}<span class="tag">Disembunyikan moderator</span>{% endif %}</div>
-        <h1 class="font-serif text-5xl/[1.02] font-normal tracking-tight wrap-break-word sm:text-6xl/[1.02]">{{ post.title }}</h1>
+        <h1 class="text-4xl font-semibold leading-tight tracking-tight wrap-break-word sm:text-5xl">{{ post.title }}</h1>
         {% if post.summary %}<p class="mt-4 max-w-[66ch] text-lg/7 text-muted">{{ post.summary }}</p>{% endif %}
-        <p class="mt-4 mb-2 font-mono text-xs text-muted">{{ post.author.username }} · {{ post.created_at|date:"d M Y" }}{% if post.academic_year %} · {{ post.academic_year }}{% endif %}</p>
+        <p class="mt-4 mb-2 text-sm text-muted">{{ post.author.username }} · {{ post.created_at|date:"d M Y" }}{% if post.academic_year %} · {{ post.academic_year }}{% endif %}</p>
         {% if post.tags.all %}<div class="flex flex-wrap gap-2">{% for tag in post.tags.all %}<span class="tag">#{{ tag.name }}</span>{% endfor %}</div>{% endif %}
       </header>
 
       <section class="mb-8" aria-label="Isi catatan">
           {% if post.post_type == "pdf" %}
             <h2 class="mb-3 text-lg font-semibold">Pratinjau PDF</h2>
-            {% with preview=files|first %}{% if preview %}<div class="pdf-viewer overflow-hidden border border-line rounded bg-surface"><iframe class="block w-full border-0" src="{% url 'articles:preview' post.pk preview.pk %}" title="Pratinjau PDF {{ post.title }}"></iframe></div>{% else %}<p class="text-muted mb-0">PDF belum tersedia.</p>{% endif %}{% endwith %}
+            {% with preview=files|first %}{% if preview %}<div class="pdf-viewer overflow-hidden border border-line rounded bg-surface"><iframe class="block w-full border-0" src="{% url 'articles:preview' post.public_id preview.public_id %}" title="Pratinjau PDF {{ post.title }}"></iframe></div>{% else %}<p class="text-muted mb-0">PDF belum tersedia.</p>{% endif %}{% endwith %}
           {% else %}
             {% if article_toc %}
               <nav class="article-toc mb-7 max-w-[68ch] rounded-md border border-line px-4 py-3 text-sm" aria-label="Daftar isi">
                 <h3 class="text-base font-semibold">Daftar isi</h3>
                 <ul class="list-none mb-0">
                   {% for heading in article_toc %}
-                    <li data-heading-level="{{ heading.level }}"><a href="#{{ heading.anchor }}">{{ heading.title }}</a></li>
+                    <li data-heading-level="{{ heading.level }}">
+                      <a href="#{{ heading.anchor }}">{{ heading.title }}</a>
+                      {% if inline_sections %}<a class="ml-2 text-muted" href="#diskusi-{{ heading.anchor }}" aria-label="Diskusi bagian {{ heading.title }}">Diskusi</a>{% endif %}
+                    </li>
                   {% endfor %}
                 </ul>
               </nav>
@@ -38,20 +41,23 @@
             <div class="article-preview wrap-break-word leading-relaxed" data-article-body>
               {% if post.content_format == "markdown" %}{{ article_body }}{% else %}{% include "articles/partials/article_body.html" with source=post.content content_format=post.content_format only %}{% endif %}
             </div>
-            {% url 'articles:detail' post.pk as comment_url %}
+            {% url 'articles:detail' post.public_id as comment_url %}
             {% include "forums/inline_discussions.html" with sections=inline_sections reply_url=comment_url entry_template="articles/partials/comment.html" action_label="Tulis komentar bagian ini" is_article=True %}
           {% endif %}
       </section>
 
-      {% if files %}<section class="panel mb-4"><div class="panel-content"><h2 class="text-lg font-semibold mb-3">{% if post.post_type == 'pdf' %}Unduh berkas{% else %}Lampiran{% endif %}</h2>{% for file in files %}<form method="post" action="{% url 'articles:download' post.pk file.pk %}" class="flex flex-wrap justify-between items-center gap-2 border-t border-line py-2">{% csrf_token %}<span>{{ file.original_name }}</span><button class="button button-small" type="submit">Unduh PDF ↓</button></form>{% endfor %}</div></section>{% endif %}
+      {% if files %}<section class="panel mb-4"><div class="panel-content"><h2 class="text-lg font-semibold mb-3">{% if post.post_type == 'pdf' %}Unduh berkas{% else %}Lampiran{% endif %}</h2>{% for file in files %}<form method="post" action="{% url 'articles:download' post.public_id file.public_id %}" class="flex flex-wrap justify-between items-center gap-2 border-t border-line py-2">{% csrf_token %}<span>{{ file.original_name }}</span><button class="button button-small" type="submit">Unduh PDF ↓</button></form>{% endfor %}</div></section>{% endif %}
 
       <section class="panel" id="diskusi">
         <div class="panel-content p-4">
           <div class="flex flex-wrap justify-between items-center gap-2 mb-3"><h2>Rating &amp; komentar</h2><span class="text-lg text-ink" data-rating-summary>★ <span data-rating-average>{{ rating_average|floatformat:1 }}</span> <small class="text-muted text-base">(<span data-rating-count>{{ rating_count }}</span> rating)</small></span></div>
+          {% if post.status == "published" and post.post_type == "article" and post.content_format == "markdown" and not article_toc %}
+            <p class="mb-3 text-sm text-muted">Diskusi per bagian muncul setelah isi artikel memiliki judul Markdown, misalnya <code>## Judul bagian</code>.</p>
+          {% endif %}
           {% if user.is_authenticated and post.status == "published" %}
             <div class="grid grid-cols-12 gap-3 mb-4">
               <div class="col-span-12 min-w-0 md:col-span-5"><form method="post" class="border border-line rounded p-3 h-full" data-rating-form>{% csrf_token %}<input type="hidden" name="action" value="rate"><fieldset class="border-0 p-0 m-0"><legend class="field-label text-base mb-2">Seberapa membantu catatan ini?</legend><div class="rating-stars" role="radiogroup" aria-label="Pilih rating bintang">{% for value, label in rating_form.value.field.widget.choices %}<input type="radio" name="value" id="rating-value-{{ value }}" value="{{ value }}" aria-label="{{ label }}" required {% if rating_form.value.value|stringformat:'s' == value|stringformat:'s' %}checked{% endif %}><label for="rating-value-{{ value }}" title="{{ label }}"><span aria-hidden="true">★</span><span class="sr-only">{{ label }}</span></label>{% endfor %}</div></fieldset>{% for error in rating_form.value.errors %}<div class="form-error text-sm mt-2">{{ error }}</div>{% endfor %}<p class="text-sm text-muted mt-2 mb-0" data-rating-status role="status" aria-live="polite">Pilih bintang untuk memberi nilai. Kamu bisa mengubahnya kapan saja.</p></form></div>
-              <div class="col-span-12 min-w-0 md:col-span-7"><form method="post" action="{% url 'forums:add_comment' post.pk %}" class="border border-line rounded p-3 h-full" id="comment-form">{% csrf_token %}<input type="hidden" name="parent" value="" data-comment-parent>
+              <div class="col-span-12 min-w-0 md:col-span-7"><form method="post" action="{% url 'forums:add_comment' post.public_id %}" class="border border-line rounded p-3 h-full" id="comment-form">{% csrf_token %}<input type="hidden" name="parent" value="" data-comment-parent>
               {% if comment_heading %}
                 <input type="hidden" name="heading" value="{{ comment_heading.anchor }}" data-comment-heading>
                 <p class="mb-2 text-sm" data-heading-context>Menanggapi <strong>{{ comment_heading.title }}</strong> · <a href="{{ comment_url }}#comment-form">Batal</a></p>
@@ -74,14 +80,14 @@
         <div class="panel-content">
           <p class="mb-1 text-xl" data-rating-summary>★ <strong class="text-ink"><span data-rating-average>{{ rating_average|floatformat:1 }}</span></strong> <small class="text-muted text-base">(<span data-rating-count>{{ rating_count }}</span> rating)</small></p>
           <p class="text-sm text-muted">{{ post.view_count }} dilihat · {{ post.download_count }} diunduh</p>
-          {% if files %}<form method="post" action="{% url 'articles:download' post.pk files.0.pk %}" class="grid mb-2">{% csrf_token %}<button class="button button-solid" type="submit">Unduh catatan ↓</button></form>{% endif %}
+          {% if files %}<form method="post" action="{% url 'articles:download' post.public_id files.0.public_id %}" class="grid mb-2">{% csrf_token %}<button class="button button-solid" type="submit">Unduh catatan ↓</button></form>{% endif %}
           {% if user.is_authenticated and post.status == "published" %}
             <form method="post" class="grid mb-2">{% csrf_token %}<input type="hidden" name="action" value="bookmark"><button class="button" type="submit">{% if is_saved %}♥ Tersimpan{% else %}♡ Simpan catatan{% endif %}</button></form>
             {% if collections %}<details class="border-t border-line pt-3 mt-3"><summary class="mb-2">Masukkan ke folder</summary><form method="post" class="grid gap-2">{% csrf_token %}<input type="hidden" name="action" value="collection"><select class="field" name="collection" required><option value="">Pilih folder</option>{% for collection in collections %}<option value="{{ collection.pk }}">{{ collection.name }}</option>{% endfor %}</select><button class="button button-solid" type="submit">Simpan ke folder</button></form></details>{% endif %}
           {% endif %}
           <button class="button w-full mt-2" type="button" data-copy-link data-link="{{ request.build_absolute_uri }}">Salin tautan</button>
           {% if user.is_authenticated and post.status == "published" %}<details class="border-t border-line pt-3 mt-3"><summary>Laporkan catatan</summary><form method="post" class="mt-2">{% csrf_token %}<input type="hidden" name="action" value="report"><label class="field-label" for="{{ report_form.reason.id_for_label }}">Alasan laporan</label>{{ report_form.reason }}<div class="mt-2">{{ report_form.details }}</div><button class="button mt-2" type="submit">Kirim laporan</button></form></details>{% endif %}
-          {% if user == post.author or user.is_staff %}<a class="button w-full mt-2" href="{% url 'articles:edit' post.pk %}">Edit catatan</a>{% endif %}
+          {% if user == post.author or user.is_staff %}<a class="button w-full mt-2" href="{% url 'articles:edit' post.public_id %}">Edit catatan</a>{% endif %}
         </div>
       </div>
       <div class="panel"><div class="panel-content"><h2 class="text-base font-semibold uppercase text-ink">Info materi</h2><dl class="grid grid-cols-12 mb-0 text-sm"><dt class="col-span-5 min-w-0 text-muted">Semester</dt><dd class="col-span-7 min-w-0">{{ post.semester|default:"Belum diisi" }}</dd><dt class="col-span-5 min-w-0 text-muted">Tahun ajaran</dt><dd class="col-span-7 min-w-0">{{ post.academic_year|default:"Belum diisi" }}</dd><dt class="col-span-5 min-w-0 text-muted">Jenis</dt><dd class="col-span-7 min-w-0">{{ post.get_post_type_display }}</dd></dl></div></div>

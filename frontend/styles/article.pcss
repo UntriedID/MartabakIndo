@@ -16,8 +16,21 @@
   & blockquote { border-inline-start: 2px solid var(--line); padding-inline-start: 1em; color: var(--muted); }
   & pre { padding: .9rem; background: var(--surface); border: 1px solid var(--line); border-radius: .375rem; }
   & :is(pre, .math.block) { overflow-x: auto; }
+  & :is(pre, code) {
+    font-family: var(--type-code);
+    font-variant-ligatures: common-ligatures contextual;
+  }
   & code { font-size: .9em; }
-  & pre code span { color: inherit !important; }
+  /* Pygments token families. Code colors follow the reader's current theme. */
+  & pre code {
+    & [class^="tok-k"] { color: var(--syntax-keyword); }
+    & :is([class^="tok-s"], .tok-dl) { color: var(--syntax-string); }
+    & :is([class^="tok-m"], .tok-il) { color: var(--syntax-number); }
+    & :is(.tok-nb, .tok-bp, .tok-nc, .tok-nd, .tok-ne, .tok-nf, .tok-fm, .tok-nt) {
+      color: var(--syntax-name);
+    }
+    & [class^="tok-c"] { color: var(--muted); font-style: italic; }
+  }
   & :not(pre) > code { background: var(--surface); padding: .15em .35em; border-radius: .2em; }
   & table { display: block; overflow-x: auto; border-collapse: collapse; }
   & :is(th, td) { border: 1px solid var(--line); padding: .4rem .6rem; }

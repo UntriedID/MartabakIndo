@@ -39,7 +39,9 @@
   --crepe-color-inline-area: var(--surface);
   --crepe-font-title: var(--type-sans);
   --crepe-font-default: var(--type-sans);
-  --crepe-font-code: var(--type-mono);
+  --crepe-font-code: var(--type-code);
 }
 
-.catetpacil-editor .milkdown .cm-content { filter: grayscale(1); }
+.catetpacil-editor .milkdown .cm-content {
+  font-variant-ligatures: common-ligatures contextual;
+}

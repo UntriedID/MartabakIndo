@@ -1,4 +1,5 @@
 from io import BytesIO
+from uuid import uuid4
 
 from django.contrib.auth import get_user_model
 from django.core.files.storage import default_storage
@@ -30,7 +31,12 @@ $$
 [^1]: Catatan kaki
 
 ```python
-print(42)
+if True:
+    print(42)
+```
+
+```unknown-language
+<strong>Plain code</strong>
 ```
 
 ```mermaid
@@ -64,7 +70,7 @@ class EmptySiteTests(TestCase):
             "rights_confirmed": True, "action": "publish",
         })
         note = StudyPost.objects.get(title="Catatan pertama")
-        self.assertRedirects(response, reverse("articles:detail", args=[note.pk]))
+        self.assertRedirects(response, reverse("articles:detail", args=[note.public_id]))
         self.assertContains(Client().get(explore), note.title)
         self.assertContains(Client().get(reverse("core:home")), note.title)
 
@@ -74,6 +80,25 @@ class ArticleTests(TestCase):
     def setUpTestData(cls):
         cls.author = get_user_model().objects.create_user(username="penulis")
         cls.other = get_user_model().objects.create_user(username="pengunjung")
+
+    def test_note_links_accept_only_stable_uuids(self):
+        note = StudyPost.objects.create(author=self.author, title="Catatan publik", status=StudyPost.Status.PUBLISHED)
+        draft = StudyPost.objects.create(author=self.author, title="Draf privat")
+        url = note.get_absolute_url()
+        self.assertEqual(url, f"/catatan/{note.public_id}/")
+        self.assertNotEqual(note.public_id, draft.public_id)
+        self.assertContains(self.client.get(reverse("articles:list")), f'href="{url}"')
+        self.assertEqual(self.client.get(f"/catatan/{note.pk}/?bagian=contoh").status_code, 404)
+        self.assertEqual(self.client.get(f"/catatan/{draft.pk}/").status_code, 404)
+        self.assertEqual(self.client.get(draft.get_absolute_url()).status_code, 404)
+        self.assertEqual(self.client.get(f"/catatan/{uuid4()}/").status_code, 404)
+        self.client.force_login(self.author)
+        self.assertEqual(self.client.get(f"/catatan/{draft.pk}/").status_code, 404)
+        self.assertContains(self.client.get(draft.get_absolute_url()), draft.title)
+        note.title = "Judul disunting"
+        note.save()
+        note.refresh_from_db()
+        self.assertEqual(note.get_absolute_url(), url)
 
     def test_article_editor_announces_progress_and_word_count(self):
         self.client.force_login(self.author)
@@ -100,7 +125,7 @@ class ArticleTests(TestCase):
                 '```python\n# bukan judul\n```\n\n## [Analisis](https://example.org)\n'
             ),
         )
-        response = self.client.get(reverse("articles:detail", args=[post.pk]))
+        response = self.client.get(reverse("articles:detail", args=[post.public_id]))
         self.assertContains(response, 'aria-label="Daftar isi"')
         self.assertNotContains(response, 'href="#bagian-bukan-judul"')
         for anchor in ("topik", "topik-2", "topik-2-2", "topik-3", "analisis"):
@@ -121,7 +146,7 @@ class ArticleTests(TestCase):
                 "| Kolom |\n| --- |\n| <br /> |"
             ),
         )
-        response = self.client.get(reverse("articles:detail", args=[post.pk]))
+        response = self.client.get(reverse("articles:detail", args=[post.public_id]))
         self.assertContains(
             response, "<p>Paragraf pertama</p><p><br></p><p>Paragraf kedua</p>", html=True,
         )
@@ -172,7 +197,7 @@ class ArticleTests(TestCase):
         self.assertIsNone(image.note_id)
 
         markdown = f"![Tabel contoh]({image_url})"
-        autosave = reverse("articles:autosave", args=[note.pk])
+        autosave = reverse("articles:autosave", args=[note.public_id])
         self.assertTrue(self.client.post(autosave, {
             "revision": note.updated_at.isoformat(), "title": note.title, "content": markdown,
         }).json()["saved"])
@@ -180,8 +205,8 @@ class ArticleTests(TestCase):
         image.refresh_from_db()
         self.assertEqual(image.note_id, note.pk)
 
-        detail = reverse("articles:detail", args=[note.pk])
-        edit = reverse("articles:edit", args=[note.pk])
+        detail = reverse("articles:detail", args=[note.public_id])
+        edit = reverse("articles:edit", args=[note.public_id])
         self.assertRedirects(self.client.post(edit, payload | {"content": markdown, "action": "publish"}), detail)
         response = Client().get(image_url)
         self.assertEqual(response.status_code, 200)
@@ -198,7 +223,7 @@ class ArticleTests(TestCase):
         self.assertEqual(Client().get(image_url).status_code, 404)
         self.assertEqual(self.client.get(image_url).status_code, 200)
         with self.captureOnCommitCallbacks(execute=True):
-            self.client.post(reverse("articles:delete", args=[note.pk]))
+            self.client.post(reverse("articles:delete", args=[note.public_id]))
         self.assertFalse(ArticleImage.objects.exists())
         self.assertFalse(default_storage.exists(image.file.name))
 
@@ -228,7 +253,7 @@ class ArticleTests(TestCase):
         draft = StudyPost.objects.get()
         self.assertEqual(draft.title, title)
         self.assertEqual(draft.summary, summary)
-        autosave_url = reverse("articles:autosave", args=[draft.pk])
+        autosave_url = reverse("articles:autosave", args=[draft.public_id])
         fields = {
             "revision": draft.updated_at.isoformat(),
             "title": title,
@@ -257,21 +282,25 @@ class ArticleTests(TestCase):
         create_url = reverse("articles:create")
         preview = self.client.post(reverse("articles:preview_article"), {"content": SOURCE})
         self.assertEqual(StudyPost.objects.count(), 0)
-        for fragment in ("<table>", "<math", "<mfrac>", 'type="checkbox"', "<pre>", "footnote", 'style="color:', "&lt;strong&gt;"):
+        for fragment in (
+            "<table>", "<math", "<mfrac>", 'type="checkbox"', "<pre>", "footnote",
+            '<span class="tok-k">if</span>', '<span class="tok-mi">42</span>',
+            '<code class="language-unknown-language">&lt;strong&gt;Plain code&lt;/strong&gt;',
+        ):
             self.assertContains(preview, fragment)
 
         saved = self.client.post(create_url, payload | {"action": "draft"})
         self.assertEqual(saved.status_code, 302, saved.context and saved.context["form"].errors)
         draft = StudyPost.objects.get()
-        edit_url = reverse("articles:edit", args=[draft.pk])
-        detail_url = reverse("articles:detail", args=[draft.pk])
+        edit_url = reverse("articles:edit", args=[draft.public_id])
+        detail_url = reverse("articles:detail", args=[draft.public_id])
         self.assertRedirects(saved, edit_url)
         self.assertContains(self.client.get(edit_url), f'data-revision="{draft.updated_at.isoformat()}"')
         self.assertEqual(Client().get(detail_url).status_code, 404)
         self.assertNotContains(Client().get(reverse("core:home")), draft.title)
         self.assertNotContains(Client().get(reverse("articles:list")), "Topik Catatan")
 
-        autosave = reverse("articles:autosave", args=[draft.pk])
+        autosave = reverse("articles:autosave", args=[draft.public_id])
         fields = {"revision": draft.updated_at.isoformat(), "title": draft.title, "content": "Updated"}
         self.assertTrue(self.client.post(autosave, fields).json()["saved"])
         self.assertEqual(self.client.post(autosave, fields).status_code, 409)
@@ -284,7 +313,7 @@ class ArticleTests(TestCase):
         self.assertContains(Client().get(reverse("articles:list")), '<option value="Topik Catatan">')
         draft.refresh_from_db()
         self.assertEqual(draft.view_count, 0)
-        view_url = reverse("articles:record_view", args=[draft.pk])
+        view_url = reverse("articles:record_view", args=[draft.public_id])
         self.assertEqual(self.client.get(view_url).status_code, 405)
         self.assertEqual(self.client.post(view_url).status_code, 204)
 
@@ -297,10 +326,10 @@ class ArticleTests(TestCase):
             author=self.author, title="Lama", content="==lama==",
             content_format=StudyPost.ContentFormat.LEGACY, status=StudyPost.Status.PUBLISHED,
         )
-        self.assertContains(self.client.get(reverse("articles:detail", args=[post.pk])), "<mark>lama</mark>")
+        self.assertContains(self.client.get(reverse("articles:detail", args=[post.public_id])), "<mark>lama</mark>")
 
         self.client.force_login(self.author)
-        self.assertNotContains(self.client.get(reverse("articles:edit", args=[post.pk])), "data-visual-editor")
+        self.assertNotContains(self.client.get(reverse("articles:edit", args=[post.public_id])), "data-visual-editor")
         saved = self.client.post(reverse("articles:create"), {
             "title": "PDF", "post_type": "pdf",
             "semester": "Semester 3-4", "rights_confirmed": True, "action": "draft",
@@ -309,27 +338,33 @@ class ArticleTests(TestCase):
         self.assertEqual(saved.status_code, 302, saved.context and saved.context["form"].errors)
         pdf = StudyPost.objects.get(post_type=StudyPost.PostType.PDF)
         file = pdf.files.get()
-        url = reverse("articles:preview", args=[pdf.pk, file.pk])
+        url = reverse("articles:preview", args=[pdf.public_id, file.public_id])
+        self.assertEqual(url, f"/catatan/{pdf.public_id}/pratinjau/{file.public_id}/")
         self.assertEqual(self.client.get(url).status_code, 200)
         self.assertEqual(Client().get(url).status_code, 404)
+        old_url = f"/catatan/{pdf.pk}/pratinjau/{file.pk}/"
+        self.assertEqual(self.client.get(old_url).status_code, 404)
+        self.assertEqual(self.client.get(f"/catatan/{pdf.public_id}/pratinjau/{file.pk}/").status_code, 404)
+        mismatched = reverse("articles:preview", args=[post.public_id, file.public_id])
+        self.assertEqual(self.client.get(mismatched).status_code, 404)
 
     def test_comment_owner_or_staff_only(self):
         note = StudyPost.objects.create(
             author=self.author, title="Catatan", status=StudyPost.Status.PUBLISHED,
         )
         self.client.force_login(self.author)
-        add = reverse("forums:add_comment", args=[note.pk])
+        add = reverse("forums:add_comment", args=[note.public_id])
         self.assertRedirects(
             self.client.post(add, {"body": "Lama"}),
-            reverse("articles:detail", args=[note.pk]),
+            reverse("articles:detail", args=[note.public_id]),
         )
         comment = Comment.objects.get(note=note)
-        view = reverse("articles:record_view", args=[note.pk])
+        view = reverse("articles:record_view", args=[note.public_id])
         self.assertEqual(self.client.post(view).status_code, 204)
         note.refresh_from_db()
         self.assertEqual(note.view_count, 0)
-        edit = reverse("forums:comment_edit", args=[note.pk, comment.pk])
-        delete = reverse("forums:comment_delete", args=[note.pk, comment.pk])
+        edit = reverse("forums:comment_edit", args=[note.public_id, comment.public_id])
+        delete = reverse("forums:comment_delete", args=[note.public_id, comment.public_id])
         self.client.force_login(self.other)
         self.assertEqual(self.client.post(edit, {"body": "Ubah"}).status_code, 403)
         self.assertEqual(self.client.post(delete).status_code, 403)
@@ -348,7 +383,7 @@ class ArticleTests(TestCase):
         )
         self.client.force_login(self.other)
         response = self.client.post(
-            reverse("articles:detail", args=[note.pk]),
+            reverse("articles:detail", args=[note.public_id]),
             {"action": "rate", "value": "5"},
             headers={"X-Requested-With": "XMLHttpRequest"},
         )
@@ -362,6 +397,6 @@ class ArticleTests(TestCase):
             "content": "# Artikel SSO",
         })
         note = StudyPost.objects.get()
-        self.assertRedirects(response, reverse("articles:detail", args=[note.pk]))
+        self.assertRedirects(response, reverse("articles:detail", args=[note.public_id]))
         self.assertEqual(note.author, self.author)
         self.assertEqual(note.status, StudyPost.Status.PUBLISHED)

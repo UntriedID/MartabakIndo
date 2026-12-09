@@ -13,7 +13,7 @@
         <p>{{ comment.body|linebreaksbr }}</p>
         <button class="button button-solid" type="submit">Hapus</button>
       {% endif %}
-      <a class="button" href="{% url 'articles:detail' comment.note_id %}#diskusi">Batal</a>
+      <a class="button" href="{% url 'articles:detail' comment.note.public_id %}#diskusi">Batal</a>
     </form>
   </section>
 {% endblock %}

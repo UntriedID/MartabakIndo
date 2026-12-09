@@ -8,8 +8,8 @@
   {% endif %}
   {% if user == entry.author or user.is_staff %}
     <div class="mt-2 flex gap-4 text-sm">
-      <a href="{% url 'forums:reply_edit' entry.pk %}">Edit balasan</a>
-      <a href="{% url 'forums:reply_delete' entry.pk %}">Hapus balasan</a>
+      <a href="{% url 'forums:reply_edit' entry.public_id %}">Edit balasan</a>
+      <a href="{% url 'forums:reply_delete' entry.public_id %}">Hapus balasan</a>
     </div>
   {% endif %}
 </article>

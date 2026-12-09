@@ -64,7 +64,7 @@ class Thread(DiscussionEntry):
         return self.title
 
     def get_absolute_url(self) -> str:
-        return reverse("forums:detail", args=[self.pk])
+        return reverse("forums:detail", args=[self.public_id])
 
 
 class Reply(DiscussionEntry):

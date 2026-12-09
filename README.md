@@ -52,8 +52,10 @@ uv sync --locked --python "C:\Path\to\python.exe"
 - **Cari catatan.** Buka **Jelajahi catatan** untuk mencari judul atau menyaring catatan. Catatan publik bisa dibaca tanpa akun.
 - **Bagikan catatan.** Setelah masuk, pilih **Tambah catatan**. Tulis di editor visual atau unggah PDF. Pilih **Sisipkan** di toolbar atau ketik `/` di awal baris untuk menambahkan **Catatan kaki** atau **Diagram Mermaid**. Isian semester menerima teks bebas seperti `Semester 3-4`. Pilih **Simpan draf** atau **Publikasikan**. Kelola catatan dari **Dashboard**.
 - **Daftar isi dan gambar.** Gunakan format judul di editor untuk mengisi **Daftar isi** secara otomatis di editor dan halaman baca. Ketik `/gambar`, tempel tangkapan layar, atau seret file ke editor. Unggah JPEG, PNG, atau WebP statis hingga 5 MB per gambar. Gambar draf mengikuti hak baca catatan.
-- **Berdiskusi.** Topik dan balasan baru di **Forum** memakai editor Markdown yang sama dengan artikel. Buka **Diskusi bagian** di bawah judul bagian pada topik atau artikel untuk membalas bagian itu.
+- **Berdiskusi.** Topik dan balasan baru di **Forum** memakai editor Markdown yang sama dengan artikel. Tambahkan judul bagian dengan format **Judul** di editor atau sintaks seperti `## Judul bagian`. Di halaman baca, pilih **Tulis komentar bagian ini** atau **Tulis balasan bagian ini** di bawah judul. Tautan **Diskusi** di daftar isi juga mengarah ke bagian itu.
 - **Bounty.** Buka **Forum → Papan bounty** untuk meminta catatan tentang suatu topik. Kirim artikel atau PDF publik milikmu sebagai tanggapan. Pembuat bounty atau staff dapat menerima atau menolak setiap kiriman dengan komentar.
+
+Tautan catatan dan topik memakai UUID seperti `/catatan/<uuid>/` dan `/forum/<uuid>/`.
 
 Jika perlu akses Django Admin, buat akun admin lokal dari terminal lain.
 
@@ -75,6 +77,8 @@ uv run python manage.py test
 Ubah palet monokrom, Catppuccin Mocha, dan komponen bersama di `frontend/styles/theme.pcss`. Gaya pembaca dan formulir unggah ada di `article.pcss` dan `upload.pcss` dalam direktori yang sama. Untuk perilaku halaman, ubah `frontend/article.ts` untuk pembaca, `frontend/upload/` untuk formulir, atau `frontend/editor/` untuk Milkdown.
 
 Jalankan `npm run typecheck` untuk memeriksa tipe saat menyunting. Setelah mengubah sumber frontend saat server berjalan, jalankan `npm run build` dan muat ulang halaman, atau mulai ulang `runserver`. Build memeriksa TypeScript, memproses utilitas Tailwind dan nesting melalui PostCSS, lalu membundel dan meminifikasi aset. Font, editor, dan diagram disajikan sebagai aset lokal. Perender diagram dimuat saat halaman menemukan blok Mermaid.
+
+Isi artikel dan antarmuka memakai Inter Variable. Blok kode memakai FiraCode Nerd Font Mono v3.5.1 dalam format WOFF2 dengan ligatur pemrograman. [Lisensi FiraCode](articles/static/articles/licenses/firacode-nerd-font-mono.txt)
 
 ### Deployment
 

@@ -19,6 +19,24 @@ class ForumTests(TestCase):
         cls.reader = users.create_user(username="reader")
         cls.staff = users.create_user(username="staff", is_staff=True)
 
+    def test_forum_routes_reject_numeric_ids(self):
+        thread = Thread.objects.create(author=self.author, title="Topik dengan UUID", body="Isi topik")
+        url = thread.get_absolute_url()
+        self.assertEqual(url, f"/forum/{thread.public_id}/")
+        self.assertContains(self.client.get(reverse("forums:list")), f'href="{url}"')
+        self.assertEqual(self.client.head(f"/forum/{thread.pk}/?page=1").status_code, 404)
+        self.client.force_login(self.reader)
+        self.assertEqual(self.client.get(f"/forum/{thread.pk}/edit/").status_code, 404)
+        self.assertEqual(self.client.get(reverse("forums:edit", args=[thread.public_id])).status_code, 403)
+        self.assertEqual(self.client.post(f"/forum/{thread.pk}/balas/", {"body": "Balasan lama"}).status_code, 404)
+        self.assertFalse(thread.replies.exists())
+        self.assertRedirects(self.client.post(f"{url}balas/", {"body": "Balasan baru"}), url)
+        reply = thread.replies.get()
+        edit_url = reverse("forums:reply_edit", args=[reply.public_id])
+        self.assertEqual(edit_url, f"/forum/balasan/{reply.public_id}/edit/")
+        self.assertEqual(self.client.get(f"/forum/balasan/{reply.pk}/edit/").status_code, 404)
+        self.assertContains(self.client.get(edit_url), reply.body)
+
     def test_public_thread_and_permissions(self):
         self.assertContains(self.client.get(reverse("forums:list")), "Belum ada topik.")
         create = reverse("forums:create")
@@ -29,15 +47,15 @@ class ForumTests(TestCase):
         thread = Thread.objects.get()
 
         self.client.force_login(self.reader)
-        self.assertEqual(self.client.post(reverse("forums:edit", args=[thread.pk]), {
+        self.assertEqual(self.client.post(reverse("forums:edit", args=[thread.public_id]), {
             "title": "Edit", "body": "Pengunjung",
         }).status_code, 403)
-        reply_url = reverse("forums:reply", args=[thread.pk])
+        reply_url = reverse("forums:reply", args=[thread.public_id])
         self.assertRedirects(self.client.post(reply_url, {"body": "Balasan"}), thread.get_absolute_url())
         reply = Reply.objects.get()
         self.assertEqual(reply.author, self.reader)
 
-        remove = reverse("forums:reply_delete", args=[reply.pk])
+        remove = reverse("forums:reply_delete", args=[reply.public_id])
         self.client.force_login(self.author)
         self.assertEqual(self.client.post(remove).status_code, 403)
         self.client.force_login(self.staff)
@@ -129,7 +147,7 @@ class ForumTests(TestCase):
         self.assertContains(page, "&lt;script&gt;teks&lt;/script&gt;", count=2)
         self.assertContains(page, "**teks lama**")
         self.client.force_login(self.reader)
-        self.assertNotContains(self.client.get(reverse("forums:reply_edit", args=[legacy.pk])), "data-visual-editor")
+        self.assertNotContains(self.client.get(reverse("forums:reply_edit", args=[legacy.public_id])), "data-visual-editor")
 
     def test_inline_discussions_attach_to_valid_headings_and_survive_removal(self):
         thread = Thread.objects.create(author=self.author, title="Diskusi", body="## Bagian satu")
@@ -137,8 +155,12 @@ class ForumTests(TestCase):
             author=self.author, title="Catatan", status=StudyPost.Status.PUBLISHED, content="## Bagian satu",
         )
         self.client.force_login(self.reader)
-        reply_url = reverse("forums:reply", args=[thread.pk])
+        reply_url = reverse("forums:reply", args=[thread.public_id])
         reply_anchor = f"topik-{thread.pk}-bagian-bagian-satu"
+        thread_page = self.client.get(thread.get_absolute_url())
+        self.assertContains(thread_page, f'href="#diskusi-{reply_anchor}"')
+        self.assertContains(thread_page, f'href="{reply_url}?bagian={reply_anchor}"')
+        self.assertNotContains(thread_page, "data-discussion-entries")
         self.assertContains(self.client.get(reply_url, {"bagian": reply_anchor}), "Membalas bagian")
         invalid = self.client.post(reply_url, {"body": "Salah", "heading": "bagian-lain"})
         self.assertTrue(invalid.context["form"].non_field_errors())
@@ -151,9 +173,12 @@ class ForumTests(TestCase):
         self.assertContains(self.client.get(thread.get_absolute_url()), "Bagian sebelumnya · Bagian satu")
 
         anchor = "bagian-bagian-satu"
-        note_url = reverse("articles:detail", args=[note.pk])
+        note_url = reverse("articles:detail", args=[note.public_id])
+        note_page = self.client.get(note_url)
+        self.assertContains(note_page, f'href="#diskusi-{anchor}"')
+        self.assertContains(note_page, f'href="{note_url}?bagian={anchor}#comment-form"')
         self.assertContains(self.client.get(note_url, {"bagian": anchor}), f'name="heading" value="{anchor}"')
-        comment_url = reverse("forums:add_comment", args=[note.pk])
+        comment_url = reverse("forums:add_comment", args=[note.public_id])
         self.client.post(comment_url, {"body": "Salah", "heading": "bagian-lain"})
         self.assertFalse(Comment.objects.exists())
         self.client.post(comment_url, {"body": "Diskusi catatan", "heading": anchor})
@@ -162,6 +187,16 @@ class ForumTests(TestCase):
         note.content = "## Bagian baru"
         note.save()
         self.assertContains(self.client.get(note_url), "Bagian sebelumnya · Bagian satu")
+
+    def test_heading_hint_when_markdown_has_no_sections(self):
+        thread = Thread.objects.create(author=self.author, title="Diskusi", body="Paragraf biasa")
+        note = StudyPost.objects.create(
+            author=self.author, title="Catatan", status=StudyPost.Status.PUBLISHED, content="Paragraf biasa",
+        )
+        for url in (thread.get_absolute_url(), note.get_absolute_url()):
+            response = self.client.get(url)
+            self.assertContains(response, "<code>## Judul bagian</code>")
+            self.assertNotContains(response, "data-inline-heading")
 
     def test_bounty_board_accepts_public_owned_notes_and_review_comments(self):
         self.client.force_login(self.author)
@@ -175,7 +210,7 @@ class ForumTests(TestCase):
         another = StudyPost.objects.create(author=self.author, title="Milik penulis", status=publish)
         draft = StudyPost.objects.create(author=self.reader, title="Draf privat")
         self.client.force_login(self.reader)
-        submit = reverse("forums:bounty_submit", args=[bounty.pk])
+        submit = reverse("forums:bounty_submit", args=[bounty.public_id])
         for note in (another, draft):
             self.client.post(submit, {"note": note.pk})
         self.assertFalse(BountySubmission.objects.exists())
@@ -183,7 +218,7 @@ class ForumTests(TestCase):
             self.client.post(submit, {"note": public.pk})
         submission = BountySubmission.objects.get()
         self.assertContains(self.client.get(bounty.get_absolute_url()), "Menunggu tanggapan")
-        review = reverse("forums:bounty_review", args=[bounty.pk, submission.pk])
+        review = reverse("forums:bounty_review", args=[bounty.public_id, submission.public_id])
         self.assertEqual(self.client.post(review, {"status": "accepted", "review_comment": "Tepat"}).status_code, 403)
         self.client.force_login(self.author)
         invalid = self.client.post(review, {"status": "accepted", "review_comment": ""})
@@ -218,6 +253,6 @@ class ForumTests(TestCase):
         self.client.logout()
         self.assertEqual(self.client.get(url)["Content-Type"], "image/webp")
         self.client.force_login(self.author)
-        self.client.post(reverse("forums:edit", args=[thread.pk]), {"title": "Gambar", "body": "Gambar dihapus"})
+        self.client.post(reverse("forums:edit", args=[thread.public_id]), {"title": "Gambar", "body": "Gambar dihapus"})
         self.client.logout()
         self.assertEqual(self.client.get(url).status_code, 404)

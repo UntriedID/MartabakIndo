@@ -183,8 +183,8 @@ def create_post(request):
             post = save_note(form, request.user, request.POST.get("action"))
             messages.success(request, "Catatanmu berhasil disimpan.")
             if post.status == StudyPost.Status.DRAFT:
-                return redirect("articles:edit", pk=post.pk)
-            return redirect("articles:detail", pk=post.pk)
+                return redirect("articles:edit", public_id=post.public_id)
+            return redirect(post)
     else:
         form = StudyPostForm()
     return render(
@@ -195,16 +195,16 @@ def create_post(request):
 
 
 @login_required
-def edit_post(request, pk):
-    post = editable_note(request, pk)
+def edit_post(request, public_id):
+    post = editable_note(request, public_id)
     if request.method == "POST":
         form = StudyPostForm(request.POST, request.FILES, instance=post)
         if form.is_valid():
             post = save_note(form, request.user, request.POST.get("action"))
             messages.success(request, "Perubahan berhasil disimpan.")
             if post.status == StudyPost.Status.DRAFT:
-                return redirect("articles:edit", pk=post.pk)
-            return redirect("articles:detail", pk=post.pk)
+                return redirect("articles:edit", public_id=post.public_id)
+            return redirect(post)
     else:
         form = StudyPostForm(instance=post)
     return render(
@@ -249,8 +249,8 @@ def preview_article(request):
 @login_required
 @require_POST
 @transaction.atomic
-def autosave_post(request, pk):
-    post = editable_note(request, pk)
+def autosave_post(request, public_id):
+    post = editable_note(request, public_id)
     title = request.POST.get("title", "").strip()
     content = request.POST.get("content", "")
     summary = request.POST.get("summary", "").strip()
@@ -351,8 +351,8 @@ def _save_uploaded_files(post, uploads):
         )
 
 
-def post_detail(request, pk):
-    note = get_object_or_404(StudyPost.objects.select_related("author", "course"), pk=pk)
+def post_detail(request, public_id):
+    note = get_object_or_404(StudyPost.objects.select_related("author", "course"), public_id=public_id)
     if not can_read_note(request.user, note):
         raise Http404
     if request.method == "POST":
@@ -371,7 +371,7 @@ def post_detail(request, pk):
                 messages.success(request, "Catatan dihapus dari Tersimpan.")
             else:
                 messages.success(request, "Catatan disimpan ke koleksimu.")
-            return redirect("articles:detail", pk=note.pk)
+            return redirect(note)
         if action == "rate":
             form = RatingForm(request.POST)
             if form.is_valid():
@@ -397,7 +397,7 @@ def post_detail(request, pk):
                         message=f"{request.user.get_username()} memberi nilai pada catatanmu.",
                     )
                 messages.success(request, "Nilaimu berhasil disimpan.")
-                return redirect("articles:detail", pk=note.pk)
+                return redirect(note)
         elif action == "report":
             form = ReportForm(request.POST)
             if form.is_valid():
@@ -408,7 +408,7 @@ def post_detail(request, pk):
                     details=form.cleaned_data["details"],
                 )
                 messages.success(request, "Laporan diterima. Terima kasih sudah membantu.")
-                return redirect("articles:detail", pk=note.pk)
+                return redirect(note)
         elif action == "collection":
             collection_id = request.POST.get("collection")
             collection = get_object_or_404(
@@ -416,7 +416,7 @@ def post_detail(request, pk):
             )
             CollectionItem.objects.get_or_create(collection=collection, note=note)
             messages.success(request, f"Catatan ditambahkan ke {collection.name}.")
-            return redirect("articles:detail", pk=note.pk)
+            return redirect(note)
         messages.error(request, "Periksa isian formulir lalu coba lagi.")
 
     is_saved = request.user.is_authenticated and Bookmark.objects.filter(
@@ -461,18 +461,19 @@ def post_detail(request, pk):
 
 
 @require_POST
-def record_view(request, pk):
-    if request.session.pop(f"catetpacil_skip_view_{pk}", False):
+def record_view(request, public_id):
+    note_pk = get_object_or_404(StudyPost.objects.only("pk"), public_id=public_id).pk
+    if request.session.pop(f"catetpacil_skip_view_{note_pk}", False):
         return HttpResponse(status=204)
-    if not StudyPost.objects.filter(pk=pk, status=StudyPost.Status.PUBLISHED).update(
+    if not StudyPost.objects.filter(pk=note_pk, status=StudyPost.Status.PUBLISHED).update(
         view_count=F("view_count") + 1
     ):
         raise Http404
     return HttpResponse(status=204)
 
 
-def editable_note(request, pk):
-    note = get_object_or_404(StudyPost, pk=pk)
+def editable_note(request, public_id):
+    note = get_object_or_404(StudyPost, public_id=public_id)
     if request.user.pk != note.author_id and not request.user.is_staff:
         raise PermissionDenied
     return note
@@ -485,11 +486,11 @@ def can_read_note(user, note):
 
 
 @xframe_options_sameorigin
-def preview_file(request, pk, file_id):
-    note = get_object_or_404(StudyPost, pk=pk)
+def preview_file(request, public_id, file_id):
+    note = get_object_or_404(StudyPost, public_id=public_id)
     if not can_read_note(request.user, note):
         raise Http404
-    note_file = get_object_or_404(NoteFile, pk=file_id, note=note)
+    note_file = get_object_or_404(NoteFile, note=note, public_id=file_id)
     try:
         stream = note_file.file.open("rb")
     except OSError as exc:
@@ -502,11 +503,11 @@ def preview_file(request, pk, file_id):
 
 
 @require_POST
-def download_file(request, pk, file_id):
-    note = get_object_or_404(StudyPost, pk=pk)
+def download_file(request, public_id, file_id):
+    note = get_object_or_404(StudyPost, public_id=public_id)
     if not can_read_note(request.user, note):
         raise Http404
-    note_file = get_object_or_404(NoteFile, pk=file_id, note=note)
+    note_file = get_object_or_404(NoteFile, note=note, public_id=file_id)
     StudyPost.objects.filter(pk=note.pk).update(download_count=F("download_count") + 1)
     try:
         stream = note_file.file.open("rb")
@@ -520,8 +521,8 @@ def download_file(request, pk, file_id):
 
 
 @login_required
-def delete_post(request, pk):
-    post = editable_note(request, pk)
+def delete_post(request, public_id):
+    post = editable_note(request, public_id)
     if request.method == "POST":
         post.delete()
         messages.success(request, "Catatan berhasil dihapus.")
@@ -544,11 +545,11 @@ def create_collection(request):
 
 
 @login_required
-def collection_detail(request, pk):
+def collection_detail(request, public_id):
     collection = get_object_or_404(
         Collection.objects.prefetch_related("notes__author", "notes__course"),
-        pk=pk,
         user=request.user,
+        public_id=public_id,
     )
     notes = (
         collection.notes.filter(status=StudyPost.Status.PUBLISHED)

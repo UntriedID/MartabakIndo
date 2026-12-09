@@ -1,4 +1,4 @@
-import "@fontsource-variable/geist";
+import "@fontsource-variable/inter";
 import "@fontsource/instrument-serif/latin-400.css";
 import "./styles/site.pcss";
 

@@ -17,7 +17,12 @@
         <nav class="article-toc my-5 rounded-md border border-line p-3 text-sm" aria-label="Daftar isi">
           <p class="font-semibold">Daftar isi</p>
           <ul class="mt-2">
-            {% for item in headings %}<li data-heading-level="{{ item.level }}"><a href="#{{ item.anchor }}">{{ item.title }}</a></li>{% endfor %}
+            {% for item in headings %}
+              <li data-heading-level="{{ item.level }}">
+                <a href="#{{ item.anchor }}">{{ item.title }}</a>
+                <a class="ml-2 text-muted" href="#diskusi-{{ item.anchor }}" aria-label="Diskusi bagian {{ item.title }}">Diskusi</a>
+              </li>
+            {% endfor %}
           </ul>
         </nav>
       {% endif %}
@@ -26,15 +31,15 @@
       {% else %}
         <p class="mt-4 wrap-break-word">{{ thread.body|linebreaksbr }}</p>
       {% endif %}
-      {% url 'forums:reply' thread.pk as reply_url %}
+      {% url 'forums:reply' thread.public_id as reply_url %}
       {% include "forums/inline_discussions.html" with sections=inline_sections reply_url=reply_url entry_template="forums/reply.html" action_label="Tulis balasan bagian ini" %}
       {% if thread.note.status == "published" %}
-        <p class="mt-4 text-sm">Catatan terkait <a href="{% url 'articles:detail' thread.note_id %}">{{ thread.note.title }}</a></p>
+        <p class="mt-4 text-sm">Catatan terkait <a href="{% url 'articles:detail' thread.note.public_id %}">{{ thread.note.title }}</a></p>
       {% endif %}
       {% if user == thread.author or user.is_staff %}
         <div class="mt-4 flex gap-4 text-sm">
-          <a href="{% url 'forums:edit' thread.pk %}">Edit topik</a>
-          <a href="{% url 'forums:delete' thread.pk %}">Hapus topik</a>
+          <a href="{% url 'forums:edit' thread.public_id %}">Edit topik</a>
+          <a href="{% url 'forums:delete' thread.public_id %}">Hapus topik</a>
         </div>
       {% endif %}
     </article>
@@ -43,6 +48,9 @@
 
     <section class="panel panel-content">
       <h2>Balasan ({{ page_obj.paginator.count }})</h2>
+      {% if thread.body_format == "markdown" and not headings %}
+        <p class="mt-2 text-sm text-muted">Diskusi per bagian muncul setelah isi topik memiliki judul Markdown, misalnya <code>## Judul bagian</code>.</p>
+      {% endif %}
       <div class="my-3 divide-y divide-line">
         {% for entry in general_replies %}
           {% include "forums/reply.html" with detached=True %}

@@ -22,7 +22,7 @@
     <div class="reading-paper"><div class="reading-content">{{ post.content|linebreaks }}</div></div>
     {% if user.is_authenticated and user == post.author %}
       <div class="reading-actions">
-        <a class="button button-primary" href="{% url 'articles:edit' post.pk %}">Edit tulisan</a>
+        <a class="button button-primary" href="{% url 'articles:edit' post.public_id %}">Edit tulisan</a>
         <a class="button button-quiet" href="{% url 'articles:dashboard' %}">Ke dashboard</a>
       </div>
     {% endif %}
