@@ -21,7 +21,7 @@ Lihat [arsitektur CatetPacil](../project_rules_architecture.md) untuk batas apli
 ```text
 ┌ Cari & filter       ┌ Catatan yang tersedia ─────────────────┐
 │ Kata pencarian      │ [kartu] [kartu] [kartu]                 │
-│ Semester bebas      │                                         │
+│ Nomor semester      │                                         │
 │ Jenis catatan       │ [Sebelumnya] Halaman [Berikutnya]       │
 │ Tahun ajaran        │                                         │
 │ Rating / urutan     │                                         │
@@ -32,7 +32,7 @@ Lihat [arsitektur CatetPacil](../project_rules_architecture.md) untuk batas apli
 ## Detail catatan
 
 ```text
-┌ Jenis · Topik · Semester bebas · Judul catatan ────────────────┐
+┌ Jenis · Topik · Semester · Judul catatan ──────────────────────┐
 │ Pratinjau PDF / artikel                      │ Info catatan    │
 │                                             │ Unduh / Simpan  │
 │ Rating dan diskusi (komentar dikelola oleh aplikasi forums)    │
@@ -46,7 +46,7 @@ Lihat [arsitektur CatetPacil](../project_rules_architecture.md) untuk batas apli
 ┌ Langkah 1 Jenis ─── Langkah 2 Konten ─── Langkah 3 Info ─────┐
 │ [PDF] [Artikel]                                                │
 │ Unggah PDF atau tulis artikel langsung.                        │
-│ Judul · Deskripsi · Semester bebas · Tahun ajaran · Tag        │
+│ Judul · Deskripsi · Semester · Tahun ajaran · Tag              │
 │                                     [Simpan draf] [Publikasikan]│
 └────────────────────────────────────────────────────────────────┘
 ```
@@ -78,5 +78,5 @@ Daftar forum menampilkan topik dan tombol **Buat topik**. Halaman topik menampil
 - Artikel lama memakai format teks sederhana. Artikel baru memakai Markdown.
 - PDF dibuka memakai penampil bawaan browser.
 - Jenis catatan yang didukung adalah artikel dan PDF.
-- Semester menerima teks bebas seperti `Semester 3` atau `3-4`.
+- Isian semester opsional menerima bilangan bulat seperti `3`. Catatan lama tetap menampilkan isian aslinya.
 - Komentar tersimpan di aplikasi Django `forums`; artikel, PDF, rating, koleksi, dan laporan tetap di `articles`.

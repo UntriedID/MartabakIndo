@@ -1,9 +1,11 @@
 {% extends "core/base.html" %}
+{% load static %}
 
 {% block title %}{{ heading }} · Forum{% endblock %}
 
 {% block extra_head %}
   {% if form.instance.body_format == "markdown" %}{% include "core/editor_assets.html" %}{% endif %}
+  {% if form.note %}<script type="module" src="{% static 'articles/assets/related-note-picker.js' %}"></script>{% endif %}
 {% endblock %}
 
 {% block content %}
@@ -29,7 +31,7 @@
         {{ form.body }}{{ form.body.errors }}
       </div>
       {% if form.note %}
-        <div class="stacked-form"><div>{{ form.note.label_tag }}{{ form.note }}{{ form.note.errors }}</div></div>
+        {% include "forums/related_note_picker.html" with field=form.note selected_note=form.selected_note only %}
       {% endif %}
       {% if form.is_bounty %}
         <div class="flex items-center gap-2">{{ form.is_bounty }}{{ form.is_bounty.label_tag }}{{ form.is_bounty.errors }}</div>

@@ -49,5 +49,38 @@
     </div></section>
   {% endif %}
 
-  {% if notifications %}<section class="card shadow-sm mt-4"><div class="card-body p-4"><h2 class="h5 mb-3">Notifikasi</h2>{% for notification in notifications %}<div class="d-flex flex-wrap justify-content-between gap-2 border-top py-2"><span>{{ notification.message }}</span><small class="text-secondary">{{ notification.created_at|date:"d M, H:i" }}</small></div>{% endfor %}</div></section>{% endif %}
+  {% if notifications %}
+    <section class="card shadow-sm mt-4" aria-label="Notifikasi">
+      <div class="card-body p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h2 class="h5 mb-0">Notifikasi ({{ unread_notification_count }})</h2>
+          <form method="post" action="{% url 'articles:notifications_read_all' %}">
+            {% csrf_token %}
+            <button class="btn btn-sm btn-outline-secondary" type="submit">Tandai semua dibaca</button>
+          </form>
+        </div>
+        {% for notification in notifications %}
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-top py-2">
+            <div>
+              <span>{{ notification.message }}</span>
+              <small class="d-block text-secondary">{{ notification.created_at|date:"d M, H:i" }}</small>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              {% if notification.get_target_url %}
+                <form method="post" action="{% url 'articles:notification_read' notification.pk %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="open" value="1">
+                  <button class="btn btn-sm btn-outline-primary" type="submit">Buka</button>
+                </form>
+              {% endif %}
+              <form method="post" action="{% url 'articles:notification_read' notification.pk %}">
+                {% csrf_token %}
+                <button class="btn btn-sm btn-outline-secondary" type="submit">Tandai dibaca</button>
+              </form>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
 {% endblock %}

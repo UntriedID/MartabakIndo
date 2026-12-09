@@ -1,0 +1,22 @@
+<div data-tag-picker data-search-url="{% url 'articles:tag_search' %}">
+  <label class="field-label" for="{{ field.id_for_label }}" data-tag-label>{{ field.label }}</label>
+  {{ field }}
+  <div data-tag-ui hidden>
+    <div class="relative">
+      <div class="tag-picker-field field" data-tag-field>
+        <div class="contents" data-tag-chips></div>
+        <input class="tag-picker-input" type="text" id="tag-query" autocomplete="off" placeholder="Cari atau ketik tag"
+          role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="tag-options"
+          aria-describedby="{{ field.auto_id }}_helptext{% if field.errors %} {{ field.auto_id }}_error{% endif %}"
+          {% if field.errors %}aria-invalid="true"{% endif %} data-tag-query>
+      </div>
+      <div class="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-md border border-line bg-paper shadow-md" data-search-menu hidden>
+        <p class="mb-0 px-3 py-2 text-sm text-muted" role="status" data-search-status></p>
+        <ul class="mb-0 max-h-56 list-none divide-y divide-line overflow-y-auto" id="tag-options"
+          role="listbox" aria-label="Saran tag" data-search-results></ul>
+      </div>
+    </div>
+  </div>
+  <p class="field-help mb-0" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</p>
+  {% if field.errors %}<div class="form-error text-sm">{{ field.errors }}</div>{% endif %}
+</div>

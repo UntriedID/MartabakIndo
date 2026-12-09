@@ -1,17 +1,5 @@
 export function mountWizard(form: HTMLFormElement) {
   const pages = [...form.querySelectorAll<HTMLElement>("[data-wizard-page]")];
-  const presetTags = form.querySelector<HTMLInputElement>("[data-preset-tags]");
-  form.querySelectorAll<HTMLButtonElement>("[data-tag-preset]").forEach((button) => {
-    button.addEventListener("click", () => {
-      if (!presetTags) return;
-      const tags = presetTags.value.split(",").map((tag) => tag.trim()).filter(Boolean);
-      const newTag = button.dataset.tagPreset;
-      if (!newTag) return;
-      if (!tags.some((tag) => tag.toLowerCase() === newTag.toLowerCase())) tags.push(newTag);
-      presetTags.value = tags.join(", ");
-      presetTags.focus();
-    });
-  });
   const indicators = [...document.querySelectorAll<HTMLElement>("[data-step-indicator]")];
   let currentStep = 1;
 

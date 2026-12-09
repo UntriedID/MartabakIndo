@@ -1,7 +1,7 @@
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
-from django.contrib.auth import SESSION_KEY
+from django.contrib.auth import SESSION_KEY, get_user_model
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
@@ -52,3 +52,66 @@ class AuthenticationTests(TestCase):
 
         self.assertNotIn(SESSION_KEY, self.client.session)
         self.assertFalse(CASIdentity.objects.exists())
+
+
+class ProfileAndPasswordTests(TestCase):
+    def test_profile_requires_login_and_updates_user_fields(self):
+        profile_url = reverse("account_profile")
+        self.assertEqual(self.client.get(profile_url).status_code, 302)
+
+        user = get_user_model().objects.create_user(
+            username="pembelajar",
+            password="Initial-Password-123",
+        )
+        self.client.force_login(user)
+        response = self.client.get(profile_url)
+        self.assertContains(response, user.username)
+        self.assertContains(response, reverse("account_password_change"))
+
+        updated = self.client.post(
+            profile_url,
+            {
+                "first_name": "Budi",
+                "last_name": "Santoso",
+                "email": "budi@example.com",
+            },
+        )
+        self.assertRedirects(updated, profile_url)
+        user.refresh_from_db()
+        self.assertEqual(user.first_name, "Budi")
+        self.assertEqual(user.last_name, "Santoso")
+        self.assertEqual(user.email, "budi@example.com")
+
+    def test_local_user_can_change_password_and_stays_signed_in(self):
+        old_password = "Old-Password-123"
+        new_password = "New-Password-456!"
+        user = get_user_model().objects.create_user(
+            username="lokal",
+            password=old_password,
+        )
+        self.client.force_login(user)
+
+        change_url = reverse("account_password_change")
+        response = self.client.post(
+            change_url,
+            {
+                "old_password": old_password,
+                "new_password1": new_password,
+                "new_password2": new_password,
+            },
+        )
+        self.assertRedirects(response, reverse("account_profile"))
+        user.refresh_from_db()
+        self.assertTrue(user.check_password(new_password))
+        self.assertIn(SESSION_KEY, self.client.session)
+
+    def test_unusable_password_user_is_redirected_from_password_change(self):
+        sso_user = get_user_model().objects.create_user(username="sso-only")
+        sso_user.set_unusable_password()
+        sso_user.save()
+        self.client.force_login(sso_user)
+
+        profile_page = self.client.get(reverse("account_profile"))
+        self.assertNotContains(profile_page, reverse("account_password_change"))
+        response = self.client.get(reverse("account_password_change"))
+        self.assertRedirects(response, reverse("account_profile"))

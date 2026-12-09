@@ -1,5 +1,6 @@
 from datetime import timedelta
 from pathlib import Path
+from uuid import UUID
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -9,8 +10,10 @@ from django.db.models import Avg, Count, F, Q, Sum
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.text import slugify
 from django.utils.timezone import now
+from django.views.decorators.cache import never_cache
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_POST, require_safe
 
@@ -20,6 +23,7 @@ from .forms import (
     CollectionForm,
     RatingForm,
     ReportForm,
+    SemesterFilterForm,
     StudyPostForm,
 )
 from .images import prepare_article_image, sync_article_images
@@ -48,7 +52,8 @@ def explore(request):
         .annotate(rating_average=Avg("ratings__value"), rating_count=Count("ratings"))
     )
     query = request.GET.get("q", "").strip()
-    semester = request.GET.get("semester", "").strip()[:80]
+    semester_filter = SemesterFilterForm(request.GET)
+    semester = semester_filter.cleaned_data["semester"] if semester_filter.is_valid() else None
     post_type = request.GET.get("type", "")
     academic_year = request.GET.get("year", "").strip()
     minimum_rating = request.GET.get("rating", "")
@@ -63,8 +68,12 @@ def explore(request):
             | Q(course__name__icontains=query)
             | Q(tags__name__icontains=query)
         )
-    if semester:
-        posts = posts.filter(semester__icontains=semester)
+    if semester is not None:
+        legacy_semester = str(semester)
+        if semester >= 0:
+            # Older ranges remain discoverable from either endpoint.
+            legacy_semester = rf"({semester}(\s*-\s*[0-9]+)?|[0-9]+\s*-\s*{semester})"
+        posts = posts.filter(semester__iregex=rf"^\s*(semester\s+)?{legacy_semester}\s*$")
     if post_type in StudyPost.PostType.values:
         posts = posts.filter(post_type=post_type)
     if academic_year:
@@ -116,14 +125,14 @@ def explore(request):
             "page_obj": page,
             "posts": page.object_list,
             "query": query,
-            "semester": semester,
+            "semester_filter": semester_filter,
             "post_types": StudyPost.PostType.choices,
             "selected_type": post_type,
             "academic_year": academic_year,
             "minimum_rating": minimum_rating,
             "rating_options": (1, 2, 3, 4, 5),
             "sort": sort,
-            "has_active_filters": any((query, semester, post_type, academic_year, minimum_rating)),
+            "has_active_filters": any((query, semester is not None, post_type, academic_year, minimum_rating)),
             "saved_ids": saved_ids,
             "query_string": query_params.urlencode(),
             "search_suggestions": search_suggestions,
@@ -157,7 +166,7 @@ def dashboard(request):
         downloads=Sum("download_count"),
     )
     collections = request.user.note_collections.prefetch_related("notes")
-    notifications = request.user.notifications.filter(is_read=False)[:5]
+    unread_notifications = request.user.notifications.filter(is_read=False).select_related("note")
     collection_form = CollectionForm()
     context = {
         "tab": tab,
@@ -170,7 +179,8 @@ def dashboard(request):
         "stats": stats,
         "collections": collections,
         "collection_form": collection_form,
-        "notifications": notifications,
+        "notifications": unread_notifications[:10],
+        "unread_notification_count": unread_notifications.count(),
     }
     return render(request, "articles/dashboard.html", context)
 
@@ -210,7 +220,12 @@ def edit_post(request, public_id):
     return render(
         request,
         "articles/upload_wizard.html",
-        {"form": form, "post": post, "page_title": "Edit catatan"},
+        {
+            "form": form,
+            "post": post,
+            "existing_files": post.files.all(),
+            "page_title": "Edit catatan",
+        },
     )
 
 
@@ -228,8 +243,25 @@ def save_note(form, user, action):
     post.save()
     sync_article_images(post, user)
     _save_tags(post, form.cleaned_data.get("tags_text", ""))
+    _sync_existing_files(
+        post,
+        form.cleaned_data.get("remove_file_ids", ()),
+        form.cleaned_data.get("existing_file_order", ()),
+    )
     _save_uploaded_files(post, form.cleaned_data.get("files", []))
     return post
+
+
+@never_cache
+@login_required
+@require_safe
+def search_tags(request):
+    query = request.GET.get("q", "").strip()[:40]
+    tags = Tag.objects.filter(notes__status=StudyPost.Status.PUBLISHED).exclude(name__contains=",")
+    if query:
+        tags = tags.filter(name__icontains=query)
+    names = tags.order_by("name").values_list("name", flat=True).distinct()[:10]
+    return JsonResponse({"results": list(names)})
 
 
 @login_required
@@ -333,12 +365,41 @@ def article_image(request, image_id):
 def _save_tags(post, raw_tags):
     tags = []
     for value in raw_tags.split(","):
-        name = value.strip()[:40]
-        slug = slugify(name)
-        if name and slug:
+        name = value.strip()
+        if not name:
+            continue
+        tag = Tag.objects.filter(name=name).first()
+        if tag is None and (slug := slugify(name)):
             tag, _ = Tag.objects.get_or_create(slug=slug, defaults={"name": name})
+        if tag is not None:
             tags.append(tag)
     post.tags.set(tags)
+
+
+def _sync_existing_files(post, remove_file_ids, existing_file_order):
+    if remove_file_ids:
+        post.files.filter(public_id__in=remove_file_ids).delete()
+    existing = list(post.files.all())
+    if not existing:
+        return
+    by_public_id = {note_file.public_id: note_file for note_file in existing}
+    ordered = []
+    seen = set()
+    for public_id in existing_file_order:
+        note_file = by_public_id.get(public_id)
+        if note_file is not None and public_id not in seen:
+            ordered.append(note_file)
+            seen.add(public_id)
+    for note_file in existing:
+        if note_file.public_id not in seen:
+            ordered.append(note_file)
+    changed = []
+    for index, note_file in enumerate(ordered):
+        if note_file.position != index:
+            note_file.position = index
+            changed.append(note_file)
+    if changed:
+        NoteFile.objects.bulk_update(changed, ["position"])
 
 
 def _save_uploaded_files(post, uploads):
@@ -380,6 +441,13 @@ def post_detail(request, public_id):
                     author=request.user,
                     defaults={"value": form.cleaned_data["value"]},
                 )
+                if created and note.author_id != request.user.id:
+                    Notification.objects.create(
+                        user=note.author,
+                        note=note,
+                        message=f"{request.user.get_username()} memberi nilai pada catatanmu.",
+                        target_url=note.get_absolute_url(),
+                    )
                 if request.headers.get("x-requested-with") == "XMLHttpRequest":
                     return JsonResponse(
                         {
@@ -390,12 +458,6 @@ def post_detail(request, public_id):
                         }
                     )
                 request.session[f"catetpacil_skip_view_{note.pk}"] = True
-                if created and note.author_id != request.user.id:
-                    Notification.objects.create(
-                        user=note.author,
-                        note=note,
-                        message=f"{request.user.get_username()} memberi nilai pada catatanmu.",
-                    )
                 messages.success(request, "Nilaimu berhasil disimpan.")
                 return redirect(note)
         elif action == "report":
@@ -410,9 +472,13 @@ def post_detail(request, public_id):
                 messages.success(request, "Laporan diterima. Terima kasih sudah membantu.")
                 return redirect(note)
         elif action == "collection":
-            collection_id = request.POST.get("collection")
+            raw_collection_id = request.POST.get("collection", "")
+            try:
+                collection_uuid = UUID(raw_collection_id)
+            except ValueError as exc:
+                raise Http404 from exc
             collection = get_object_or_404(
-                Collection, pk=collection_id, user=request.user
+                Collection, public_id=collection_uuid, user=request.user
             )
             CollectionItem.objects.get_or_create(collection=collection, note=note)
             messages.success(request, f"Catatan ditambahkan ke {collection.name}.")
@@ -532,16 +598,18 @@ def delete_post(request, public_id):
 
 @login_required
 def create_collection(request):
+    target = f"{reverse('articles:dashboard')}?tab=collections"
     if request.method == "POST":
-        form = CollectionForm(request.POST)
+        form = CollectionForm(request.POST, user=request.user)
         if form.is_valid():
             collection = form.save(commit=False)
             collection.user = request.user
             collection.save()
             messages.success(request, "Folder koleksi dibuat.")
-            return redirect("/dashboard/?tab=collections")
-        messages.error(request, "Nama folder belum valid. Coba gunakan nama lain.")
-    return redirect("/dashboard/?tab=collections")
+            return redirect(target)
+        error_message = next(iter(form.errors.get("name", ())), "Nama folder belum valid. Coba gunakan nama lain.")
+        messages.error(request, error_message)
+    return redirect(target)
 
 
 @login_required
@@ -560,5 +628,66 @@ def collection_detail(request, public_id):
     return render(
         request,
         "articles/collection_detail.html",
-        {"collection": collection, "notes": notes},
+        {
+            "collection": collection,
+            "notes": notes,
+            "rename_form": CollectionForm(instance=collection, user=request.user),
+        },
     )
+
+
+@login_required
+@require_POST
+def rename_collection(request, public_id):
+    collection = get_object_or_404(Collection, user=request.user, public_id=public_id)
+    form = CollectionForm(request.POST, instance=collection, user=request.user)
+    if form.is_valid():
+        form.save()
+        messages.success(request, "Nama folder diperbarui.")
+    else:
+        error_message = next(iter(form.errors.get("name", ())), "Nama folder belum valid. Coba gunakan nama lain.")
+        messages.error(request, error_message)
+    return redirect("articles:collection_detail", public_id=collection.public_id)
+
+
+@login_required
+@require_POST
+def delete_collection(request, public_id):
+    collection = get_object_or_404(Collection, user=request.user, public_id=public_id)
+    collection.delete()
+    messages.success(request, "Folder koleksi dihapus.")
+    return redirect(f"{reverse('articles:dashboard')}?tab=collections")
+
+
+@login_required
+@require_POST
+def remove_from_collection(request, public_id, note_id):
+    collection = get_object_or_404(Collection, user=request.user, public_id=public_id)
+    note = get_object_or_404(StudyPost, public_id=note_id)
+    CollectionItem.objects.filter(collection=collection, note=note).delete()
+    messages.success(request, "Catatan dikeluarkan dari folder.")
+    return redirect("articles:collection_detail", public_id=collection.public_id)
+
+
+@login_required
+@require_POST
+def mark_notification_read(request, notification_id):
+    notification = get_object_or_404(Notification, pk=notification_id, user=request.user)
+    if not notification.is_read:
+        notification.is_read = True
+        notification.save(update_fields=["is_read"])
+    if request.POST.get("open") == "1":
+        target = notification.get_target_url()
+        if target and url_has_allowed_host_and_scheme(
+            target, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+        ):
+            return redirect(target)
+    return redirect("articles:dashboard")
+
+
+@login_required
+@require_POST
+def mark_all_notifications_read(request):
+    request.user.notifications.filter(is_read=False).update(is_read=True)
+    messages.success(request, "Semua notifikasi ditandai sudah dibaca.")
+    return redirect("articles:dashboard")

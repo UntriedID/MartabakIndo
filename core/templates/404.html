@@ -1,0 +1,21 @@
+{% extends "core/base.html" %}
+
+{% block title %}Halaman tidak ditemukan · CatetPacil{% endblock %}
+
+{% block content %}
+  <div class="row justify-content-center py-5">
+    <div class="col-md-8 col-lg-6">
+      <section class="card border-0 shadow-sm">
+        <div class="card-body p-4 p-md-5 text-center">
+          <p class="text-primary fw-semibold small text-uppercase mb-1">404</p>
+          <h1 class="h3 fw-bold mb-2">Halaman tidak ditemukan</h1>
+          <p class="text-secondary mb-4">Halaman atau catatan yang kamu cari tidak tersedia atau sudah dipindahkan.</p>
+          <div class="d-flex flex-wrap justify-content-center gap-2">
+            <a class="btn btn-primary" href="{% url 'core:home' %}">Kembali ke beranda</a>
+            <a class="btn btn-outline-secondary" href="{% url 'articles:list' %}">Jelajahi catatan</a>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+{% endblock %}

@@ -37,6 +37,28 @@
       <section class="wizard-page" data-wizard-page="2">
         <h2 class="text-xl font-semibold">Masukkan catatanmu</h2><p class="text-muted">Unggah PDF hingga 50 MB atau tulis artikel langsung.</p>
         <div class="mt-4" data-file-section>
+          {% if existing_files %}
+            <div class="mb-4" data-existing-files>
+              <h3 class="field-label">Berkas PDF tersimpan</h3>
+              <ul class="divide-y divide-line mt-2" data-existing-file-list>
+                {% for file in existing_files %}
+                  <li class="flex flex-wrap items-center justify-between gap-2 py-2" data-existing-file-item>
+                    <input type="hidden" name="existing_file_order" value="{{ file.public_id }}">
+                    <a href="{% url 'articles:preview' post.public_id file.public_id %}" target="_blank" rel="noopener">{{ file.original_name }}</a>
+                    <div class="flex items-center gap-2">
+                      {% if existing_files|length > 1 %}
+                        <button type="button" class="button button-small" data-existing-move="up" aria-label="Naikkan {{ file.original_name }}" {% if forloop.first %}disabled{% endif %}>↑</button>
+                        <button type="button" class="button button-small" data-existing-move="down" aria-label="Turunkan {{ file.original_name }}" {% if forloop.last %}disabled{% endif %}>↓</button>
+                      {% endif %}
+                      <label class="inline-flex items-center gap-1 text-sm">
+                        <input type="checkbox" name="remove_files" value="{{ file.public_id }}"> Hapus
+                      </label>
+                    </div>
+                  </li>
+                {% endfor %}
+              </ul>
+            </div>
+          {% endif %}
           <label class="field-label" for="{{ form.files.id_for_label }}">File PDF</label>
           <div class="border border-line rounded p-3 bg-surface" data-drop-zone><p class="mb-2">Tarik PDF ke sini atau pilih dari perangkat.</p>{{ form.files }}<div class="field-help" data-file-hint>PDF maksimal 50 MB per file</div></div>
           {% if form.files.errors %}<div class="form-error text-sm mt-2">{{ form.files.errors }}</div>{% endif %}
@@ -86,9 +108,15 @@
         <div class="grid grid-cols-12 gap-3 mt-2">
           <div class="col-span-12 min-w-0"><label class="field-label" for="{{ form.title.id_for_label }}">Judul catatan</label>{{ form.title }}<small class="field-help text-muted text-right block" data-word-count-for="{{ form.title.id_for_label }}" data-word-limit="25" aria-live="polite">0/25 kata</small>{% if form.title.errors %}<div class="form-error text-sm">{{ form.title.errors }}</div>{% endif %}</div>
           <div class="col-span-12 min-w-0"><label class="field-label" for="{{ form.summary.id_for_label }}">Deskripsi singkat</label>{{ form.summary }}<small class="field-help text-muted text-right block" data-word-count-for="{{ form.summary.id_for_label }}" data-word-limit="450" aria-live="polite">0/450 kata</small>{% if form.summary.errors %}<div class="form-error text-sm">{{ form.summary.errors }}</div>{% endif %}</div>
-          <div class="col-span-12 min-w-0 md:col-span-6"><label class="field-label" for="{{ form.semester.id_for_label }}">Semester (boleh diisi bebas)</label>{{ form.semester }}{% if form.semester.errors %}<div class="form-error text-sm">{{ form.semester.errors }}</div>{% endif %}</div>
+          <div class="col-span-12 min-w-0 md:col-span-6">
+            <label class="field-label" for="{{ form.semester.id_for_label }}">{{ form.semester.label }}</label>{{ form.semester }}
+            {% if form.semester.help_text %}<p class="field-help" id="{{ form.semester.auto_id }}_helptext">{{ form.semester.help_text }}</p>{% endif %}
+            {% if form.semester.errors %}<div class="form-error text-sm">{{ form.semester.errors }}</div>{% endif %}
+          </div>
           <div class="col-span-12 min-w-0 md:col-span-6"><label class="field-label" for="{{ form.academic_year.id_for_label }}">Tahun ajaran</label>{{ form.academic_year }}{% if form.academic_year.errors %}<div class="form-error text-sm">{{ form.academic_year.errors }}</div>{% endif %}</div>
-          <div class="col-span-12 min-w-0"><label class="field-label" for="{{ form.tags_text.id_for_label }}">Tag</label>{{ form.tags_text }}<div class="field-help">{{ form.tags_text.help_text }}</div><div class="flex gap-2 mt-2"><button class="button button-small" type="button" data-tag-preset="Kuis">+ Kuis</button><button class="button button-small" type="button" data-tag-preset="UTS">+ UTS</button><button class="button button-small" type="button" data-tag-preset="UAS">+ UAS</button></div></div>
+          <div class="col-span-12 min-w-0">
+            {% include "articles/partials/tag_picker.html" with field=form.tags_text only %}
+          </div>
           <div class="col-span-12 min-w-0"><div class="notice mb-0"><strong>Sebelum dibagikan</strong><p class="text-sm mb-2">Pastikan catatanmu jelas dan tidak memuat data pribadi orang lain.</p><label class="inline-flex items-center gap-2">{{ form.rights_confirmed }} Saya berhak membagikan catatan ini</label><div class="field-help">Jangan unggah materi berhak cipta tanpa izin.</div>{% if form.rights_confirmed.errors %}<div class="form-error text-sm">{{ form.rights_confirmed.errors }}</div>{% endif %}</div></div>
         </div>
         <div class="flex flex-wrap justify-between gap-2 mt-4"><button class="button" type="button" data-step-back>← Kembali</button><div class="flex flex-wrap gap-2"><button class="button" type="submit" name="action" value="draft">Simpan draf</button><button class="button button-solid" type="submit" name="action" value="publish">Publikasikan ↗</button></div></div>

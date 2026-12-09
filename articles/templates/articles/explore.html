@@ -14,7 +14,9 @@
         <div class="card-body">
           <h2 class="h5 mb-3">Cari &amp; filter</h2>
           <div class="mb-3"><label class="form-label" for="filter-query">Kata pencarian</label><input id="filter-query" class="form-control" type="search" name="q" value="{{ query }}" placeholder="Judul, isi, atau tag" list="note-suggestions"><datalist id="note-suggestions">{% for suggestion in search_suggestions %}<option value="{{ suggestion }}">{% endfor %}</datalist></div>
-          <div class="mb-3"><label class="form-label" for="filter-semester">Semester (bebas)</label><input id="filter-semester" class="form-control" type="text" name="semester" value="{{ semester }}" placeholder="Contoh: semester 3 atau 3-4"></div>
+          {% with field=semester_filter.semester %}
+            <div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>
+          {% endwith %}
           <div class="mb-3"><label class="form-label" for="filter-type">Jenis catatan</label><select id="filter-type" name="type" class="form-select"><option value="">Semua jenis</option>{% for value,label in post_types %}<option value="{{ value }}" {% if selected_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
           <div class="mb-3"><label class="form-label" for="filter-year">Tahun ajaran</label><input id="filter-year" name="year" value="{{ academic_year }}" class="form-control" placeholder="Contoh: 2026/2027"></div>
           <div class="mb-3"><label class="form-label" for="filter-rating">Rating minimal</label><select id="filter-rating" name="rating" class="form-select"><option value="">Semua rating</option>{% for value in rating_options %}<option value="{{ value }}" {% if minimum_rating == value|stringformat:"s" %}selected{% endif %}>{{ value }} bintang ke atas</option>{% endfor %}</select></div>

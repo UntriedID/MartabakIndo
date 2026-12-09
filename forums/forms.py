@@ -6,6 +6,7 @@ from .models import BountySubmission, Comment, Reply, Thread
 
 
 MARKDOWN_BODY = {"class": "field", "data-editor-source": ""}
+LINKABLE_NOTES = StudyPost.objects.filter(status=StudyPost.Status.PUBLISHED)
 
 
 class CommentForm(forms.ModelForm):
@@ -25,6 +26,14 @@ class CommentForm(forms.ModelForm):
 
 
 class ThreadForm(forms.ModelForm):
+    note = forms.ModelChoiceField(
+        queryset=LINKABLE_NOTES.only("public_id", "title"),
+        to_field_name="public_id",
+        label="Catatan terkait",
+        required=False,
+        widget=forms.HiddenInput,
+    )
+
     class Meta:
         model = Thread
         fields = ("title", "body", "note", "is_bounty")
@@ -34,9 +43,16 @@ class ThreadForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         if self.instance.pk:
             self.fields.pop("is_bounty")
-        self.fields["note"].queryset = StudyPost.objects.filter(
-            status=StudyPost.Status.PUBLISHED
-        )
+        if not self.is_bound and self.instance.note_id:
+            self.initial["note"] = self.fields["note"].queryset.filter(
+                pk=self.instance.note_id,
+            ).first()
+
+    @property
+    def selected_note(self) -> StudyPost | None:
+        if self.is_bound:
+            return self.cleaned_data.get("note")
+        return self.initial.get("note")
 
 
 class ReplyForm(forms.ModelForm):

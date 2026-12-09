@@ -10,7 +10,7 @@ from PIL import Image
 
 from forums.models import Comment
 
-from .models import ArticleImage, StudyPost
+from .models import ArticleImage, Collection, NoteFile, Notification, Rating, StudyPost, Tag
 
 
 SOURCE = """
@@ -81,6 +81,21 @@ class ArticleTests(TestCase):
         cls.author = get_user_model().objects.create_user(username="penulis")
         cls.other = get_user_model().objects.create_user(username="pengunjung")
 
+    def test_note_detail_shows_one_download_form_per_file(self):
+        note = StudyPost.objects.create(
+            author=self.author, title="Catatan PDF",
+            post_type=StudyPost.PostType.PDF, status=StudyPost.Status.PUBLISHED,
+        )
+        files = [
+            NoteFile.objects.create(note=note, original_name=name, file=f"notes/{name}")
+            for name in ("catatan.pdf", "lampiran.pdf")
+        ]
+
+        response = self.client.get(note.get_absolute_url())
+        for attachment in files:
+            url = reverse("articles:download", args=[note.public_id, attachment.public_id])
+            self.assertContains(response, f'action="{url}"', count=1)
+
     def test_note_links_accept_only_stable_uuids(self):
         note = StudyPost.objects.create(author=self.author, title="Catatan publik", status=StudyPost.Status.PUBLISHED)
         draft = StudyPost.objects.create(author=self.author, title="Draf privat")
@@ -116,6 +131,114 @@ class ArticleTests(TestCase):
         self.assertContains(response, 'data-word-count-for="id_title" data-word-limit="25"')
         self.assertContains(response, 'data-word-count-for="id_summary" data-word-limit="450"')
         self.assertContains(response, '<textarea')
+
+    def test_tag_search_only_returns_names_used_on_published_notes(self):
+        url = reverse("articles:tag_search")
+        response = self.client.get(url)
+        self.assertRedirects(response, f"{reverse('account_login')}?next={url}")
+
+        public_tag = Tag.objects.create(name="Kuis Aljabar", slug="kuis-aljabar")
+        Tag.objects.create(name="Kuis Belum Dipakai", slug="kuis-belum-dipakai")
+        for status in StudyPost.Status.values:
+            note = StudyPost.objects.create(author=self.other, title=status, status=status)
+            note.tags.add(
+                public_tag if status == StudyPost.Status.PUBLISHED
+                else Tag.objects.create(name=f"Kuis {status}", slug=f"kuis-{status}"),
+            )
+        second_note = StudyPost.objects.create(
+            author=self.other, title="Catatan kedua", status=StudyPost.Status.PUBLISHED,
+        )
+        second_note.tags.add(public_tag)
+        self.client.force_login(self.author)
+        self.assertEqual(self.client.get(url).json(), {"results": [public_tag.name]})
+        self.assertEqual(self.client.get(url, {"q": "  ALJABAR  "}).json(), {"results": [public_tag.name]})
+        self.assertEqual(self.client.get(url, {"q": "belum"}).json(), {"results": []})
+        self.assertEqual(self.client.post(url).status_code, 405)
+
+        extra = Tag.objects.bulk_create([
+            Tag(name=f"Kuis {index}", slug=f"kuis-{index}") for index in range(12)
+        ])
+        second_note.tags.add(*extra)
+        self.assertEqual(len(self.client.get(url, {"q": "kuis"}).json()["results"]), 10)
+
+    def test_note_tag_input_reuses_existing_names_and_saves_new_tags(self):
+        existing = Tag.objects.create(name="Kuis Aljabar", slug="aljabar")
+        self.client.force_login(self.author)
+        create = reverse("articles:create")
+        self.assertContains(self.client.get(create), reverse("articles:tag_search"))
+        payload = {
+            "title": "Catatan bertag", "post_type": "article", "content": "Isi catatan",
+            "rights_confirmed": True, "action": "draft",
+        }
+        rejected = self.client.post(create, payload | {"tags_text": "a" * 41})
+        self.assertContains(rejected, "Setiap tag maksimal 40 karakter.")
+        self.assertFalse(StudyPost.objects.exists())
+
+        self.assertEqual(self.client.post(create, payload | {"tags_text": "Kuis Aljabar, UTS,"}).status_code, 302)
+        note = StudyPost.objects.get()
+        self.assertEqual(set(note.tags.all()), {existing, Tag.objects.get(slug="uts")})
+        edit = reverse("articles:edit", args=[note.public_id])
+        self.assertContains(self.client.get(edit), 'value="Kuis Aljabar, UTS"')
+        self.assertEqual(self.client.post(edit, payload | {"tags_text": "UTS"}).status_code, 302)
+        self.assertEqual(list(note.tags.values_list("name", flat=True)), ["UTS"])
+
+    def test_note_semester_rejects_free_text_and_preserves_legacy_values_on_edit(self):
+        self.client.force_login(self.author)
+        create = reverse("articles:create")
+        payload = {
+            "title": "Catatan semester", "post_type": "article", "content": "Isi catatan",
+            "rights_confirmed": True, "action": "draft",
+        }
+        self.assertContains(self.client.get(create), 'type="number" name="semester"')
+        for value in ("Semester 3", "3-4", "3.5", "3.0", "3e1"):
+            with self.subTest(value=value):
+                rejected = self.client.post(create, payload | {"semester": value})
+                self.assertTrue(rejected.context["form"].has_error("semester", "invalid"))
+        self.assertFalse(StudyPost.objects.exists())
+
+        self.assertEqual(self.client.post(create, payload | {"semester": "+026"}).status_code, 302)
+        note = StudyPost.objects.get()
+        self.assertEqual(note.semester, "26")
+        note.semester = "Semester 3-4"
+        note.save(update_fields=["semester"])
+        edit = reverse("articles:edit", args=[note.public_id])
+        self.assertContains(self.client.get(edit), "Semester lama adalah Semester 3-4.")
+        self.assertEqual(self.client.post(edit, payload | {"semester": ""}).status_code, 302)
+        note.refresh_from_db()
+        self.assertEqual(note.semester, "Semester 3-4")
+        self.assertEqual(self.client.post(edit, payload | {"semester": "0"}).status_code, 302)
+        note.refresh_from_db()
+        self.assertEqual(note.semester, "0")
+
+    def test_explore_filters_by_whole_semester_number(self):
+        for semester in ("3", "13", "-3", "Semester 3", "Semester 3-4", "0"):
+            StudyPost.objects.create(
+                author=self.author, title=f"Catatan {semester}", semester=semester,
+                status=StudyPost.Status.PUBLISHED,
+            )
+        explore = reverse("articles:list")
+        response = self.client.get(explore, {"semester": "3"})
+        self.assertContains(response, 'type="number" name="semester"')
+        self.assertSetEqual({note.semester for note in response.context["posts"]}, {"3", "Semester 3", "Semester 3-4"})
+        for value, expected in (("0", {"0"}), ("-3", {"-3"}), ("4", {"Semester 3-4"})):
+            with self.subTest(value=value):
+                response = self.client.get(explore, {"semester": value})
+                self.assertSetEqual({note.semester for note in response.context["posts"]}, expected)
+        self.assertContains(self.client.get(explore, {"semester": "3-4"}), "Masukkan angka bulat untuk semester.")
+
+    def test_note_admin_uses_the_same_semester_validation(self):
+        staff = get_user_model().objects.create_superuser(username="semester-admin")
+        self.client.force_login(staff)
+        add = reverse("admin:articles_studypost_add")
+        self.assertContains(self.client.get(add), 'type="number" name="semester"')
+        payload = {
+            "author": staff.pk, "title": "Catatan admin", "post_type": "article",
+            "content_format": "markdown", "status": "draft",
+        }
+        rejected = self.client.post(add, payload | {"semester": "bebas"})
+        self.assertTrue(rejected.context["adminform"].form.has_error("semester", "invalid"))
+        self.assertEqual(self.client.post(add, payload | {"semester": "12"}).status_code, 302)
+        self.assertEqual(StudyPost.objects.get().semester, "12")
 
     def test_table_of_contents_uses_rendered_headings_and_unique_anchors(self):
         post = StudyPost.objects.create(
@@ -235,7 +358,7 @@ class ArticleTests(TestCase):
         payload = {
             "title": title,
             "post_type": "article",
-            "semester": "Semester 3",
+            "semester": "3",
             "academic_year": "2026/2027",
             "summary": summary,
             "content": "Isi catatan",
@@ -276,7 +399,7 @@ class ArticleTests(TestCase):
         self.client.force_login(self.author)
         payload = {
             "title": "Contoh Markdown", "post_type": "article",
-            "semester": "Semester 3-4", "rights_confirmed": True, "content": SOURCE,
+            "semester": "3", "rights_confirmed": True, "content": SOURCE,
             "tags_text": "Topik Catatan",
         }
         create_url = reverse("articles:create")
@@ -332,7 +455,7 @@ class ArticleTests(TestCase):
         self.assertNotContains(self.client.get(reverse("articles:edit", args=[post.public_id])), "data-visual-editor")
         saved = self.client.post(reverse("articles:create"), {
             "title": "PDF", "post_type": "pdf",
-            "semester": "Semester 3-4", "rights_confirmed": True, "action": "draft",
+            "semester": "3", "rights_confirmed": True, "action": "draft",
             "files": SimpleUploadedFile("test.pdf", b"%PDF-1.5\n", content_type="application/pdf"),
         })
         self.assertEqual(saved.status_code, 302, saved.context and saved.context["form"].errors)
@@ -393,10 +516,150 @@ class ArticleTests(TestCase):
         self.client.force_login(self.author, backend="django_cas_ng.backends.CASBackend")
         response = self.client.post(reverse("articles:create"), {
             "title": "Artikel SSO", "post_type": "article",
-            "semester": "Semester 3-4", "rights_confirmed": True, "action": "publish",
+            "semester": "3", "rights_confirmed": True, "action": "publish",
             "content": "# Artikel SSO",
         })
         note = StudyPost.objects.get()
         self.assertRedirects(response, reverse("articles:detail", args=[note.public_id]))
         self.assertEqual(note.author, self.author)
         self.assertEqual(note.status, StudyPost.Status.PUBLISHED)
+
+    def test_notifications_created_on_rating_and_can_be_marked_read(self):
+        note = StudyPost.objects.create(
+            author=self.author, title="Catatan Bernilai", status=StudyPost.Status.PUBLISHED,
+        )
+        self.client.force_login(self.other)
+        self.client.post(
+            note.get_absolute_url(),
+            {"action": "rate", "value": "5"},
+            headers={"X-Requested-With": "XMLHttpRequest"},
+        )
+        ajax_notification = Notification.objects.get(user=self.author)
+        self.assertEqual(ajax_notification.get_target_url(), note.get_absolute_url())
+
+        ajax_notification.delete()
+        Rating.objects.filter(note=note, author=self.other).delete()
+
+        self.client.post(note.get_absolute_url(), {"action": "rate", "value": "4"})
+        notification = Notification.objects.get(user=self.author)
+        self.assertFalse(notification.is_read)
+
+        read_url = reverse("articles:notification_read", args=[notification.pk])
+        self.assertEqual(self.client.get(read_url).status_code, 405)
+        self.assertEqual(self.client.post(read_url).status_code, 404)
+
+        self.client.force_login(self.author)
+        dashboard = self.client.get(reverse("articles:dashboard"))
+        self.assertContains(dashboard, notification.message)
+
+        opened = self.client.post(read_url, {"open": "1"})
+        self.assertRedirects(opened, note.get_absolute_url())
+        notification.refresh_from_db()
+        self.assertTrue(notification.is_read)
+
+        extra = Notification.objects.create(
+            user=self.author, note=note, message="Notifikasi tambahan",
+        )
+        self.client.post(reverse("articles:notifications_read_all"))
+        extra.refresh_from_db()
+        self.assertTrue(extra.is_read)
+
+    def test_collection_crud_and_uuid_enforcement(self):
+        note = StudyPost.objects.create(
+            author=self.author, title="Catatan Folder", status=StudyPost.Status.PUBLISHED,
+        )
+        self.client.force_login(self.author)
+        create_url = reverse("articles:collection_create")
+        self.client.post(create_url, {"name": "Persiapan UTS"})
+        collection = Collection.objects.get(user=self.author)
+
+        duplicate = self.client.post(create_url, {"name": "Persiapan UTS"}, follow=True)
+        self.assertContains(duplicate, "Kamu sudah punya folder dengan nama ini.")
+        self.assertEqual(Collection.objects.filter(user=self.author).count(), 1)
+
+        self.assertEqual(
+            self.client.post(note.get_absolute_url(), {"action": "collection", "collection": str(collection.pk)}).status_code,
+            404,
+        )
+        self.client.post(
+            note.get_absolute_url(),
+            {"action": "collection", "collection": str(collection.public_id)},
+        )
+        detail_url = reverse("articles:collection_detail", args=[collection.public_id])
+        self.assertContains(self.client.get(detail_url), note.title)
+
+        other_client = Client()
+        other_client.force_login(self.other)
+        rename_url = reverse("articles:collection_rename", args=[collection.public_id])
+        remove_url = reverse("articles:collection_remove_note", args=[collection.public_id, note.public_id])
+        delete_url = reverse("articles:collection_delete", args=[collection.public_id])
+        for url in (detail_url, rename_url, remove_url, delete_url):
+            self.assertEqual(other_client.post(url, {"name": "Diambil"}).status_code, 404)
+
+        self.client.post(rename_url, {"name": "Persiapan UAS"})
+        collection.refresh_from_db()
+        self.assertEqual(collection.name, "Persiapan UAS")
+
+        self.client.post(remove_url)
+        self.assertFalse(collection.notes.exists())
+
+        self.client.post(delete_url)
+        self.assertFalse(Collection.objects.filter(pk=collection.pk).exists())
+
+    @override_settings(STORAGES={
+        "default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    })
+    def test_edit_pdf_can_reorder_and_delete_existing_files(self):
+        note = StudyPost.objects.create(
+            author=self.author,
+            title="Kumpulan PDF",
+            post_type=StudyPost.PostType.PDF,
+            status=StudyPost.Status.PUBLISHED,
+        )
+        first = NoteFile.objects.create(
+            note=note,
+            file=SimpleUploadedFile("satu.pdf", b"%PDF-1.5\nfirst", content_type="application/pdf"),
+            original_name="satu.pdf",
+            position=0,
+        )
+        second = NoteFile.objects.create(
+            note=note,
+            file=SimpleUploadedFile("dua.pdf", b"%PDF-1.5\nsecond", content_type="application/pdf"),
+            original_name="dua.pdf",
+            position=1,
+        )
+        self.client.force_login(self.author)
+        edit_url = reverse("articles:edit", args=[note.public_id])
+
+        page = self.client.get(edit_url)
+        self.assertContains(page, "satu.pdf")
+        self.assertContains(page, "dua.pdf")
+
+        base_payload = {
+            "title": note.title,
+            "post_type": "pdf",
+            "rights_confirmed": True,
+            "action": "publish",
+        }
+        invalid = self.client.post(
+            edit_url,
+            base_payload | {"remove_files": [str(first.public_id), str(second.public_id)]},
+        )
+        self.assertEqual(invalid.context["form"].errors["files"][0], "Pilih setidaknya satu file PDF.")
+        self.assertEqual(note.files.count(), 2)
+
+        with self.captureOnCommitCallbacks(execute=True):
+            reordered = self.client.post(
+                edit_url,
+                base_payload
+                | {
+                    "existing_file_order": [str(second.public_id), str(first.public_id)],
+                    "remove_files": [str(first.public_id)],
+                },
+            )
+        self.assertRedirects(reordered, note.get_absolute_url())
+        self.assertFalse(NoteFile.objects.filter(pk=first.pk).exists())
+        self.assertFalse(default_storage.exists(first.file.name))
+        second.refresh_from_db()
+        self.assertEqual(second.position, 0)

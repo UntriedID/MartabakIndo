@@ -245,8 +245,19 @@ class Notification(models.Model):
         StudyPost, on_delete=models.CASCADE, null=True, blank=True
     )
     message = models.CharField(max_length=240)
+    target_url = models.CharField(max_length=255, blank=True)
     is_read = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ("-created_at",)
+
+    def __str__(self) -> str:
+        return f"Notifikasi untuk {self.user}: {self.message[:40]}"
+
+    def get_target_url(self) -> str:
+        if self.target_url:
+            return self.target_url
+        if self.note_id:
+            return self.note.get_absolute_url()
+        return ""

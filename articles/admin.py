@@ -1,11 +1,14 @@
 from django.contrib import admin
 
+from .forms import StudyPostSemesterForm
 from .images import sync_article_images
 from .models import (
+    ArticleImage,
     Bookmark,
     Collection,
     Course,
     NoteFile,
+    Notification,
     Rating,
     Report,
     Semester,
@@ -38,6 +41,7 @@ class ReportAdmin(admin.ModelAdmin):
 
 @admin.register(StudyPost)
 class StudyPostAdmin(admin.ModelAdmin):
+    form = StudyPostSemesterForm
     list_display = (
         "title",
         "post_type",
@@ -71,6 +75,21 @@ class CourseAdmin(admin.ModelAdmin):
     list_display = ("code", "name", "semester")
     list_filter = ("semester",)
     search_fields = ("code", "name")
+
+
+@admin.register(ArticleImage)
+class ArticleImageAdmin(admin.ModelAdmin):
+    list_display = ("id", "uploader", "note", "is_embedded", "created_at")
+    list_filter = ("is_embedded", "created_at")
+    readonly_fields = ("created_at", "updated_at")
+
+
+@admin.register(Notification)
+class NotificationAdmin(admin.ModelAdmin):
+    list_display = ("user", "note", "message", "is_read", "created_at")
+    list_filter = ("is_read", "created_at")
+    search_fields = ("user__username", "message")
+    readonly_fields = ("created_at",)
 
 
 admin.site.register(Semester)

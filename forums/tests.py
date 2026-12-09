@@ -6,7 +6,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from PIL import Image
 
-from articles.models import StudyPost
+from articles.models import Notification, StudyPost
 
 from .models import BodyFormat, BountySubmission, Comment, Reply, Thread
 
@@ -124,9 +124,62 @@ class ForumTests(TestCase):
         self.assertNotContains(self.client.get(thread.get_absolute_url()), note.title)
         self.client.force_login(self.reader)
         response = self.client.post(reverse("forums:create"), {
-            "title": "Judul", "body": "Isi", "note": note.pk,
+            "title": "Judul", "body": "Isi", "note": note.public_id,
         })
         self.assertTrue(response.context["form"].errors["note"])
+
+    def test_related_note_search_returns_only_bounded_public_title_matches(self):
+        url = reverse("forums:related_note_search")
+        self.assertRedirects(self.client.get(url), f"{reverse('account_login')}?next={url}")
+        matching = StudyPost.objects.create(
+            author=self.author, title="A Aljabar", status=StudyPost.Status.PUBLISHED,
+        )
+        for status in (StudyPost.Status.DRAFT, StudyPost.Status.HIDDEN):
+            StudyPost.objects.create(author=self.author, title=f"Aljabar {status}", status=status)
+        latest = StudyPost.objects.create(
+            author=self.author, title="Kalkulus", content="Aljabar", status=StudyPost.Status.PUBLISHED,
+        )
+        self.client.force_login(self.author)
+        self.assertEqual(self.client.get(url, {"q": "  ALJABAR  "}).json(), {
+            "results": [{"public_id": str(matching.public_id), "title": matching.title}],
+        })
+        self.assertEqual(self.client.get(url).json(), {"results": [
+            {"public_id": str(latest.public_id), "title": latest.title},
+            {"public_id": str(matching.public_id), "title": matching.title},
+        ]})
+        self.assertEqual(self.client.post(url).status_code, 405)
+
+        StudyPost.objects.bulk_create([
+            StudyPost(author=self.author, title=f"Aljabar {index}", status=StudyPost.Status.PUBLISHED)
+            for index in range(12)
+        ])
+        self.assertEqual(len(self.client.get(url, {"q": "aljabar"}).json()["results"]), 10)
+        self.assertEqual(len(self.client.get(url).json()["results"]), 10)
+
+    def test_related_note_picker_preserves_and_clears_selection(self):
+        note = StudyPost.objects.create(
+            author=self.author, title="Catatan terpilih", status=StudyPost.Status.PUBLISHED,
+        )
+        self.client.force_login(self.reader)
+        create = reverse("forums:create")
+        create_page = self.client.get(create)
+        self.assertContains(create_page, 'role="combobox"')
+        self.assertContains(create_page, reverse("forums:related_note_search"))
+        self.assertNotContains(create_page, note.title)
+        data = {"title": "Topik baru", "body": "Isi", "note": str(note.public_id)}
+        invalid = self.client.post(create, data | {"title": ""})
+        self.assertContains(invalid, f'value="{note.public_id}"')
+        self.assertContains(invalid, note.title)
+
+        created = self.client.post(create, data)
+        thread = Thread.objects.get()
+        self.assertRedirects(created, thread.get_absolute_url())
+        self.assertEqual(thread.note_id, note.pk)
+        edit = reverse("forums:edit", args=[thread.public_id])
+        self.assertContains(self.client.get(edit), f'value="{note.public_id}"')
+        self.assertRedirects(self.client.post(edit, data | {"note": ""}), thread.get_absolute_url())
+        thread.refresh_from_db()
+        self.assertIsNone(thread.note_id)
 
     def test_forum_uses_shared_editor_and_isolates_markdown_anchors(self):
         self.client.force_login(self.author)
@@ -177,13 +230,20 @@ class ForumTests(TestCase):
         note_page = self.client.get(note_url)
         self.assertContains(note_page, f'href="#diskusi-{anchor}"')
         self.assertContains(note_page, f'href="{note_url}?bagian={anchor}#comment-form"')
+        self.assertNotContains(note_page, "data-discussion-entries")
         self.assertContains(self.client.get(note_url, {"bagian": anchor}), f'name="heading" value="{anchor}"')
         comment_url = reverse("forums:add_comment", args=[note.public_id])
         self.client.post(comment_url, {"body": "Salah", "heading": "bagian-lain"})
         self.assertFalse(Comment.objects.exists())
         self.client.post(comment_url, {"body": "Diskusi catatan", "heading": anchor})
         self.assertEqual(Comment.objects.get().heading_anchor, anchor)
-        self.assertContains(self.client.get(note_url), "Diskusi bagian Bagian satu (1)")
+        note_page = self.client.get(note_url)
+        self.assertContains(note_page, '<details data-discussion-entries>')
+        self.assertContains(note_page, 'aria-label="1 komentar di bagian Bagian satu">1 komentar</summary>')
+        self.client.logout()
+        guest_page = self.client.get(note_url, {"bagian": anchor})
+        self.assertContains(guest_page, 'id="comment-form"')
+        self.assertContains(guest_page, f'?next={note_url}%3Fbagian%3D{anchor}%23comment-form')
         note.content = "## Bagian baru"
         note.save()
         self.assertContains(self.client.get(note_url), "Bagian sebelumnya · Bagian satu")
@@ -256,3 +316,64 @@ class ForumTests(TestCase):
         self.client.post(reverse("forums:edit", args=[thread.public_id]), {"title": "Gambar", "body": "Gambar dihapus"})
         self.client.logout()
         self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_comment_reply_uses_public_id_and_triggers_notifications(self):
+        note = StudyPost.objects.create(
+            author=self.author, title="Catatan Diskusi", status=StudyPost.Status.PUBLISHED,
+        )
+        parent_comment = Comment.objects.create(
+            note=note, author=self.reader, body="Komentar awal",
+        )
+        add_url = reverse("forums:add_comment", args=[note.public_id])
+
+        self.client.force_login(self.staff)
+        numeric_attempt = self.client.post(
+            add_url, {"body": "Balasan numerik", "parent": str(parent_comment.pk)},
+        )
+        self.assertEqual(numeric_attempt.status_code, 404)
+
+        self.client.post(
+            add_url, {"body": "Balasan valid", "parent": str(parent_comment.public_id)},
+        )
+        self.assertTrue(
+            Notification.objects.filter(user=self.author, note=note).exists()
+        )
+        reply_notif = Notification.objects.get(user=self.reader, note=note)
+        self.assertIn("membalas komentarmu", reply_notif.message)
+
+    def test_forum_reply_and_bounty_events_create_notifications(self):
+        thread = Thread.objects.create(
+            author=self.author, title="Topik Tanya", body="Pertanyaan",
+        )
+        self.client.force_login(self.reader)
+        self.client.post(
+            reverse("forums:reply", args=[thread.public_id]),
+            {"body": "Ini jawabannya."},
+        )
+        reply_notif = Notification.objects.get(user=self.author)
+        self.assertIn("membalas topikmu", reply_notif.message)
+
+        bounty = Thread.objects.create(
+            author=self.author, title="Bounty Soal", body="Cari catatan", is_bounty=True,
+        )
+        public_note = StudyPost.objects.create(
+            author=self.reader, title="Catatan Jawaban", status=StudyPost.Status.PUBLISHED,
+        )
+        self.client.post(
+            reverse("forums:bounty_submit", args=[bounty.public_id]),
+            {"note": public_note.pk},
+        )
+        submission = BountySubmission.objects.get(thread=bounty, note=public_note)
+        self.assertTrue(
+            Notification.objects.filter(
+                user=self.author, note=public_note, target_url=f"{bounty.get_absolute_url()}#bounty",
+            ).exists()
+        )
+
+        self.client.force_login(self.author)
+        self.client.post(
+            reverse("forums:bounty_review", args=[bounty.public_id, submission.public_id]),
+            {"status": "accepted", "review_comment": "Bagus dan lengkap."},
+        )
+        review_notif = Notification.objects.get(user=self.reader, note=public_note)
+        self.assertIn("diterima", review_notif.message)

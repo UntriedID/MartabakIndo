@@ -1,7 +1,7 @@
 [project]
 name = "martabakindo"
 version = "0.1.0"
-description = "Gak tau ini projects apa"
+description = "CatetPacil — aplikasi Django untuk berbagi catatan kuliah Fasilkom UI"
 readme = "README.md"
 authors = [
     { name = "Leonard Parewang", email = "parewangleonard@gmail.com" }
@@ -10,7 +10,6 @@ requires-python = ">=3.12.7"
 dependencies = [
     "django>=6.1.3",
     "django-cas-ng>=5.1.2",
-    "django-unfold>=0.110.1",
     "latex2mathml>=3.81.1",
     "markdown-it-py>=4.3.0",
     "mdit-py-plugins>=0.7.0",

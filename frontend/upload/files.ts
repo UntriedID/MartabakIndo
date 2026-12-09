@@ -1,4 +1,32 @@
 export function mountFileUpload(form: HTMLFormElement) {
+  const existingList = form.querySelector<HTMLElement>("[data-existing-file-list]");
+  if (existingList) {
+    const syncExistingMoveButtons = () => {
+      const items = [...existingList.querySelectorAll<HTMLElement>("[data-existing-file-item]")];
+      items.forEach((item, index) => {
+        const up = item.querySelector<HTMLButtonElement>('[data-existing-move="up"]');
+        const down = item.querySelector<HTMLButtonElement>('[data-existing-move="down"]');
+        if (up) up.disabled = index === 0;
+        if (down) down.disabled = index === items.length - 1;
+      });
+    };
+    existingList.addEventListener("click", (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const button = target.closest<HTMLButtonElement>("[data-existing-move]");
+      if (!button) return;
+      const item = button.closest<HTMLElement>("[data-existing-file-item]");
+      if (!item) return;
+      if (button.dataset.existingMove === "up" && item.previousElementSibling) {
+        existingList.insertBefore(item, item.previousElementSibling);
+      } else if (button.dataset.existingMove === "down" && item.nextElementSibling) {
+        existingList.insertBefore(item.nextElementSibling, item);
+      }
+      syncExistingMoveButtons();
+    });
+    syncExistingMoveButtons();
+  }
+
   const fileInput = form.querySelector<HTMLInputElement>("[data-file-input]");
   const fileList = form.querySelector("[data-file-list]");
   const dropZone = form.querySelector<HTMLElement>("[data-drop-zone]");

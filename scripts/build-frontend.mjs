@@ -18,6 +18,7 @@ const entryPoints = {
   reader: "frontend/reader.ts",
   upload: "frontend/upload/index.ts",
   editor: "frontend/editor/index.ts",
+  "related-note-picker": "frontend/related-note-picker.ts",
 };
 const { outputFiles } = await build({
   absWorkingDir: project,

@@ -1,0 +1,19 @@
+{% for section in sections %}
+  <div id="diskusi-{{ section.anchor }}" class="article-section-discussion" data-inline-heading="{{ section.anchor }}">
+    {% if section.entries %}
+      <details data-discussion-entries>
+        <summary aria-label="{{ section.entries|length }} komentar di bagian {{ section.title }}">{{ section.entries|length }} komentar</summary>
+        <div class="article-section-comments">
+          <div class="divide-y divide-line">
+            {% for entry in section.entries %}
+              {% include "articles/partials/comment.html" with entry=entry %}
+            {% endfor %}
+          </div>
+          <a class="article-section-comment-link" href="{{ reply_url }}?bagian={{ section.anchor|urlencode }}#comment-form" aria-label="Komentari bagian {{ section.title }}">Komentari</a>
+        </div>
+      </details>
+    {% else %}
+      <a class="article-section-comment-link" href="{{ reply_url }}?bagian={{ section.anchor|urlencode }}#comment-form" aria-label="Komentari bagian {{ section.title }}">Komentari</a>
+    {% endif %}
+  </div>
+{% endfor %}

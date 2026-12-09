@@ -27,6 +27,7 @@ class Comment(models.Model):
     heading_anchor = models.TextField(blank=True)
     heading_title = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ("created_at",)

@@ -178,9 +178,9 @@ body.is-focus-mode > footer {
 }
 
 .home-illustration::before {
-  width: 78%;
+  width: 72%;
   aspect-ratio: 1;
-  background: radial-gradient(circle, rgb(255 255 255 / 80%) 0 45%, rgb(132 120 235 / 13%) 46% 47%, transparent 48%);
+  background-color: var(--home-art-background);
 }
 
 .home-illustration::after {
@@ -559,84 +559,62 @@ body input[type="checkbox"], body input[type="radio"] { accent-color: var(--bs-p
   .hero-mascot { max-width: 18rem; }
 }
 
-/* Default and light theme share the same palette; only the empty state differs. */
 :root {
-  --home-hero-background: radial-gradient(circle at 78% 18%, rgb(255 255 255 / 82%), transparent 24%), radial-gradient(circle at 8% 100%, rgb(255 219 122 / 26%), transparent 28%), linear-gradient(132deg, #f0edff, #edf5ff 58%, #fff8e8);
+  --home-hero-background: #edf1ff;
   --home-hero-color: #25283b;
   --home-secondary-color: #5e6878;
   --home-hero-border: rgb(81 71 217 / 10%);
   --home-search-background: rgb(255 255 255 / 95%);
   --home-search-border: rgb(81 71 217 / 15%);
+  --home-search-button: #5147d9;
+  --home-search-button-color: #fff;
   --home-orbit-color: rgb(82 78 190 / 14%);
-  --home-art-glow: radial-gradient(circle, rgb(255 255 255 / 84%) 0 45%, rgb(132 120 235 / 13%) 46% 47%, transparent 48%);
-  --home-empty-background: linear-gradient(145deg, rgb(255 255 255 / 95%), rgb(242 240 255 / 84%));
+  --home-art-background: #f8f9ff;
+  --home-empty-background: #f5f3ff;
   --home-empty-color: #25283b;
   --home-empty-border: rgb(81 71 217 / 22%);
   --home-choice-background: #eff6fd;
   --home-choice-muted: #5e6878;
-  --home-accent-gradient: linear-gradient(100deg, #5147d9, #2577cf 68%, #2f9b94);
+  --home-hero-accent: #5147d9;
 }
 
-:root[data-theme="light"] {
-  --home-empty-background: linear-gradient(145deg, #fff, #f2f0ff);
-}
-
-:root[data-theme="dark"] {
-  --home-hero-background: radial-gradient(circle at 78% 18%, rgb(225 230 235 / 10%), transparent 25%), radial-gradient(circle at 8% 100%, rgb(170 180 188 / 9%), transparent 30%), linear-gradient(132deg, #1d2024, #25292d 58%, #2a2d31);
+:root[data-theme="dark"],
+:root[data-theme="system"][data-bs-theme="dark"] {
+  --home-hero-background: #25292d;
   --home-hero-color: #f1f3f5;
   --home-secondary-color: #c2c8ce;
   --home-hero-border: rgb(220 226 231 / 18%);
   --home-search-background: #25292d;
   --home-search-border: #51585f;
-  --home-search-button: linear-gradient(120deg, #d7dde2, #98a3ab);
+  --home-search-button: #d7dde2;
   --home-search-button-color: #202327;
   --home-orbit-color: rgb(220 226 231 / 18%);
-  --home-art-glow: radial-gradient(circle, rgb(52 57 62 / 96%) 0 45%, rgb(220 226 231 / 13%) 46% 47%, transparent 48%);
-  --home-empty-background: linear-gradient(145deg, #22262a, #2b2f33);
+  --home-art-background: #34393e;
+  --home-empty-background: #22262a;
   --home-empty-color: #f1f3f5;
   --home-empty-border: rgb(220 226 231 / 30%);
   --home-choice-background: #343a40;
   --home-choice-muted: #d0d5d9;
-  --home-accent-gradient: linear-gradient(100deg, #e0e4e8, #aeb7bf 68%, #f2f4f5);
+  --home-hero-accent: #e0e4e8;
 }
 
 :root[data-theme="mocha"] {
-  --home-hero-background: radial-gradient(circle at 78% 18%, rgb(203 166 247 / 17%), transparent 25%), radial-gradient(circle at 8% 100%, rgb(148 226 213 / 9%), transparent 30%), linear-gradient(132deg, #26243a, #2b2b42 58%, #323047);
+  --home-hero-background: #2b2b42;
   --home-hero-color: #f0eef9;
   --home-secondary-color: #c5c3d8;
   --home-hero-border: rgb(203 166 247 / 25%);
   --home-search-background: #302f45;
   --home-search-border: #585b70;
-  --home-search-button: linear-gradient(120deg, #cba6f7, #89b4fa);
+  --home-search-button: #cba6f7;
   --home-search-button-color: #1e1e2e;
   --home-orbit-color: rgb(203 166 247 / 23%);
-  --home-art-glow: radial-gradient(circle, rgb(58 54 83 / 96%) 0 45%, rgb(203 166 247 / 20%) 46% 47%, transparent 48%);
-  --home-empty-background: linear-gradient(145deg, #29283e, #34324a);
+  --home-art-background: #3a3653;
+  --home-empty-background: #29283e;
   --home-empty-color: #f0eef9;
   --home-empty-border: rgb(203 166 247 / 35%);
   --home-choice-background: #3a3653;
   --home-choice-muted: #d0cde1;
-  --home-accent-gradient: linear-gradient(100deg, #d9c2ff, #a6b9ff 68%, #94e2d5);
-}
-
-:root[data-theme="dark"],
-:root[data-theme="system"][data-bs-theme="dark"] {
-  --home-hero-background: radial-gradient(circle at 78% 18%, rgb(225 230 235 / 10%), transparent 25%), radial-gradient(circle at 8% 100%, rgb(170 180 188 / 9%), transparent 30%), linear-gradient(132deg, #1d2024, #25292d 58%, #2a2d31);
-  --home-hero-color: #f1f3f5;
-  --home-secondary-color: #c2c8ce;
-  --home-hero-border: rgb(220 226 231 / 18%);
-  --home-search-background: #25292d;
-  --home-search-border: #51585f;
-  --home-search-button: linear-gradient(120deg, #d7dde2, #98a3ab);
-  --home-search-button-color: #202327;
-  --home-orbit-color: rgb(220 226 231 / 18%);
-  --home-art-glow: radial-gradient(circle, rgb(52 57 62 / 96%) 0 45%, rgb(220 226 231 / 13%) 46% 47%, transparent 48%);
-  --home-empty-background: linear-gradient(145deg, #22262a, #2b2f33);
-  --home-empty-color: #f1f3f5;
-  --home-empty-border: rgb(220 226 231 / 30%);
-  --home-choice-background: #343a40;
-  --home-choice-muted: #d0d5d9;
-  --home-accent-gradient: linear-gradient(100deg, #e0e4e8, #aeb7bf 68%, #f2f4f5);
+  --home-hero-accent: #d9c2ff;
 }
 
 .home-hero {
@@ -650,16 +628,9 @@ body input[type="checkbox"], body input[type="radio"] { accent-color: var(--bs-p
   color: var(--home-secondary-color) !important;
 }
 
-.home-hero__accent {
-  background: var(--home-accent-gradient);
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-}
+.home-hero__accent { color: var(--home-hero-accent); }
 .home-hero__orbit,
 .home-illustration::after { border-color: var(--home-orbit-color); }
-.home-illustration::before { background: var(--home-art-glow); }
 
 .home-search {
   border-color: var(--home-search-border);
@@ -669,8 +640,8 @@ body input[type="checkbox"], body input[type="radio"] { accent-color: var(--bs-p
 .home-search .form-control { color: var(--home-hero-color); }
 .home-search .form-control::placeholder { color: var(--home-secondary-color); opacity: .9; }
 .home-search .btn {
-  background: var(--home-search-button, linear-gradient(120deg, #5147d9, #267ac9));
-  color: var(--home-search-button-color, #fff);
+  background: var(--home-search-button);
+  color: var(--home-search-button-color);
 }
 .home-hero .text-bg-primary { color: var(--bs-body-bg) !important; }
 

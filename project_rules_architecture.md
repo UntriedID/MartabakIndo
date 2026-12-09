@@ -9,7 +9,7 @@ CatetPacil membantu mahasiswa Fasilkom UI menerbitkan dan menemukan catatan kuli
 | `config` | Konfigurasi Django, middleware, backend autentikasi, database, dan rute tingkat proyek. |
 | `core` | Rute beranda, navigasi, dan template dasar bersama. Beranda menampilkan daftar catatan terbaru melalui tag template milik `articles`. |
 | `accounts` | Registrasi mandiri, halaman dual-login, integrasi CAS, sesi, dan data profil yang telah disetujui. |
-| `articles` | `StudyPost` untuk artikel dan PDF, penerbitan dan draf, perender Markdown, pencarian berdasarkan semester bebas, rating, koleksi, dan laporan catatan. |
+| `articles` | `StudyPost` untuk artikel dan PDF, penerbitan dan draf, perender Markdown, filter nomor semester, rating, koleksi, dan laporan catatan. |
 | `forums` | Komentar dan balasan pada catatan, serta topik dan balasan mandiri, dengan moderasi melalui izin staff. |
 
 Ikuti blueprint untuk penempatan tanggung jawab, alur HTTP, dan hak akses. Gunakan nama paket aktif `articles` dan `forums`, model `StudyPost`, dan URL yang sudah dipakai selama kebutuhan fitur dapat terpenuhi. Perubahan nama paket atau label app membutuhkan rencana migrasi tersendiri agar relasi dan riwayat migrasi tetap utuh. Blueprint menargetkan Django 5.x. Batas minimum di `pyproject.toml` saat ini adalah Django 6.1.3 dan Python 3.12.7. Tangani penyelarasan versi terpisah dari pekerjaan fitur.

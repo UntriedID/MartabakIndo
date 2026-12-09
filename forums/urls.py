@@ -13,6 +13,7 @@ urlpatterns = [
     path("forum/unggah/gambar/", images.upload_image, name="upload_image"),
     path("forum/gambar/<uuid:image_id>/", images.forum_image, name="image"),
     path("forum/buat/", views.ThreadCreate.as_view(), name="create"),
+    path("forum/api/catatan-terkait/", views.search_related_notes, name="related_note_search"),
     path("forum/<uuid:public_id>/", views.ThreadDetail.as_view(), name="detail"),
     path("forum/<uuid:public_id>/edit/", views.ThreadUpdate.as_view(), name="edit"),
     path("forum/<uuid:public_id>/hapus/", views.ThreadDelete.as_view(), name="delete"),

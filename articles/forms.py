@@ -1,7 +1,11 @@
+import re
+from uuid import UUID
+
 from django import forms
+from django.utils.html import format_html
 
 from .markdown import MAX_MARKDOWN_LENGTH
-from .models import Collection, Rating, Report, StudyPost
+from .models import Collection, Rating, Report, StudyPost, Tag
 from .validators import (
     MAX_SUMMARY_WORDS,
     MAX_TITLE_WORDS,
@@ -24,7 +28,62 @@ class MultipleFileField(forms.FileField):
         return [super(MultipleFileField, self).clean(item, initial) for item in files]
 
 
-class StudyPostForm(forms.ModelForm):
+class SemesterNumberField(forms.IntegerField):
+    default_error_messages = {"invalid": "Masukkan angka bulat untuk semester."}
+    max_length = StudyPost._meta.get_field("semester").max_length
+
+    def to_python(self, value) -> int | None:
+        if value in self.empty_values:
+            return None
+        value = str(value).strip()
+        if not value:
+            return None
+        if len(value) > self.max_length or not re.fullmatch(r"[+-]?[0-9]+", value):
+            raise forms.ValidationError(self.error_messages["invalid"], code="invalid")
+        return super().to_python(value)
+
+
+class SemesterFilterForm(forms.Form):
+    semester = SemesterNumberField(
+        required=False,
+        label="Semester",
+        widget=forms.NumberInput(
+            attrs={"class": "form-control", "id": "filter-semester", "placeholder": "3", "step": "1"},
+        ),
+    )
+
+
+class StudyPostSemesterForm(forms.ModelForm):
+    semester = SemesterNumberField(
+        required=False,
+        label="Semester",
+        widget=forms.NumberInput(attrs={"class": "field", "placeholder": "3", "step": "1"}),
+    )
+
+    class Meta:
+        model = StudyPost
+        fields = "__all__"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.legacy_semester = ""
+        saved_semester = self.initial.get("semester")
+        field = self.fields["semester"]
+        try:
+            self.initial["semester"] = field.to_python(saved_semester)
+        except forms.ValidationError:
+            self.legacy_semester = saved_semester
+            self.initial["semester"] = None
+            field.help_text = format_html(
+                "Semester lama adalah {}. Masukkan angka bulat untuk menggantinya.", saved_semester,
+            )
+
+    def clean_semester(self) -> str:
+        number = self.cleaned_data["semester"]
+        return self.legacy_semester if number is None else str(number)
+
+
+class StudyPostForm(StudyPostSemesterForm):
     rights_confirmed = forms.BooleanField(
         required=True,
         label="Saya berhak membagikan catatan ini",
@@ -45,12 +104,12 @@ class StudyPostForm(forms.ModelForm):
         required=False,
         label="Tag",
         max_length=240,
-        help_text="Pisahkan beberapa tag dengan koma.",
+        help_text="Pisahkan tag dengan koma.",
         widget=forms.TextInput(
             attrs={
                 "class": "field",
-                "placeholder": "contoh: kuis, UTS, UAS",
-                "data-preset-tags": "true",
+                "placeholder": "Kuis, UTS, UAS",
+                "data-tag-value": "",
             }
         ),
     )
@@ -67,7 +126,6 @@ class StudyPostForm(forms.ModelForm):
         )
         labels = {
             "post_type": "Jenis catatan",
-            "semester": "Semester",
             "academic_year": "Tahun ajaran",
             "summary": "Deskripsi singkat",
             "content": "Isi artikel",
@@ -80,12 +138,6 @@ class StudyPostForm(forms.ModelForm):
                 attrs={"class": "field title-input", "placeholder": "Contoh: Rangkuman struktur data", "data-autosave-field": "title"}
             ),
             "post_type": forms.Select(attrs={"class": "field", "data-post-type": "true"}),
-            "semester": forms.TextInput(
-                attrs={
-                    "class": "field",
-                    "placeholder": "Contoh: Semester 3 atau Semester 3-4",
-                }
-            ),
             "academic_year": forms.TextInput(
                 attrs={"class": "field", "placeholder": "Contoh: 2026/2027"}
             ),
@@ -123,6 +175,13 @@ class StudyPostForm(forms.ModelForm):
             raise forms.ValidationError(f"Deskripsi maksimal {MAX_SUMMARY_WORDS} kata.")
         return summary
 
+    def clean_tags_text(self) -> str:
+        value = self.cleaned_data["tags_text"]
+        max_length = Tag._meta.get_field("name").max_length
+        if any(len(tag.strip()) > max_length for tag in value.split(",")):
+            raise forms.ValidationError(f"Setiap tag maksimal {max_length} karakter.")
+        return value
+
     def clean_files(self):
         files = self.cleaned_data.get("files", [])
         post_type = self.data.get("post_type") or self.instance.post_type
@@ -135,9 +194,17 @@ class StudyPostForm(forms.ModelForm):
         post_type = cleaned.get("post_type")
         content = cleaned.get("content") or ""
         files = cleaned.get("files", [])
-        has_existing_files = bool(
-            self.instance.pk and self.instance.files.exists()
-        )
+        remove_file_ids: set[UUID] = set()
+        existing_file_order: list[UUID] = []
+        has_existing_files = False
+        if self.instance.pk:
+            remove_file_ids = set(self._parse_uuid_values("remove_files"))
+            existing_file_order = self._parse_uuid_values("existing_file_order")
+            has_existing_files = self.instance.files.exclude(
+                public_id__in=remove_file_ids
+            ).exists()
+        cleaned["remove_file_ids"] = remove_file_ids
+        cleaned["existing_file_order"] = existing_file_order
 
         if post_type == StudyPost.PostType.ARTICLE:
             if not content.strip():
@@ -154,6 +221,20 @@ class StudyPostForm(forms.ModelForm):
                 self.add_error("files", "Pilih setidaknya satu file PDF.")
 
         return cleaned
+
+    def _parse_uuid_values(self, key: str) -> list[UUID]:
+        if hasattr(self.data, "getlist"):
+            raw_values = self.data.getlist(key)
+        else:
+            raw = self.data.get(key)
+            raw_values = raw if isinstance(raw, (list, tuple)) else ([raw] if raw else [])
+        parsed: list[UUID] = []
+        for value in raw_values:
+            try:
+                parsed.append(UUID(str(value)))
+            except ValueError:
+                continue
+        return parsed
 
 
 class RatingForm(forms.ModelForm):
@@ -198,3 +279,18 @@ class CollectionForm(forms.ModelForm):
                 attrs={"class": "field", "placeholder": "Contoh: Persiapan kuis, UTS & UAS"}
             )
         }
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+
+    def clean_name(self):
+        name = self.cleaned_data["name"].strip()
+        if (
+            self.user is not None
+            and Collection.objects.filter(user=self.user, name=name)
+            .exclude(pk=self.instance.pk)
+            .exists()
+        ):
+            raise forms.ValidationError("Kamu sudah punya folder dengan nama ini.")
+        return name

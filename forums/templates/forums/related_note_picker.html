@@ -1,0 +1,24 @@
+<div data-related-note-picker data-search-url="{% url 'forums:related_note_search' %}">
+  <input type="hidden" name="{{ field.html_name }}" value="{{ selected_note.public_id|default:'' }}" data-note-value>
+  <div data-note-search-ui hidden>
+    <label class="field-label" for="related-note-search">{{ field.label }}</label>
+    <div class="relative">
+      <input class="field pr-16" type="text" id="related-note-search" autocomplete="off" maxlength="100"
+        role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="related-note-options"
+        value="{{ selected_note.title }}" placeholder="Pilih atau cari catatan" data-note-search
+        {% if field.errors %}aria-invalid="true" aria-describedby="related-note-errors"{% endif %}>
+      <button type="button" class="absolute inset-y-0 right-2 px-2 text-xs font-semibold underline"
+        aria-label="Hapus pilihan catatan terkait" data-note-clear {% if not selected_note %}hidden{% endif %}>Hapus</button>
+      <div class="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-md border border-line bg-paper shadow-md" data-search-menu hidden>
+        <p class="mb-0 px-3 py-2 text-sm text-muted" role="status" data-search-status></p>
+        <ul class="mb-0 max-h-56 list-none divide-y divide-line overflow-y-auto" id="related-note-options"
+          role="listbox" aria-label="Pilihan catatan terkait" data-search-results></ul>
+      </div>
+    </div>
+  </div>
+  <noscript>
+    {% if selected_note %}<p>Catatan terkait <strong>{{ selected_note.title }}</strong></p>{% endif %}
+    <p class="field-help">Aktifkan JavaScript untuk mencari catatan terkait.</p>
+  </noscript>
+  {% if field.errors %}<div id="related-note-errors">{{ field.errors }}</div>{% endif %}
+</div>

@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -5,17 +7,18 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, Q
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
-from django.views.decorators.http import require_http_methods, require_POST
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_http_methods, require_POST, require_safe
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
 from articles.markdown import markdown_excerpt, render_markdown, render_markdown_with_toc
 from articles.models import Notification, StudyPost
 
 from .discussions import heading_discussions
-from .forms import BountyReviewForm, BountySubmissionForm, CommentForm, ReplyForm, ThreadForm
+from .forms import LINKABLE_NOTES, BountyReviewForm, BountySubmissionForm, CommentForm, ReplyForm, ThreadForm
 from .images import claim_forum_images
 from .models import BodyFormat, BountySubmission, Comment, Reply, Thread
 
@@ -44,7 +47,7 @@ def add_comment(request, public_id):
     parent = None
     if parent_id:
         try:
-            parent = note.comments.get(pk=int(parent_id), parent__isnull=True)
+            parent = note.comments.get(public_id=UUID(parent_id), parent__isnull=True)
         except (ValueError, Comment.DoesNotExist):
             raise Http404 from None
 
@@ -65,11 +68,24 @@ def add_comment(request, public_id):
         comment.heading_title = heading["title"]
     comment.save()
 
+    target_url = (
+        f"{note.get_absolute_url()}#diskusi-{comment.heading_anchor}"
+        if comment.heading_anchor
+        else f"{note.get_absolute_url()}#diskusi"
+    )
     if note.author_id != request.user.id:
         Notification.objects.create(
             user=note.author,
             note=note,
             message=f"{request.user.get_username()} mengomentari catatanmu.",
+            target_url=target_url,
+        )
+    if parent is not None and parent.author_id not in {request.user.id, note.author_id}:
+        Notification.objects.create(
+            user=parent.author,
+            note=note,
+            message=f"{request.user.get_username()} membalas komentarmu di {note.title[:80]}.",
+            target_url=target_url,
         )
     messages.success(request, "Komentarmu berhasil dikirim.")
     _skip_note_view_after_comment(request, note)
@@ -229,6 +245,18 @@ class ThreadUpdate(OwnEntry, DiscussionEditor, UpdateView):
     extra_context = {"heading": "Edit topik"}
 
 
+@never_cache
+@login_required
+@require_safe
+def search_related_notes(request):
+    query = request.GET.get("q", "").strip()[:100]
+    if query:
+        results = LINKABLE_NOTES.filter(title__icontains=query).order_by("title", "public_id")
+    else:
+        results = LINKABLE_NOTES.order_by("-updated_at", "public_id")
+    return JsonResponse({"results": list(results.values("public_id", "title")[:10])})
+
+
 class ThreadDelete(OwnEntry, DeleteView):
     model = Thread
     template_name = "forums/entry_confirm_delete.html"
@@ -265,7 +293,14 @@ class ReplyCreate(DiscussionEditor, CreateView):
                 return self.form_invalid(form)
             form.instance.heading_anchor = heading["anchor"]
             form.instance.heading_title = heading["title"]
-        return super().form_valid(form)
+        response = super().form_valid(form)
+        if self.thread.author_id != self.request.user.id:
+            Notification.objects.create(
+                user=self.thread.author,
+                message=f"{self.request.user.get_username()} membalas topikmu: {self.thread.title[:80]}.",
+                target_url=self.get_success_url(),
+            )
+        return response
 
     def get_success_url(self):
         url = self.thread.get_absolute_url()
@@ -301,7 +336,16 @@ def submit_bounty_note(request, public_id):
     thread = get_object_or_404(Thread.objects.select_for_update(), is_bounty=True, public_id=public_id)
     form = BountySubmissionForm(request.POST, thread=thread, user=request.user)
     if form.is_valid():
-        BountySubmission.objects.get_or_create(thread=thread, note=form.cleaned_data["note"])
+        submission, created = BountySubmission.objects.get_or_create(
+            thread=thread, note=form.cleaned_data["note"]
+        )
+        if created and thread.author_id != request.user.id:
+            Notification.objects.create(
+                user=thread.author,
+                note=submission.note,
+                message=f"{request.user.get_username()} mengirim catatan untuk bountymu: {thread.title[:80]}.",
+                target_url=f"{thread.get_absolute_url()}#bounty",
+            )
         messages.success(request, "Catatan dikirim untuk bounty.")
     else:
         messages.error(request, "Pilih catatan publik milikmu yang belum dikirim.")
@@ -323,6 +367,13 @@ def review_bounty_note(request, public_id, submission_id):
     form = BountyReviewForm(request.POST if request.method == "POST" else None, instance=submission)
     if request.method == "POST" and form.is_valid():
         form.save()
+        if submission.note.author_id != request.user.id:
+            Notification.objects.create(
+                user=submission.note.author,
+                note=submission.note,
+                message=f"Kiriman bountymu untuk {submission.thread.title[:80]} {submission.get_status_display().lower()}.",
+                target_url=f"{submission.thread.get_absolute_url()}#bounty",
+            )
         messages.success(request, "Penilaian bounty disimpan.")
         return redirect(f"{submission.thread.get_absolute_url()}#bounty")
     return render(request, "forums/bounty_review.html", {"submission": submission, "form": form})
