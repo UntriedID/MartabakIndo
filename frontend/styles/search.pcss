@@ -1,0 +1,30 @@
+.site-navbar > .container { gap: .65rem .875rem; }
+.site-search-desktop { display: none; }
+
+@media (min-width: 992px) {
+  .site-navbar [data-menu] { gap: 1rem; }
+  .site-search-desktop { display: inline-flex; margin-inline-start: .875rem; }
+  .site-search-mobile { display: none; }
+}
+
+@media (max-width: 991.98px) {
+  .site-nav-leading .brand-logo { inline-size: 2.75rem; block-size: 2.25rem; }
+  .site-nav-tools [data-theme-select] { max-inline-size: min(7rem, 27vw); }
+}
+
+.global-search-dialog {
+  inset-inline: 0;
+  margin: clamp(1rem, 9dvh, 5rem) auto auto;
+  inline-size: min(calc(100% - 2rem), 36rem);
+  max-block-size: 84dvh;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: .875rem;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 1rem 3rem rgb(0 0 0 / 25%);
+}
+
+.global-search-dialog::backdrop { background: rgb(15 23 42 / 55%); }
+body:has(.global-search-dialog[open]) { overflow: hidden; }

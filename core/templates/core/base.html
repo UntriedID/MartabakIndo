@@ -14,14 +14,17 @@
 </head>
 <body class="bg-body-tertiary">
   <a class="visually-hidden-focusable position-fixed top-0 start-0 z-3 btn btn-primary m-2" href="#main-content">Lewati ke konten</a>
-  <nav class="navbar navbar-expand-lg bg-body border-bottom sticky-top" aria-label="Navigasi utama">
+  <nav class="navbar navbar-expand-lg site-navbar bg-body border-bottom sticky-top" aria-label="Navigasi utama">
     <div class="container">
-      <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" href="{% url 'core:home' %}">
-        <img class="brand-logo" src="{% static 'articles/images/panda-mark-cutout.png' %}" alt="">
-        <span>CatetPacil<small class="d-block text-secondary brand-caption">CATATAN FASILKOM</small></span>
-      </a>
+      <div class="site-nav-leading d-flex align-items-center gap-3">
+        <a class="navbar-brand d-flex align-items-center gap-2 me-0 fw-bold" href="{% url 'core:home' %}">
+          <img class="brand-logo" src="{% static 'articles/images/panda-mark-cutout.png' %}" alt="">
+          <span>CatetPacil<small class="d-block text-secondary brand-caption">CATATAN FASILKOM</small></span>
+        </a>
+        <a class="btn btn-sm btn-outline-secondary site-search-mobile" href="{% url 'core:search' %}" data-open-global-search>Cari</a>
+      </div>
 
-      <div class="d-flex align-items-center gap-2 ms-auto order-lg-3">
+      <div class="site-nav-tools d-flex flex-wrap align-items-center gap-3 ms-auto order-lg-3">
         <label class="visually-hidden" for="site-theme">Tema tampilan</label>
         <select id="site-theme" class="form-select form-select-sm w-auto" data-theme-select hidden>
           <option value="system">Sistem</option>
@@ -35,11 +38,12 @@
       </div>
 
       <div id="site-menu" class="navbar-collapse order-lg-2" data-menu>
-        <div class="navbar-nav me-auto ms-lg-4">
+        <div class="navbar-nav me-auto align-items-lg-center">
           <a class="nav-link {% if request.path == '/' %}active{% endif %}" {% if request.path == '/' %}aria-current="page"{% endif %} href="{% url 'core:home' %}">Beranda</a>
           <a class="nav-link {% if '/jelajahi/' in request.path %}active{% endif %}" {% if '/jelajahi/' in request.path %}aria-current="page"{% endif %} href="{% url 'articles:list' %}">Jelajahi catatan</a>
           <a class="nav-link {% if '/forum/' in request.path %}active{% endif %}" {% if '/forum/' in request.path %}aria-current="page"{% endif %} href="{% url 'forums:list' %}">Forum</a>
           {% if user.is_authenticated %}<a class="nav-link {% if '/dashboard/' in request.path %}active{% endif %}" {% if '/dashboard/' in request.path %}aria-current="page"{% endif %} href="{% url 'articles:dashboard' %}">Dashboard</a>{% endif %}
+          <a class="btn btn-sm btn-outline-secondary site-search-desktop" href="{% url 'core:search' %}" data-open-global-search>Cari</a>
         </div>
         <div class="d-flex flex-column flex-lg-row align-items-stretch align-items-lg-center gap-2 py-3 py-lg-0">
           {% if user.is_authenticated %}
@@ -75,5 +79,6 @@
       <a href="{% url 'forums:list' %}">Forum</a>
     </div>
   </footer>
+  {% include "core/partials/global_search_dialog.html" %}
 </body>
 </html>

@@ -4,4 +4,8 @@ from . import views
 
 app_name = "core"
 
-urlpatterns = [path("", views.home, name="home")]
+urlpatterns = [
+    path("", views.home, name="home"),
+    path("cari/", views.search, name="search"),
+    path("cari/api/", views.search_preview, name="search_preview"),
+]

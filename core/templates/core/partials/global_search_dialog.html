@@ -1,0 +1,21 @@
+<template id="global-search-template">
+  <dialog id="global-search-dialog" class="global-search-dialog" aria-labelledby="global-search-heading" data-search-api="{% url 'core:search_preview' %}">
+    <div class="p-4 sm:p-5">
+      <header class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 class="mb-0" id="global-search-heading">Cari di CatetPacil</h2>
+        <form method="dialog"><button class="button button-small" type="submit">Tutup</button></form>
+      </header>
+      <form action="{% url 'core:search' %}" method="get" role="search">
+        <label class="sr-only" for="search-dialog-query">Cari catatan atau topik forum</label>
+        <input class="field" id="search-dialog-query" type="search" name="q" minlength="2" maxlength="100"
+          placeholder="Cari catatan atau topik forum" autocomplete="off" required autofocus
+          aria-controls="search-dialog-results">
+        <p class="my-3 text-sm text-muted" role="status" aria-atomic="true" data-search-status></p>
+        <ul class="mb-0 list-none divide-y divide-line p-0" id="search-dialog-results" aria-label="Hasil pencarian"></ul>
+        <div class="mt-3 border-t border-line pt-3" data-search-footer hidden>
+          <button class="button button-small" type="submit">Lihat semua hasil</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+</template>

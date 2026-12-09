@@ -1,5 +1,4 @@
 import "@fontsource-variable/inter";
-import "@fontsource/instrument-serif/latin-400.css";
 import "./styles/site.pcss";
 
 const toggle = document.querySelector<HTMLButtonElement>("[data-menu-toggle]");
@@ -25,4 +24,23 @@ if (toggle && menu) {
 for (const button of document.querySelectorAll<HTMLButtonElement>("[data-dismiss]")) {
   button.hidden = false;
   button.addEventListener("click", () => button.closest("[data-message]")?.remove());
+}
+
+const searchTemplate = document.querySelector<HTMLTemplateElement>("#global-search-template");
+if (searchTemplate && typeof HTMLDialogElement !== "undefined" && typeof HTMLDialogElement.prototype.showModal === "function") {
+  let openSearch: Promise<(trigger: HTMLAnchorElement) => void> | undefined;
+  for (const trigger of document.querySelectorAll<HTMLAnchorElement>("[data-open-global-search]")) {
+    trigger.setAttribute("aria-haspopup", "dialog");
+    trigger.addEventListener("click", async (event) => {
+      if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      try {
+        openSearch ??= import("./global-search").then(({ mountGlobalSearch }) => mountGlobalSearch(searchTemplate));
+        (await openSearch)(trigger);
+      } catch {
+        openSearch = undefined;
+        window.location.assign(trigger.href);
+      }
+    });
+  }
 }

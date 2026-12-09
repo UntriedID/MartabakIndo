@@ -1,0 +1,61 @@
+{% extends "core/base.html" %}
+
+{% block title %}Cari · CatetPacil{% endblock %}
+
+{% block content %}
+  {% url 'core:search' as search_url %}
+  <header class="mb-5 max-w-2xl">
+    <h1 class="mb-4">Cari di CatetPacil</h1>
+    <form action="{{ search_url }}" method="get" role="search" class="flex flex-wrap items-stretch gap-2">
+      <label class="sr-only" for="global-query">Cari catatan atau topik forum</label>
+      <input id="global-query" class="field min-w-0 w-auto flex-[1_1_12rem]" type="search" name="q" value="{{ query }}" maxlength="100" placeholder="Judul, isi, mata kuliah, atau tag" required>
+      {% if scope != "all" %}<input type="hidden" name="scope" value="{{ scope }}">{% endif %}
+      <button class="button button-solid px-4" type="submit">Cari</button>
+    </form>
+  </header>
+
+  {% if query %}
+    <nav class="mb-4 flex flex-wrap gap-2" aria-label="Jenis hasil pencarian">
+      {% for value, label in categories %}
+        <a href="{{ search_url }}?q={{ query|urlencode }}{% if value != 'all' %}&amp;scope={{ value }}{% endif %}"
+          class="button button-small{% if scope == value %} button-solid{% endif %}" {% if scope == value %}aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+
+    <div class="space-y-8">
+      {% for group in groups %}
+        <section aria-labelledby="results-{{ group.scope }}">
+          <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="results-{{ group.scope }}" class="mb-0">{{ group.label }}</h2>
+            {% if group.has_more %}<a class="text-sm" href="{{ search_url }}?q={{ query|urlencode }}&amp;scope={{ group.scope }}">Lihat semua hasil {% if group.scope == "notes" %}catatan{% else %}forum{% endif %}</a>{% endif %}
+          </div>
+          {% if group.scope == "notes" %}
+            <div class="row row-cols-1 row-cols-md-2 row-cols-xl-4 g-3">
+              {% for post in group.results %}{% include "articles/partials/note_card.html" with post=post only %}{% endfor %}
+            </div>
+          {% else %}
+            <ul class="mb-0 max-w-3xl list-none space-y-3 p-0">
+              {% for thread in group.results %}
+                <li class="rounded-md border border-line bg-paper px-4 py-3 wrap-break-word">
+                  <h3 class="mb-2 text-base"><a href="{{ thread.get_absolute_url }}">{{ thread.title }}</a></h3>
+                  <p class="mb-2 text-sm">{{ thread.body|striptags|truncatechars:160 }}</p>
+                  <p class="mb-0 text-sm text-muted">{% if thread.is_bounty %}Bounty · {% elif thread.heading_title %}{{ thread.heading_title }} · {% endif %}{{ thread.author }} · {{ thread.created_at|date:"d M Y" }}</p>
+                </li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+        </section>
+      {% empty %}
+        <p class="notice">Tidak ada hasil untuk “{{ query }}”.</p>
+      {% endfor %}
+    </div>
+
+    {% if page_obj.has_other_pages %}
+      <nav class="mt-5 flex flex-wrap items-center gap-3 text-sm" aria-label="Halaman hasil pencarian">
+        {% if page_obj.has_previous %}<a class="button button-small" href="?q={{ query|urlencode }}&amp;scope={{ scope }}&amp;page={{ page_obj.previous_page_number }}">Sebelumnya</a>{% endif %}
+        <span>Halaman {{ page_obj.number }} dari {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}<a class="button button-small" href="?q={{ query|urlencode }}&amp;scope={{ scope }}&amp;page={{ page_obj.next_page_number }}">Berikutnya</a>{% endif %}
+      </nav>
+    {% endif %}
+  {% endif %}
+{% endblock %}

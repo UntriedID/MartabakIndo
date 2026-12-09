@@ -12,11 +12,11 @@
         <span class="badge rounded-pill text-bg-primary px-3 py-2 mb-3">CATETPACIL <span class="opacity-75">·</span> FASILKOM UI</span>
         <h1 class="display-4 fw-bold lh-sm mb-3">Catatan kuliah,<br><span class="home-hero__accent">lebih mudah ditemukan.</span></h1>
         <p class="lead text-secondary mb-0">Cari rangkuman dan materi dari teman. Punya catatan berguna? Bagikan biar belajar bareng makin ringan.</p>
-        <form class="input-group input-group-lg home-search mt-4" action="{% url 'articles:list' %}" method="get" role="search">
+        <form class="input-group input-group-lg home-search mt-4" action="{% url 'core:search' %}" method="get" role="search">
           <span class="input-group-text" aria-hidden="true">⌕</span>
-          <label class="visually-hidden" for="home-search">Cari catatan</label>
-          <input id="home-search" class="form-control" type="search" name="q" placeholder="Cari judul atau materi...">
-          <button class="btn btn-primary px-2 px-sm-4" type="submit"><span class="d-none d-sm-inline">Cari catatan</span><span class="d-sm-none">Cari</span> <span aria-hidden="true">→</span></button>
+          <label class="visually-hidden" for="home-search">Cari catatan atau topik forum</label>
+          <input id="home-search" class="form-control" type="search" name="q" maxlength="100" placeholder="Cari catatan atau topik forum">
+          <button class="btn btn-primary px-2 px-sm-4" type="submit">Cari <span aria-hidden="true">→</span></button>
         </form>
         <div class="home-hero__meta d-flex flex-wrap gap-3 mt-4 small text-secondary">
           <span class="d-inline-flex align-items-center gap-2"><span class="home-hero__dot" aria-hidden="true"></span>Ruang belajar teman ke teman</span>
