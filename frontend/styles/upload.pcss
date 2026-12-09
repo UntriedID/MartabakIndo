@@ -10,8 +10,8 @@
 
 .type-choice:has(input:checked),
 [data-drop-zone].is-dragging {
-  border-color: var(--ink);
-  background: var(--surface);
+  border-color: var(--bs-primary);
+  background: color-mix(in srgb, var(--bs-primary) 8%, var(--bs-body-bg));
 }
 
 body.is-focus-mode > nav,
@@ -20,7 +20,7 @@ body.is-focus-mode > footer {
 }
 
 [data-step-indicator][aria-current="step"] {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--paper);
+  background: var(--bs-primary);
+  border-color: var(--bs-primary);
+  color: #fff;
 }

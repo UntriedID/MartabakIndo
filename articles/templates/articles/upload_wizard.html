@@ -12,8 +12,8 @@
 {% endblock %}
 
 {% block content %}
-  <a class="text-muted no-underline" href="{% url 'articles:dashboard' %}">← Kembali ke dashboard</a>
-  <h1 class="my-5 text-3xl font-semibold tracking-tight">{{ page_title }}</h1>
+  <a class="link-secondary text-decoration-none" href="{% url 'articles:dashboard' %}">← Kembali ke dashboard</a>
+  <div class="my-3"><p class="text-primary fw-semibold small text-uppercase mb-1">Ruang berbagi</p><h1 class="h2 fw-bold">{{ page_title }}</h1><p class="text-secondary">Catatanmu bisa membantu teman belajar.</p></div>
   <div class="flex items-center gap-2 mb-3 text-sm text-muted" aria-label="Langkah upload"><span class="tag rounded-full" data-step-indicator="1" aria-current="step">1 Jenis</span><span class="grow border-t border-line"></span><span class="tag rounded-full" data-step-indicator="2">2 Konten</span><span class="grow border-t border-line"></span><span class="tag rounded-full" data-step-indicator="3">3 Info</span></div>
 
   <form id="upload-form" class="panel" action="{{ request.path }}" method="post" enctype="multipart/form-data"
@@ -27,8 +27,8 @@
 
       <section class="wizard-page" data-wizard-page="1">
         <h2 class="text-xl font-semibold">Mau berbagi catatan jenis apa?</h2><p class="text-muted">Pilih format yang paling pas untuk materimu.</p>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-2">
-          {% for value,label in form.post_type.field.choices %}{% if value %}<div class="min-w-0"><label class="panel h-full type-choice"><span class="panel-content"><input class="me-2" type="radio" name="post_type" value="{{ value }}" {% if form.post_type.value == value %}checked{% endif %} required><strong>{{ label }}</strong><small class="block text-muted mt-2">{% if value == "pdf" %}Unggah materi kuliah dalam format PDF{% else %}Tulis rangkuman langsung di web{% endif %}</small></span></label></div>{% endif %}{% endfor %}
+        <div class="row row-cols-1 row-cols-md-2 g-3 mt-2 upload-type-grid">
+          {% for value,label in form.post_type.field.choices %}{% if value %}<div class="col"><label class="card h-100 type-choice"><span class="card-body"><input class="me-2" type="radio" name="post_type" value="{{ value }}" {% if form.post_type.value == value %}checked{% endif %} required><strong>{{ label }}</strong><small class="d-block text-secondary mt-2">{% if value == "pdf" %}Unggah materi kuliah dalam format PDF{% else %}Tulis rangkuman langsung di web{% endif %}</small></span></label></div>{% endif %}{% endfor %}
         </div>
         {% if form.post_type.errors %}<div class="form-error text-sm mt-2">{{ form.post_type.errors }}</div>{% endif %}
         <div class="flex justify-end mt-4"><button class="button button-solid" type="button" data-step-next>Isi konten →</button></div>
