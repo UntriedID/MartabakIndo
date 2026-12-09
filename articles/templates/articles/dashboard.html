@@ -3,47 +3,51 @@
 {% block title %}Dashboard · CatetPacil{% endblock %}
 
 {% block content %}
-  <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
-    <div><p class="text-ink font-semibold text-sm uppercase mb-1">Ruang pribadi</p><h1 class="text-3xl tracking-tight font-bold mb-1">Catatan kamu</h1><p class="text-muted mb-0">Hai, {{ user.get_username }}. Mau berbagi ilmu baru hari ini?</p></div>
-    <a class="button button-solid" href="{% url 'articles:create' %}">＋ Upload catatan</a>
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+      <p class="text-primary fw-semibold small text-uppercase mb-1">Ruang pribadi</p>
+      <h1 class="display-6 fw-bold mb-1">Catatan kamu</h1>
+      <p class="text-secondary mb-0">Hai, {{ user.get_username }}. Mau berbagi ilmu baru hari ini?</p>
+    </div>
+    <a class="btn btn-primary" href="{% url 'articles:create' %}">＋ Upload catatan</a>
   </div>
 
-  <section class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4" aria-label="Statistik catatan">
-    <div class="min-w-0"><div class="panel h-full"><div class="panel-content"><p class="text-muted mb-1">Catatan saya</p><p class="text-3xl tracking-tight font-bold mb-0">{{ stats.total|default:0 }}</p><small class="text-muted">catatan dan artikel</small></div></div></div>
-    <div class="min-w-0"><div class="panel h-full"><div class="panel-content"><p class="text-muted mb-1">Dilihat</p><p class="text-3xl tracking-tight font-bold mb-0">{{ stats.views|default:0 }}</p><small class="text-muted">total pembaca</small></div></div></div>
-    <div class="min-w-0"><div class="panel h-full"><div class="panel-content"><p class="text-muted mb-1">Diunduh</p><p class="text-3xl tracking-tight font-bold mb-0">{{ stats.downloads|default:0 }}</p><small class="text-muted">total unduhan</small></div></div></div>
+  <section class="row row-cols-1 row-cols-md-3 g-3 mb-4" aria-label="Statistik catatan">
+    <div class="col"><div class="card h-100 shadow-sm"><div class="card-body"><p class="text-secondary mb-1">Catatan saya</p><p class="display-6 fw-bold mb-0">{{ stats.total|default:0 }}</p><small class="text-secondary">catatan dan artikel</small></div></div></div>
+    <div class="col"><div class="card h-100 shadow-sm"><div class="card-body"><p class="text-secondary mb-1">Dilihat</p><p class="display-6 fw-bold mb-0">{{ stats.views|default:0 }}</p><small class="text-secondary">total pembaca</small></div></div></div>
+    <div class="col"><div class="card h-100 shadow-sm"><div class="card-body"><p class="text-secondary mb-1">Diunduh</p><p class="display-6 fw-bold mb-0">{{ stats.downloads|default:0 }}</p><small class="text-secondary">total unduhan</small></div></div></div>
   </section>
 
-  <nav class="flex gap-4 border-b border-line pb-3 flex-nowrap overflow-auto mb-4" aria-label="Bagian dashboard">
-    <a class="nav-item {% if tab == 'mine' %}active{% endif %}" href="{% url 'articles:dashboard' %}?tab=mine">Catatan saya ({{ stats.total|default:0 }})</a>
-    <a class="nav-item {% if tab == 'drafts' %}active{% endif %}" href="{% url 'articles:dashboard' %}?tab=drafts">Draf ({{ draft_count }})</a>
-    <a class="nav-item {% if tab == 'saved' %}active{% endif %}" href="{% url 'articles:dashboard' %}?tab=saved">Tersimpan ({{ saved_count }})</a>
-    <a class="nav-item {% if tab == 'collections' %}active{% endif %}" href="{% url 'articles:dashboard' %}?tab=collections">Folder ({{ collections|length }})</a>
-    <a class="nav-item {% if tab == 'stats' %}active{% endif %}" href="{% url 'articles:dashboard' %}?tab=stats">Statistik</a>
+  <nav class="nav nav-tabs flex-nowrap overflow-auto mb-4" aria-label="Bagian dashboard">
+    <a class="nav-link text-nowrap {% if tab == 'mine' %}active{% endif %}" {% if tab == 'mine' %}aria-current="page"{% endif %} href="{% url 'articles:dashboard' %}?tab=mine">Catatan saya ({{ stats.total|default:0 }})</a>
+    <a class="nav-link text-nowrap {% if tab == 'drafts' %}active{% endif %}" {% if tab == 'drafts' %}aria-current="page"{% endif %} href="{% url 'articles:dashboard' %}?tab=drafts">Draf ({{ draft_count }})</a>
+    <a class="nav-link text-nowrap {% if tab == 'saved' %}active{% endif %}" {% if tab == 'saved' %}aria-current="page"{% endif %} href="{% url 'articles:dashboard' %}?tab=saved">Tersimpan ({{ saved_count }})</a>
+    <a class="nav-link text-nowrap {% if tab == 'collections' %}active{% endif %}" {% if tab == 'collections' %}aria-current="page"{% endif %} href="{% url 'articles:dashboard' %}?tab=collections">Folder ({{ collections|length }})</a>
+    <a class="nav-link text-nowrap {% if tab == 'stats' %}active{% endif %}" {% if tab == 'stats' %}aria-current="page"{% endif %} href="{% url 'articles:dashboard' %}?tab=stats">Statistik</a>
   </nav>
 
   {% if tab == "collections" %}
-    <section class="panel"><div class="panel-content p-4">
-      <h2 class="text-xl font-semibold mb-3">Folder tersimpan</h2>
-      <form method="post" action="{% url 'articles:collection_create' %}" class="grid grid-cols-12 gap-2 mb-4">{% csrf_token %}<div class="col-span-12 min-w-0 sm:col-span-8">{{ collection_form.name }}</div><div class="col-span-12 min-w-0 sm:col-span-4"><button class="button button-solid" type="submit">Buat folder</button></div></form>
-      {% if collections %}<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">{% for collection in collections %}<div class="min-w-0"><a class="panel h-full no-underline" href="{% url 'articles:collection_detail' collection.public_id %}"><div class="panel-content"><h3 class="text-lg font-semibold text-ink">{{ collection.name }}</h3><p class="text-muted mb-0">{{ collection.notes.count }} catatan</p></div></a></div>{% endfor %}</div>{% else %}<p class="text-muted mb-0">Belum ada folder. Kamu bisa mengelompokkan catatan sesuai topik belajar.</p>{% endif %}
+    <section class="card shadow-sm"><div class="card-body p-4">
+      <h2 class="h4 mb-3">Folder tersimpan</h2>
+      <form method="post" action="{% url 'articles:collection_create' %}" class="row g-2 mb-4">{% csrf_token %}<div class="col-sm-8">{{ collection_form.name }}</div><div class="col-sm-4 d-grid"><button class="btn btn-primary" type="submit">Buat folder</button></div></form>
+      {% if collections %}<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3">{% for collection in collections %}<div class="col"><a class="card h-100 text-decoration-none text-body" href="{% url 'articles:collection_detail' collection.public_id %}"><div class="card-body"><h3 class="h5">{{ collection.name }}</h3><p class="text-secondary mb-0">{{ collection.notes.count }} catatan</p></div></a></div>{% endfor %}</div>{% else %}<p class="text-secondary mb-0">Belum ada folder. Kamu bisa mengelompokkan catatan sesuai topik belajar.</p>{% endif %}
     </div></section>
   {% elif tab == "stats" %}
-    <section class="panel"><div class="panel-content p-4"><h2 class="text-xl font-semibold mb-3">Statistik catatan</h2>
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4"><div class="min-w-0"><div class="p-3 bg-surface rounded"><small class="text-muted">Dipublikasikan</small><div class="text-xl font-semibold mb-0">{{ published_count }}</div></div></div><div class="min-w-0"><div class="p-3 bg-surface rounded"><small class="text-muted">Masih draf</small><div class="text-xl font-semibold mb-0">{{ draft_count }}</div></div></div><div class="min-w-0"><div class="p-3 bg-surface rounded"><small class="text-muted">Dilihat</small><div class="text-xl font-semibold mb-0">{{ stats.views|default:0 }}</div></div></div><div class="min-w-0"><div class="p-3 bg-surface rounded"><small class="text-muted">Diunduh</small><div class="text-xl font-semibold mb-0">{{ stats.downloads|default:0 }}</div></div></div></div>
-      <h3 class="text-lg font-semibold">{% if published_count >= 10 %}Teman Belajar Andalan{% else %}Kontributor Pacil{% endif %}</h3><p class="text-muted mb-0">{% if published_count >= 10 %}Kamu sudah menerbitkan 10 catatan atau lebih.{% else %}Terus berbagi catatan bermanfaat untuk teman-teman.{% endif %}</p>
+    <section class="card shadow-sm"><div class="card-body p-4"><h2 class="h4 mb-3">Statistik catatan</h2>
+      <div class="row row-cols-2 row-cols-lg-4 g-3 mb-4"><div class="col"><div class="p-3 bg-body-tertiary rounded"><small class="text-secondary">Dipublikasikan</small><div class="h4 mb-0">{{ published_count }}</div></div></div><div class="col"><div class="p-3 bg-body-tertiary rounded"><small class="text-secondary">Masih draf</small><div class="h4 mb-0">{{ draft_count }}</div></div></div><div class="col"><div class="p-3 bg-body-tertiary rounded"><small class="text-secondary">Dilihat</small><div class="h4 mb-0">{{ stats.views|default:0 }}</div></div></div><div class="col"><div class="p-3 bg-body-tertiary rounded"><small class="text-secondary">Diunduh</small><div class="h4 mb-0">{{ stats.downloads|default:0 }}</div></div></div></div>
+      <h3 class="h5">{% if published_count >= 10 %}Teman Belajar Andalan{% else %}Kontributor Pacil{% endif %}</h3><p class="text-secondary mb-0">{% if published_count >= 10 %}Kamu sudah menerbitkan 10 catatan atau lebih.{% else %}Terus berbagi catatan bermanfaat untuk teman-teman.{% endif %}</p>
     </div></section>
   {% else %}
-    <section class="panel"><div class="panel-content p-4">
-      <div class="flex justify-between items-center mb-3"><h2 class="text-xl font-semibold mb-0">{% if tab == "saved" %}Catatan tersimpan{% elif tab == "drafts" %}Draf kamu{% else %}Tulisan terbaru{% endif %}</h2><span class="text-muted text-sm">{{ posts|length }} catatan</span></div>
-      {% if posts %}<div class="divide-y divide-line">
-        {% for post in posts %}<article class="py-2 px-0 py-3"><div class="flex flex-wrap items-start justify-between gap-3">
-          <div><div class="flex flex-wrap gap-2 mb-2"><span class="tag">{{ post.get_post_type_display }}</span><span class="tag">{{ post.get_status_display }}</span>{% if post.semester %}<span class="tag">{{ post.semester }}</span>{% endif %}</div><h3 class="text-lg font-semibold mb-1"><a class="no-underline" href="{% url 'articles:detail' post.public_id %}">{{ post.title }}</a></h3><p class="text-sm text-muted mb-0">{% if post.course %}{{ post.course.name }}{% elif post.subject %}{{ post.subject }}{% else %}Tanpa topik mata kuliah{% endif %} · Diperbarui {{ post.updated_at|date:"d M Y" }}</p></div>
-          <div class="flex gap-2">{% if post.author_id == user.id %}<a class="button button-small" href="{% url 'articles:edit' post.public_id %}">Edit</a><a class="button button-small" href="{% url 'articles:delete' post.public_id %}">Hapus</a>{% endif %}<a class="button button-small" href="{% url 'articles:detail' post.public_id %}">Buka</a></div>
+    <section class="card shadow-sm"><div class="card-body p-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><h2 class="h4 mb-0">{% if tab == "saved" %}Catatan tersimpan{% elif tab == "drafts" %}Draf kamu{% else %}Tulisan terbaru{% endif %}</h2><span class="text-secondary small">{{ posts|length }} catatan</span></div>
+      {% if posts %}<div class="list-group list-group-flush">
+        {% for post in posts %}<article class="list-group-item px-0 py-3"><div class="d-flex flex-wrap align-items-start justify-content-between gap-3">
+          <div><div class="d-flex flex-wrap gap-2 mb-2"><span class="badge text-bg-light border">{{ post.get_post_type_display }}</span><span class="badge text-bg-light border">{{ post.get_status_display }}</span>{% if post.semester %}<span class="badge text-bg-light border">{{ post.semester }}</span>{% endif %}</div><h3 class="h5 mb-1"><a class="text-decoration-none" href="{% url 'articles:detail' post.public_id %}">{{ post.title }}</a></h3><p class="text-secondary small mb-0">{% if post.course %}{{ post.course.name }}{% elif post.subject %}{{ post.subject }}{% else %}Tanpa topik mata kuliah{% endif %} · Diperbarui {{ post.updated_at|date:"d M Y" }}</p></div>
+          <div class="d-flex flex-wrap gap-2">{% if post.author_id == user.id %}<a class="btn btn-sm btn-outline-primary" href="{% url 'articles:edit' post.public_id %}">Edit</a><a class="btn btn-sm btn-outline-secondary" href="{% url 'articles:delete' post.public_id %}">Hapus</a>{% endif %}<a class="btn btn-sm btn-primary" href="{% url 'articles:detail' post.public_id %}">Buka</a></div>
         </div></article>{% endfor %}
-      </div>{% else %}<div class="text-center py-5"><h3 class="text-lg font-semibold">{% if tab == "saved" %}Belum ada catatan tersimpan{% else %}Belum ada catatan di sini{% endif %}</h3><p class="text-muted">{% if tab == "saved" %}Simpan catatan yang ingin kamu baca lagi nanti.{% else %}Mulai dengan membagikan catatan belajar.{% endif %}</p><a class="button" href="{% if tab == 'saved' %}{% url 'articles:list' %}{% else %}{% url 'articles:create' %}{% endif %}">{% if tab == "saved" %}Jelajahi catatan{% else %}Upload catatan{% endif %}</a></div>{% endif %}
+      </div>{% else %}<div class="text-center py-5"><h3 class="h5">{% if tab == "saved" %}Belum ada catatan tersimpan{% else %}Belum ada catatan di sini{% endif %}</h3><p class="text-secondary">{% if tab == "saved" %}Simpan catatan yang ingin kamu baca lagi nanti.{% else %}Mulai dengan membagikan catatan belajar.{% endif %}</p><a class="btn btn-outline-primary" href="{% if tab == 'saved' %}{% url 'articles:list' %}{% else %}{% url 'articles:create' %}{% endif %}">{% if tab == "saved" %}Jelajahi catatan{% else %}Upload catatan{% endif %}</a></div>{% endif %}
     </div></section>
   {% endif %}
 
-  {% if notifications %}<section class="panel mt-4"><div class="panel-content p-4"><h2 class="text-lg font-semibold mb-3">Notifikasi</h2>{% for notification in notifications %}<div class="flex flex-wrap justify-between gap-2 border-t border-line py-2"><span>{{ notification.message }}</span><small class="text-muted">{{ notification.created_at|date:"d M, H:i" }}</small></div>{% endfor %}</div></section>{% endif %}
+  {% if notifications %}<section class="card shadow-sm mt-4"><div class="card-body p-4"><h2 class="h5 mb-3">Notifikasi</h2>{% for notification in notifications %}<div class="d-flex flex-wrap justify-content-between gap-2 border-top py-2"><span>{{ notification.message }}</span><small class="text-secondary">{{ notification.created_at|date:"d M, H:i" }}</small></div>{% endfor %}</div></section>{% endif %}
 {% endblock %}
