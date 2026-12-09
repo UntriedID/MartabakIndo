@@ -70,6 +70,11 @@
   --crepe-font-code: var(--type-code);
 }
 
-.catetpacil-editor .milkdown .cm-content {
+.catetpacil-editor .milkdown .cm-scroller,
+.catetpacil-editor .milkdown .cm-content,
+.catetpacil-editor .milkdown .ProseMirror code {
+  font-family: var(--crepe-font-code);
+  -webkit-font-variant-ligatures: common-ligatures contextual;
   font-variant-ligatures: common-ligatures contextual;
+  font-feature-settings: "calt" 1, "liga" 1;
 }

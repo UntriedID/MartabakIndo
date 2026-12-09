@@ -447,7 +447,9 @@ samp,
 .font-mono,
 textarea[data-editor-source] {
   font-family: var(--type-code);
+  -webkit-font-variant-ligatures: common-ligatures contextual;
   font-variant-ligatures: common-ligatures contextual;
+  font-feature-settings: "calt" 1, "liga" 1;
 }
 
 a { color: var(--bs-link-color); }

@@ -18,7 +18,9 @@
   & :is(pre, .math.block) { overflow-x: auto; }
   & :is(pre, code) {
     font-family: var(--type-code);
+    -webkit-font-variant-ligatures: common-ligatures contextual;
     font-variant-ligatures: common-ligatures contextual;
+    font-feature-settings: "calt" 1, "liga" 1;
   }
   & code { font-size: .9em; }
   /* Pygments token families. Code colors follow the reader's current theme. */
