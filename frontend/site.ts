@@ -5,7 +5,7 @@ import "./styles/site.pcss";
 const toggle = document.querySelector<HTMLButtonElement>("[data-menu-toggle]");
 const menu = document.querySelector<HTMLElement>("[data-menu]");
 if (toggle && menu) {
-  const desktop = matchMedia("(min-width: 40rem)");
+  const desktop = matchMedia("(min-width: 62rem)");
   const setMenu = (open: boolean) => {
     menu.hidden = !open;
     toggle.setAttribute("aria-expanded", String(open));

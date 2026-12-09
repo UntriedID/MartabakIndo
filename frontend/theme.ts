@@ -11,7 +11,17 @@ try {
 }
 
 // This script runs in the head so a saved theme is applied before first paint.
-root.dataset.theme = theme;
+const systemColor = window.matchMedia("(prefers-color-scheme: dark)");
+const applyTheme = (selected: string) => {
+  root.dataset.theme = selected;
+  root.dataset.bsTheme = selected === "system"
+    ? (systemColor.matches ? "dark" : "light")
+    : selected === "light" ? "light" : "dark";
+};
+applyTheme(theme);
+systemColor.addEventListener("change", () => {
+  if (theme === "system") applyTheme(theme);
+});
 
 document.addEventListener("DOMContentLoaded", () => {
   const selector = document.querySelector<HTMLSelectElement>("[data-theme-select]");
@@ -20,7 +30,8 @@ document.addEventListener("DOMContentLoaded", () => {
   selector.hidden = false;
   selector.addEventListener("change", () => {
     if (!themes.has(selector.value)) return;
-    root.dataset.theme = selector.value;
+    theme = selector.value;
+    applyTheme(theme);
     try {
       localStorage.setItem(storageKey, selector.value);
     } catch {
