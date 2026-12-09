@@ -362,6 +362,9 @@ body.is-focus-mode > footer {
 /* CatetPacil's earlier Bootstrap palette and shared component styling. */
 :root {
   color-scheme: light dark;
+  --bs-font-sans-serif: var(--type-sans);
+  --bs-body-font-family: var(--type-sans);
+  --bs-font-monospace: var(--type-code);
   --bs-primary: #216fba;
   --bs-primary-rgb: 33, 111, 186;
   --bs-link-color: #216fba;
@@ -434,7 +437,17 @@ body.is-focus-mode > footer {
 body {
   min-height: 100vh;
   color: var(--bs-body-color, #212529);
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: var(--type-sans);
+}
+
+code,
+kbd,
+pre,
+samp,
+.font-mono,
+textarea[data-editor-source] {
+  font-family: var(--type-code);
+  font-variant-ligatures: common-ligatures contextual;
 }
 
 a { color: var(--bs-link-color); }
@@ -469,7 +482,7 @@ a:hover { color: var(--bs-link-hover-color); }
 .page-width { max-width: 1140px; }
 .editorial-title {
   color: var(--ink);
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: var(--type-sans);
   font-size: clamp(2.5rem, 6vw, 4.5rem);
   font-weight: 700;
   letter-spacing: -.04em;
