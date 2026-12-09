@@ -1,20 +1,40 @@
 from django.contrib import admin
+from unfold.admin import ModelAdmin
 
 from .models import BountySubmission, Comment, ForumImage, Reply, Thread
 
-admin.site.register((Thread, Reply))
+
+@admin.register(Thread)
+class ThreadAdmin(ModelAdmin):
+    list_display = ("title", "author", "is_bounty", "note", "created_at")
+    list_filter = ("is_bounty", "body_format", "created_at")
+    search_fields = ("title", "body", "author__username")
+    readonly_fields = ("heading_anchor", "heading_title", "heading_fingerprint")
+
+    def get_readonly_fields(self, request, obj=None):
+        if obj and obj.heading_anchor:
+            return (*self.readonly_fields, "note", "is_bounty")
+        return self.readonly_fields
+
+
+@admin.register(Reply)
+class ReplyAdmin(ModelAdmin):
+    list_display = ("thread", "author", "body_format", "created_at")
+    list_filter = ("body_format", "created_at")
+    search_fields = ("thread__title", "author__username", "body")
+    readonly_fields = ("created_at", "updated_at")
 
 
 @admin.register(Comment)
-class CommentAdmin(admin.ModelAdmin):
+class CommentAdmin(ModelAdmin):
     list_display = ("note", "author", "created_at")
     list_filter = ("created_at",)
     search_fields = ("note__title", "author__username", "body")
-    readonly_fields = ("created_at",)
+    readonly_fields = ("created_at", "updated_at")
 
 
 @admin.register(BountySubmission)
-class BountySubmissionAdmin(admin.ModelAdmin):
+class BountySubmissionAdmin(ModelAdmin):
     list_display = ("thread", "note", "status", "created_at")
     list_filter = ("status", "created_at")
     search_fields = ("thread__title", "note__title", "review_comment")
@@ -22,6 +42,6 @@ class BountySubmissionAdmin(admin.ModelAdmin):
 
 
 @admin.register(ForumImage)
-class ForumImageAdmin(admin.ModelAdmin):
+class ForumImageAdmin(ModelAdmin):
     list_display = ("id", "uploader", "thread", "reply", "created_at")
     readonly_fields = ("created_at", "updated_at")

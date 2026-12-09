@@ -1,4 +1,5 @@
 from django.contrib import admin
+from unfold.admin import ModelAdmin
 
 from .forms import StudyPostSemesterForm
 from .images import sync_article_images
@@ -7,6 +8,7 @@ from .models import (
     Bookmark,
     Collection,
     Course,
+    EditSuggestion,
     NoteFile,
     Notification,
     Rating,
@@ -31,7 +33,7 @@ def resolve_reports(modeladmin, request, queryset):
 
 
 @admin.register(Report)
-class ReportAdmin(admin.ModelAdmin):
+class ReportAdmin(ModelAdmin):
     list_display = ("note", "reason", "reporter", "created_at", "is_resolved")
     list_filter = ("is_resolved", "reason", "created_at")
     search_fields = ("note__title", "reporter__username", "details")
@@ -40,7 +42,7 @@ class ReportAdmin(admin.ModelAdmin):
 
 
 @admin.register(StudyPost)
-class StudyPostAdmin(admin.ModelAdmin):
+class StudyPostAdmin(ModelAdmin):
     form = StudyPostSemesterForm
     list_display = (
         "title",
@@ -70,31 +72,70 @@ class StudyPostAdmin(admin.ModelAdmin):
         queryset.update(status=StudyPost.Status.HIDDEN)
 
 
+@admin.register(EditSuggestion)
+class EditSuggestionAdmin(ModelAdmin):
+    list_display = ("note", "heading_title", "author", "status", "reviewer", "created_at")
+    list_filter = ("status", "created_at")
+    search_fields = ("note__title", "heading_title", "author__username", "reason")
+    readonly_fields = ("public_id", "resolved_at", "created_at", "updated_at")
+
+
 @admin.register(Course)
-class CourseAdmin(admin.ModelAdmin):
+class CourseAdmin(ModelAdmin):
     list_display = ("code", "name", "semester")
     list_filter = ("semester",)
     search_fields = ("code", "name")
 
 
 @admin.register(ArticleImage)
-class ArticleImageAdmin(admin.ModelAdmin):
+class ArticleImageAdmin(ModelAdmin):
     list_display = ("id", "uploader", "note", "is_embedded", "created_at")
     list_filter = ("is_embedded", "created_at")
     readonly_fields = ("created_at", "updated_at")
 
 
 @admin.register(Notification)
-class NotificationAdmin(admin.ModelAdmin):
+class NotificationAdmin(ModelAdmin):
     list_display = ("user", "note", "message", "is_read", "created_at")
     list_filter = ("is_read", "created_at")
     search_fields = ("user__username", "message")
     readonly_fields = ("created_at",)
 
 
-admin.site.register(Semester)
-admin.site.register(Tag)
-admin.site.register(NoteFile)
-admin.site.register(Rating)
-admin.site.register(Bookmark)
-admin.site.register(Collection)
+@admin.register(Semester)
+class SemesterAdmin(ModelAdmin):
+    list_display = ("number", "name")
+
+
+@admin.register(Tag)
+class TagAdmin(ModelAdmin):
+    list_display = ("name", "slug")
+    search_fields = ("name", "slug")
+    prepopulated_fields = {"slug": ("name",)}
+
+
+@admin.register(NoteFile)
+class NoteFileAdmin(ModelAdmin):
+    list_display = ("original_name", "note", "position", "uploaded_at")
+    search_fields = ("original_name", "note__title")
+    readonly_fields = ("public_id", "uploaded_at")
+
+
+@admin.register(Rating)
+class RatingAdmin(ModelAdmin):
+    list_display = ("note", "author", "value", "created_at")
+    list_filter = ("value", "created_at")
+    readonly_fields = ("created_at",)
+
+
+@admin.register(Bookmark)
+class BookmarkAdmin(ModelAdmin):
+    list_display = ("note", "user", "created_at")
+    readonly_fields = ("created_at",)
+
+
+@admin.register(Collection)
+class CollectionAdmin(ModelAdmin):
+    list_display = ("name", "user", "created_at")
+    search_fields = ("name", "user__username")
+    readonly_fields = ("public_id", "created_at")

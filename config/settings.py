@@ -48,6 +48,7 @@ if config("USE_X_FORWARDED_PROTO", default=False, cast=bool):
 # Application definition
 
 INSTALLED_APPS = [
+    "unfold",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -182,4 +183,11 @@ MAILERS = {
     "default": {
         "BACKEND": "django.core.mail.backends.console.EmailBackend",
     },
+}
+
+UNFOLD = {
+    "SITE_TITLE": "CatetPacil Admin",
+    "SITE_HEADER": "CatetPacil",
+    "SITE_SUBHEADER": "Moderasi & pengelolaan catatan Fasilkom UI",
+    "SITE_URL": "/",
 }
