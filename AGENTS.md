@@ -156,9 +156,9 @@ CAS_LOGIN_NEXT_PAGE = '/'
 2. **Hierarki Template:**
    * `core/templates/core/base.html`: Kerangka utama HTML5 dengan Bootstrap 5, navbar, dan notifikasi. App lain mewarisinya dengan `{% extends "core/base.html" %}`.
    * `templates/<app_name>/<action>.html`: Setiap app menyimpan template spesifiknya di dalam subfolder sesuai nama app (contoh: `article/templates/article/article_list.html`).
-3. **Bootstrap 5 & Vanilla JS:**
+3. **Bootstrap 5 dan TypeScript**
    * Manfaatkan sistem grid Bootstrap (`container`, `row`, `col-md-*`), komponen `card`, `navbar`, `badge`, dan `alert` untuk pesan Django (`django.contrib.messages`).
-   * Simpan interaksi DOM di modul TypeScript dalam `frontend/` dan gaya komponen di `frontend/styles/`. Bangun aset dengan `npm run build`. Muat bundle halaman melalui tag `static` dan `<script type="module">` di template terkait.
+   * Simpan interaksi DOM di modul TypeScript dalam `frontend/` dan gaya komponen di `frontend/styles/`. Muat bundle halaman melalui tag `static` dan `<script type="module">` di template terkait. Pasang dependensi dengan `npm ci`. `runserver` menjalankan `npm run build` saat dimulai. Saat server berjalan, jalankan build manual setelah mengubah sumber frontend.
 
 4. **Authoring dan perenderan Markdown.** Simpan sumber Markdown sebagai teks untuk artikel baru. Sediakan editor visual yang dapat dipakai dengan keyboard, toolbar, dan aksi simpan draf serta publikasi. Gunakan perender Markdown di server untuk halaman publik. Cakup tabel, daftar tugas, catatan kaki, blok kode dengan penyorotan sintaks, rumus LaTeX sebaris serta blok, dan diagram Mermaid melalui Pele. Nonaktifkan HTML mentah dan sanitasi hasil render. Pertahankan keterbacaan artikel lama melalui kompatibilitas format atau migrasi yang terverifikasi. Daftar dukungan dan kriteria penerimaan ada di [dokumen arsitektur](project_rules_architecture.md#authoring-dan-rendering-markdown).
 

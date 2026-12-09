@@ -25,12 +25,11 @@ Jalankan perintah berikut dari folder repositori. `uv` menyiapkan lingkungan Pyt
 ```sh
 uv sync --locked
 npm ci
-npm run build
 uv run python manage.py migrate
 uv run python manage.py runserver localhost:8000
 ```
 
-Buka `http://localhost:8000/`. Migrasi menyiapkan database SQLite yang siap dipakai. Kamu bisa langsung membuat akun dan menerbitkan catatan pertama. Jika perlu mengubah pengaturan lokal, salin `.env.example` ke `.env` lalu sesuaikan nilainya.
+Buka `http://localhost:8000/`. Perintah `runserver` menjalankan `npm run build` sebelum server menerima request. Jalankan kembali `npm ci` ketika `package-lock.json` berubah. Migrasi menyiapkan database SQLite yang siap dipakai. Jika perlu mengubah pengaturan lokal, salin `.env.example` ke `.env` lalu sesuaikan nilainya.
 
 ## Instalasi di Windows
 
@@ -45,7 +44,6 @@ Buka PowerShell di folder repositori. Siapkan dependensi dan database, lalu jala
 ```powershell
 uv sync --locked
 npm.cmd ci
-npm.cmd run build
 uv run python manage.py migrate
 uv run python manage.py runserver localhost:8000
 ```
@@ -87,9 +85,9 @@ uv run python manage.py test
 
 Ubah warna merek di `frontend/styles/theme.pcss` dan gaya komponen di `home.pcss`, `article.pcss`, atau `upload.pcss` dalam direktori yang sama. Untuk perilaku halaman, ubah `frontend/article.ts` untuk pembaca, `frontend/upload/` untuk formulir, atau `frontend/editor/` untuk Milkdown.
 
-Jalankan `npm run typecheck` untuk memeriksa tipe saat menyunting. Setelah mengubah sumber, jalankan `npm run build` dan muat ulang halaman. Build memeriksa TypeScript, memproses nesting PostCSS, lalu membundel dan meminifikasi aset. Bootstrap, editor, dan diagram disajikan sebagai aset lokal. Perender diagram dimuat saat halaman menemukan blok Mermaid.
+Jalankan `npm run typecheck` untuk memeriksa tipe saat menyunting. Setelah mengubah sumber frontend saat server berjalan, jalankan `npm run build` dan muat ulang halaman, atau mulai ulang `runserver`. Build memeriksa TypeScript, memproses nesting PostCSS, lalu membundel dan meminifikasi aset. Bootstrap, editor, dan diagram disajikan sebagai aset lokal. Perender diagram dimuat saat halaman menemukan blok Mermaid.
 
-Untuk deployment, jalankan build lalu jalankan `uv run python manage.py collectstatic --noinput`. Build menyertakan berkas `.br` dan `.gz` yang lebih kecil dari aset aslinya. Aktifkan penyajian berkas prakompresi di server statis untuk mengirim varian Brotli atau gzip sesuai `Accept-Encoding`. Server pengembangan Django menyajikan berkas minified.
+Untuk deployment, jalankan `npm ci`, `npm run build`, lalu `uv run python manage.py collectstatic --noinput`. Build menyertakan berkas `.br` dan `.gz` yang lebih kecil dari aset aslinya. Aktifkan penyajian berkas prakompresi di server statis untuk mengirim varian Brotli atau gzip sesuai `Accept-Encoding`. Server pengembangan Django menyajikan berkas minified.
 
 ## Penyimpanan lokal
 

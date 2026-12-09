@@ -40,7 +40,23 @@ Catatan dengan format lama tetap memakai editor teks dan perender lama. Artikel 
 
 Daftar isi editor membaca judul dari dokumen visual. Di halaman baca, parser Django membentuk daftar isi dan ID judul unik dari token Markdown yang sama. Gambar memakai sintaks gambar Markdown dan dirujuk lewat URL Django. Pillow memvalidasi JPEG, PNG, dan WebP, lalu menyimpan ulang gambar sebagai WebP. Draf dan publikasi memperbarui gambar yang dirujuk bersama isi artikel. Django memeriksa izin catatan saat menyajikan gambar. Jadikan direktori `article-images/` di penyimpanan media privat. Unggahan tanpa catatan yang berumur lebih dari tujuh hari dibersihkan saat pemilik mengunggah gambar lagi.
 
-Sumber frontend ada di `frontend/`. Template induk memuat `site.ts` untuk Bootstrap dan animasi. Halaman detail memakai `article.ts`, formulir memakai `upload/index.ts`, dan formulir Markdown juga memakai `editor/index.ts`. Editor dan pembaca memuat perender Mermaid yang sama saat diperlukan. Build memeriksa TypeScript dalam mode strict, memproses stylesheet PostCSS di `frontend/styles/`, lalu menghasilkan bundle esbuild beserta varian Brotli dan gzip. Jalankan `npm ci` dan `npm run build` sebelum `collectstatic`. Template Django menunjuk ke keluaran build melalui tag `static`.
+## Arsitektur frontend
+
+| Sumber | Tanggung jawab |
+| --- | --- |
+| `frontend/site.ts` | Bootstrap dan animasi yang dipakai template induk. |
+| `frontend/article.ts` | Aksi di halaman detail, termasuk rating, balasan komentar, dan penayangan diagram. |
+| `frontend/upload/` | Langkah formulir, urutan PDF, alat bantu textarea, dan autosave. |
+| `frontend/editor/` | Integrasi Milkdown, perintah sisipkan, daftar isi, dan unggah gambar. |
+| `frontend/styles/` | Warna merek bersama di `theme.pcss` dan gaya untuk beranda, artikel, serta formulir unggah. |
+
+Django merender HTML dan template memuat bundle halaman melalui tag `static`. Editor dan pembaca memuat perender Mermaid bersama dari `frontend/diagram.ts` saat menemukan blok diagram. Gunakan utilitas Bootstrap untuk tata letak dan simpan gaya yang dipakai bersama di stylesheet komponen.
+
+`npm run build` memeriksa tipe TypeScript dalam mode strict, memproses nesting PostCSS, lalu memakai esbuild untuk membagi dan meminifikasi modul serta stylesheet. Skrip build menulis JavaScript, CSS, font, dan varian Brotli serta gzip ke `articles/static/articles/assets/`.
+
+Untuk pengembangan, pasang dependensi dengan `npm ci`. Perintah [`runserver`](core/management/commands/runserver.py) mewarisi perintah Django yang menyajikan aset statis. Proses induk menjalankan build sekali sebelum server dimulai. Proses autoreload Django memakai hasil build tersebut. Perubahan TypeScript atau PostCSS saat server aktif memerlukan build manual atau restart server. Kegagalan build menghentikan startup dan mempertahankan keluaran npm di terminal.
+
+Untuk deployment, jalankan `npm ci` dan `npm run build` sebelum `collectstatic`. Proses WSGI dan ASGI memakai aset yang sudah disiapkan tahap build.
 
 ## Publikasi, diskusi, dan hak akses
 

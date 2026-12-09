@@ -47,10 +47,10 @@ INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "django.contrib.messages",
+    "core",  # Register the project runserver ahead of Django's staticfiles command.
     "django.contrib.staticfiles",
     "django_bootstrap5",
     "django_cas_ng",
-    "core",
     "forums",
     "accounts",
     "articles",
