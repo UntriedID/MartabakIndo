@@ -237,6 +237,26 @@ class StudyPostForm(StudyPostSemesterForm):
         return parsed
 
 
+class EditSuggestionForm(forms.Form):
+    revision = forms.CharField(widget=forms.HiddenInput)
+    replacement = forms.CharField(
+        required=False, strip=False, max_length=MAX_MARKDOWN_LENGTH, label="Usulan Markdown",
+        widget=forms.Textarea(attrs={"class": "field font-mono", "rows": 12, "data-editor-source": ""}),
+    )
+    reason = forms.CharField(
+        max_length=2000, label="Alasan perubahan",
+        widget=forms.Textarea(attrs={"class": "field", "rows": 3}),
+    )
+
+
+class SuggestionDecisionForm(forms.Form):
+    action = forms.ChoiceField(choices=[("accept", "Terima"), ("reject", "Tolak"), ("withdraw", "Tarik")])
+    review_note = forms.CharField(
+        required=False, max_length=2000, label="Catatan peninjau",
+        widget=forms.Textarea(attrs={"class": "field", "rows": 3}),
+    )
+
+
 class RatingForm(forms.ModelForm):
     class Meta:
         model = Rating

@@ -8,7 +8,7 @@ from PIL import Image
 
 from articles.models import Notification, StudyPost
 
-from .models import BodyFormat, BountySubmission, Comment, Reply, Thread
+from .models import BodyFormat, BountySubmission, Comment, ForumImage, Reply, Thread
 
 
 class ForumTests(TestCase):
@@ -229,24 +229,123 @@ class ForumTests(TestCase):
         note_url = reverse("articles:detail", args=[note.public_id])
         note_page = self.client.get(note_url)
         self.assertContains(note_page, f'href="#diskusi-{anchor}"')
-        self.assertContains(note_page, f'href="{note_url}?bagian={anchor}#comment-form"')
-        self.assertNotContains(note_page, "data-discussion-entries")
-        self.assertContains(self.client.get(note_url, {"bagian": anchor}), f'name="heading" value="{anchor}"')
+        self.assertContains(note_page, reverse("forums:section_create", args=[note.public_id, anchor]))
+        self.assertNotContains(note_page, 'name="heading"')
         comment_url = reverse("forums:add_comment", args=[note.public_id])
-        self.client.post(comment_url, {"body": "Salah", "heading": "bagian-lain"})
-        self.assertFalse(Comment.objects.exists())
         self.client.post(comment_url, {"body": "Diskusi catatan", "heading": anchor})
-        self.assertEqual(Comment.objects.get().heading_anchor, anchor)
+        self.assertFalse(Comment.objects.exists())
+        legacy = Comment.objects.create(
+            note=note, author=self.reader, body="Komentar dari versi lama",
+            heading_anchor=anchor, heading_title="Bagian satu",
+        )
+        self.client.post(comment_url, {"body": "Balas", "parent": legacy.public_id})
+        self.assertFalse(legacy.replies.exists())
         note_page = self.client.get(note_url)
-        self.assertContains(note_page, '<details data-discussion-entries>')
-        self.assertContains(note_page, 'aria-label="1 komentar di bagian Bagian satu">1 komentar</summary>')
+        self.assertContains(note_page, "Komentar dari versi lama")
+        self.assertNotContains(note_page, "data-comment-reply")
         self.client.logout()
-        guest_page = self.client.get(note_url, {"bagian": anchor})
-        self.assertContains(guest_page, 'id="comment-form"')
-        self.assertContains(guest_page, f'?next={note_url}%3Fbagian%3D{anchor}%23comment-form')
+        self.assertContains(self.client.get(note_url), f'?next={note_url}%23diskusi-{anchor}')
         note.content = "## Bagian baru"
         note.save()
         self.assertContains(self.client.get(note_url), "Bagian sebelumnya · Bagian satu")
+
+    def test_article_section_thread_reuses_forum_replies_and_follows_note_visibility(self):
+        note = StudyPost.objects.create(
+            author=self.author, title="Catatan", status=StudyPost.Status.PUBLISHED,
+            content="## Teori\n\nPenjelasan\n\n## Praktik\n\nLatihan",
+        )
+        create = reverse("forums:section_create", args=[note.public_id, "bagian-teori"])
+        self.assertEqual(self.client.get(create).status_code, 302)
+        self.client.force_login(self.reader)
+        form_page = self.client.get(create)
+        revision = form_page.context["section_revision"]
+        self.assertNotContains(form_page, 'name="note"')
+        self.client.post(create, {"title": "Usang", "body": "Isi", "section_revision": "stale"})
+        self.assertFalse(Thread.objects.exists())
+        created = self.client.post(create, {
+            "title": "Pertanyaan tentang teori", "body": "**Isi topik**", "section_revision": revision,
+            "is_bounty": "on", "note": str(note.public_id),
+        })
+        thread = Thread.objects.get()
+        self.assertRedirects(created, thread.get_absolute_url())
+        self.assertEqual((thread.note, thread.heading_title, thread.is_bounty), (note, "Teori", False))
+        permalink = f"{note.get_absolute_url()}#topik-{thread.public_id}"
+        self.assertEqual(Notification.objects.get(user=self.author).target_url, permalink)
+
+        reply_url = reverse("forums:reply", args=[thread.public_id])
+        self.assertContains(self.client.get(note.get_absolute_url()), reply_url)
+        self.assertRedirects(self.client.post(reply_url, {"body": "Jawaban langsung", "article_inline_reply": "1"}), permalink)
+        self.assertContains(self.client.get(thread.get_absolute_url()), "Jawaban langsung")
+        self.assertContains(self.client.get(note.get_absolute_url()), "Jawaban langsung")
+        thread_edit = reverse("forums:edit", args=[thread.public_id])
+        self.assertRedirects(self.client.post(thread_edit, {
+            "title": thread.title, "body": thread.body, "note": "", "is_bounty": "on",
+        }), thread.get_absolute_url())
+        thread.refresh_from_db()
+        self.assertEqual(thread.note_id, note.pk)
+        self.assertFalse(thread.is_bounty)
+
+        note.content = "## Nama baru\n\nPenjelasan\n\n## Praktik\n\nLatihan"
+        note.save()
+        page = self.client.get(note.get_absolute_url())
+        self.assertContains(page, "Bagian sebelumnya (1)")
+        self.assertContains(page, f'id="topik-{thread.public_id}"')
+
+        self.client.logout()
+        self.assertContains(self.client.get(thread.get_absolute_url()), thread.title)
+        note.status = StudyPost.Status.HIDDEN
+        note.save()
+        self.assertNotContains(self.client.get(reverse("forums:list")), thread.title)
+        self.assertEqual(self.client.get(thread.get_absolute_url()).status_code, 404)
+        self.client.force_login(self.reader)
+        self.assertEqual(self.client.post(reply_url, {"body": "Balasan privat"}).status_code, 404)
+        self.assertEqual(self.client.get(thread_edit).status_code, 404)
+        self.client.force_login(self.author)
+        self.assertContains(self.client.get(thread.get_absolute_url()), thread.title)
+        self.assertEqual(self.client.post(reply_url, {"body": "Belum publik"}).status_code, 404)
+
+    def test_repeated_heading_thread_follows_matching_section_body(self):
+        note = StudyPost.objects.create(
+            author=self.author, title="Catatan", status=StudyPost.Status.PUBLISHED,
+            content="## Contoh\n\nPertama\n\n## Contoh\n\nKedua",
+        )
+        self.client.force_login(self.reader)
+        url = reverse("forums:section_create", args=[note.public_id, "bagian-contoh"])
+        self.client.post(url, {
+            "title": "Topik", "body": "Diskusi", "section_revision": note.updated_at.isoformat(),
+        })
+        thread = Thread.objects.get()
+        self.assertTrue(thread.heading_fingerprint)
+        note.content = "## Contoh\n\nKedua\n\n## Contoh\n\nPertama"
+        note.save()
+        sections = self.client.get(note.get_absolute_url()).context["inline_sections"]
+        self.assertEqual(sections[0]["threads"], [])
+        self.assertEqual(sections[1]["threads"], [thread])
+
+    @override_settings(STORAGES={
+        "default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    })
+    def test_section_reply_image_follows_article_visibility(self):
+        note = StudyPost.objects.create(author=self.author, title="Catatan", status=StudyPost.Status.PUBLISHED)
+        thread = Thread.objects.create(
+            author=self.reader, title="Topik", body="Isi", note=note,
+            heading_anchor="bagian-teori", heading_title="Teori",
+        )
+        reply = Reply.objects.create(author=self.reader, thread=thread, body="Isi balasan")
+        image = ForumImage.objects.create(
+            uploader=self.reader, reply=reply, file=SimpleUploadedFile("lampiran.webp", b"image"),
+        )
+        url = reverse("forums:image", args=[image.pk])
+        reply.body = f"![Lampiran]({url})"
+        reply.save()
+        self.assertEqual(self.client.get(url).status_code, 200)
+        note.status = StudyPost.Status.HIDDEN
+        note.save()
+        self.client.force_login(self.reader)
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.client.force_login(self.author)
+        self.assertEqual(self.client.get(url).status_code, 200)
 
     def test_heading_hint_when_markdown_has_no_sections(self):
         thread = Thread.objects.create(author=self.author, title="Diskusi", body="Paragraf biasa")

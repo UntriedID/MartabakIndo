@@ -1,0 +1,30 @@
+{% extends "core/base.html" %}
+
+{% block title %}Saran edit · {{ note.title }}{% endblock %}
+
+{% block content %}
+  <section class="mx-auto max-w-3xl">
+    <header class="mb-4">
+      <a class="mb-3 inline-block text-sm" href="{{ note.get_absolute_url }}">← {{ note.title }}</a>
+      <h1 class="mb-0">Saran edit</h1>
+    </header>
+    <div class="divide-y divide-line">
+      {% for suggestion in page_obj %}
+        <article class="py-4">
+          <h2 class="mb-2 text-base"><a href="{{ suggestion.get_absolute_url }}">{{ suggestion.heading_title }}</a></h2>
+          <p class="mb-2 text-sm text-muted">{{ suggestion.get_status_display }} · {{ suggestion.author.username }} · {{ suggestion.created_at|date:"d M Y" }}</p>
+          <p class="mb-0">{{ suggestion.reason|truncatewords:30 }}</p>
+        </article>
+      {% empty %}
+        <p class="text-muted">Belum ada saran edit.</p>
+      {% endfor %}
+    </div>
+    {% if page_obj.has_other_pages %}
+      <nav class="my-4 flex flex-wrap gap-3 text-sm" aria-label="Halaman saran edit">
+        {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">Sebelumnya</a>{% endif %}
+        <span>Halaman {{ page_obj.number }} dari {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">Berikutnya</a>{% endif %}
+      </nav>
+    {% endif %}
+  </section>
+{% endblock %}

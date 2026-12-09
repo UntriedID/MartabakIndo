@@ -39,8 +39,12 @@ class ThreadForm(forms.ModelForm):
         fields = ("title", "body", "note", "is_bounty")
         widgets = {"body": forms.Textarea(attrs=MARKDOWN_BODY | {"rows": 8})}
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, section_thread=False, **kwargs):
         super().__init__(*args, **kwargs)
+        if section_thread or self.instance.heading_anchor:
+            self.fields.pop("note")
+            self.fields.pop("is_bounty")
+            return
         if self.instance.pk:
             self.fields.pop("is_bounty")
         if not self.is_bound and self.instance.note_id:

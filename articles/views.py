@@ -6,7 +6,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import DatabaseError, transaction
-from django.db.models import Avg, Count, F, Q, Sum
+from django.db.models import Avg, Count, F, Sum
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -17,7 +17,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_POST, require_safe
 
-from forums.discussions import heading_discussions
+from forums.discussions import article_thread_panels, heading_discussions
 
 from .forms import (
     CollectionForm,
@@ -26,7 +26,7 @@ from .forms import (
     SemesterFilterForm,
     StudyPostForm,
 )
-from .images import prepare_article_image, sync_article_images
+from .images import prepare_article_image, referenced_image_ids, sync_article_images
 from .markdown import MAX_MARKDOWN_LENGTH, render_markdown_with_toc
 from .models import (
     ArticleImage,
@@ -34,6 +34,7 @@ from .models import (
     Collection,
     CollectionItem,
     Course,
+    EditSuggestion,
     Notification,
     NoteFile,
     Rating,
@@ -41,6 +42,9 @@ from .models import (
     StudyPost,
     Tag,
 )
+from .permissions import can_read_note
+from .search import note_matches
+from .sections import has_markdown_sections
 from .validators import MAX_SUMMARY_WORDS, MAX_TITLE_WORDS, count_words
 
 
@@ -60,14 +64,7 @@ def explore(request):
     sort = request.GET.get("sort", "latest")
 
     if query:
-        posts = posts.filter(
-            Q(title__icontains=query)
-            | Q(summary__icontains=query)
-            | Q(content__icontains=query)
-            | Q(subject__icontains=query)
-            | Q(course__name__icontains=query)
-            | Q(tags__name__icontains=query)
-        )
+        posts = posts.filter(note_matches(query))
     if semester is not None:
         legacy_semester = str(semester)
         if semester >= 0:
@@ -207,14 +204,21 @@ def create_post(request):
 @login_required
 def edit_post(request, public_id):
     post = editable_note(request, public_id)
+    revision = request.POST.get("edit_revision", post.updated_at.isoformat())
+    status = 200
     if request.method == "POST":
         form = StudyPostForm(request.POST, request.FILES, instance=post)
         if form.is_valid():
-            post = save_note(form, request.user, request.POST.get("action"))
-            messages.success(request, "Perubahan berhasil disimpan.")
-            if post.status == StudyPost.Status.DRAFT:
-                return redirect("articles:edit", public_id=post.public_id)
-            return redirect(post)
+            try:
+                post = save_note(form, request.user, request.POST.get("action"), revision=revision)
+            except NoteRevisionConflict:
+                form.add_error(None, "Catatan berubah sejak formulir dibuka. Muat ulang halaman sebelum menyimpan.")
+                status = 409
+            else:
+                messages.success(request, "Perubahan berhasil disimpan.")
+                if post.status == StudyPost.Status.DRAFT:
+                    return redirect("articles:edit", public_id=post.public_id)
+                return redirect(post)
     else:
         form = StudyPostForm(instance=post)
     return render(
@@ -225,19 +229,27 @@ def edit_post(request, public_id):
             "post": post,
             "existing_files": post.files.all(),
             "page_title": "Edit catatan",
+            "edit_revision": revision,
         },
+        status=status,
     )
 
 
+class NoteRevisionConflict(Exception):
+    pass
+
+
 @transaction.atomic
-def save_note(form, user, action):
+def save_note(form, user, action, *, revision=None):
     post = form.save(commit=False)
     if post.pk is None:
         post.author = user
     else:
         # Keep a moderation decision made while the author was editing.
-        locked_status = StudyPost.objects.select_for_update().values_list("status", flat=True)
-        post.status = get_object_or_404(locked_status, pk=post.pk)
+        current = get_object_or_404(StudyPost.objects.select_for_update().only("status", "updated_at"), pk=post.pk)
+        if revision is not None and current.updated_at.isoformat() != revision:
+            raise NoteRevisionConflict
+        post.status = current.status
     if post.status != StudyPost.Status.HIDDEN or user.is_staff:
         post.status = StudyPost.Status.PUBLISHED if action == "publish" else StudyPost.Status.DRAFT
     post.save()
@@ -330,7 +342,12 @@ def upload_article_image(request):
             uploader=request.user, note__isnull=True, created_at__lt=now() - timedelta(days=7),
         )
         abandoned_ids = list(abandoned.values_list("pk", flat=True))
-        ArticleImage.objects.filter(pk__in=abandoned_ids).delete()
+        if abandoned_ids:
+            retained_ids = set()
+            pending = request.user.edit_suggestions.filter(status=EditSuggestion.Status.PENDING)
+            for replacement in pending.values_list("replacement", flat=True).iterator():
+                retained_ids.update(referenced_image_ids(replacement, "articles:image"))
+            ArticleImage.objects.filter(pk__in=abandoned_ids).exclude(pk__in=retained_ids).delete()
     image = ArticleImage(uploader=request.user)
     image.file.save(f"{image.pk}.webp", file, save=False)
     try:
@@ -515,14 +532,15 @@ def post_detail(request, public_id):
         "rating_average": note.average_rating,
         "rating_count": note.ratings.count(),
     }
-    if note.post_type == StudyPost.PostType.ARTICLE and note.content_format == StudyPost.ContentFormat.MARKDOWN:
+    headings = []
+    if has_markdown_sections(note):
         body, headings = render_markdown_with_toc(note.content)
         context["article_body"] = body
         context["article_toc"] = headings
-        if note.status == StudyPost.Status.PUBLISHED:
-            context["inline_sections"], context["comments"] = heading_discussions(headings, context["comments"])
-            anchor = request.GET.get("bagian")
-            context["comment_heading"] = next((item for item in headings if item["anchor"] == anchor), None)
+        context["inline_sections"], context["comments"] = heading_discussions(headings, context["comments"])
+    threads, context["previous_section_threads"] = article_thread_panels(note, headings)
+    for section in context.get("inline_sections", []):
+        section["threads"] = threads[section["anchor"]]
     return render(request, "articles/detail.html", context)
 
 
@@ -543,12 +561,6 @@ def editable_note(request, public_id):
     if request.user.pk != note.author_id and not request.user.is_staff:
         raise PermissionDenied
     return note
-
-
-def can_read_note(user, note):
-    return note.status == StudyPost.Status.PUBLISHED or (
-        user.is_authenticated and (note.author_id == user.pk or user.is_staff)
-    )
 
 
 @xframe_options_sameorigin

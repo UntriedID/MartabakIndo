@@ -2,7 +2,7 @@ from django.urls import path
 
 from core.views import home
 
-from . import views
+from . import suggestions, views
 
 app_name = "articles"
 
@@ -24,6 +24,9 @@ urlpatterns = [
     path("dashboard/notifikasi/<int:notification_id>/dibaca/", views.mark_notification_read, name="notification_read"),
     path("dashboard/notifikasi/dibaca-semua/", views.mark_all_notifications_read, name="notifications_read_all"),
     path("catatan/<uuid:public_id>/", views.post_detail, name="detail"),
+    path("catatan/<uuid:public_id>/saran/", suggestions.suggestion_list, name="suggestion_list"),
+    path("catatan/<uuid:public_id>/saran/<uuid:suggestion_id>/", suggestions.suggestion_detail, name="suggestion_detail"),
+    path("catatan/<uuid:public_id>/bagian/<str:heading_anchor>/saran/buat/", suggestions.create_suggestion, name="suggestion_create"),
     path("catatan/<uuid:public_id>/autosave/", views.autosave_post, name="autosave"),
     path("catatan/<uuid:public_id>/dilihat/", views.record_view, name="record_view"),
     path("catatan/<uuid:public_id>/pratinjau/<uuid:file_id>/", views.preview_file, name="preview"),

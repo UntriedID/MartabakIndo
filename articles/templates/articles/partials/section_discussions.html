@@ -1,19 +1,30 @@
 {% for section in sections %}
   <div id="diskusi-{{ section.anchor }}" class="article-section-discussion" data-inline-heading="{{ section.anchor }}">
-    {% if section.entries %}
-      <details data-discussion-entries>
-        <summary aria-label="{{ section.entries|length }} komentar di bagian {{ section.title }}">{{ section.entries|length }} komentar</summary>
-        <div class="article-section-comments">
+    <details data-discussion-entries>
+      <summary aria-label="Diskusi bagian {{ section.title }}{% if section.threads %}, {{ section.threads|length }} topik{% endif %}">Diskusi{% if section.threads %} ({{ section.threads|length }}){% endif %}</summary>
+      <div class="article-section-comments">
+        {% if post.status == "published" %}
+          <div class="flex flex-wrap gap-x-5 gap-y-2 py-3">
+            {% if user.is_authenticated %}
+              <a href="{% url 'forums:section_create' post.public_id section.anchor %}">Buat topik</a>
+              {% if section.source_start != None %}<a href="{% url 'articles:suggestion_create' post.public_id section.anchor %}">Sarankan edit</a>{% endif %}
+            {% else %}
+              <a href="{% url 'account_login' %}?next={{ post.get_absolute_url|urlencode }}%23diskusi-{{ section.anchor|urlencode }}">Masuk untuk berdiskusi</a>
+            {% endif %}
+          </div>
+        {% endif %}
+        {% for thread in section.threads %}
+          {% include "articles/partials/section_thread.html" with thread=thread %}
+        {% endfor %}
+        {% if section.entries %}
+          <p class="mb-2 pt-3 font-semibold">Komentar sebelumnya</p>
           <div class="divide-y divide-line">
             {% for entry in section.entries %}
               {% include "articles/partials/comment.html" with entry=entry %}
             {% endfor %}
           </div>
-          <a class="article-section-comment-link" href="{{ reply_url }}?bagian={{ section.anchor|urlencode }}#comment-form" aria-label="Komentari bagian {{ section.title }}">Komentari</a>
-        </div>
-      </details>
-    {% else %}
-      <a class="article-section-comment-link" href="{{ reply_url }}?bagian={{ section.anchor|urlencode }}#comment-form" aria-label="Komentari bagian {{ section.title }}">Komentari</a>
-    {% endif %}
+        {% endif %}
+      </div>
+    </details>
   </div>
 {% endfor %}

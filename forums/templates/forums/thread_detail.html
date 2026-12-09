@@ -33,7 +33,9 @@
       {% endif %}
       {% url 'forums:reply' thread.public_id as reply_url %}
       {% include "forums/inline_discussions.html" with sections=inline_sections reply_url=reply_url entry_template="forums/reply.html" action_label="Tulis balasan bagian ini" %}
-      {% if thread.note.status == "published" %}
+      {% if thread.heading_anchor %}
+        <p class="mt-4 text-sm">Bagian {{ thread.heading_title }} dalam <a href="{{ thread.note.get_absolute_url }}#topik-{{ thread.public_id }}">{{ thread.note.title }}</a></p>
+      {% elif thread.note.status == "published" %}
         <p class="mt-4 text-sm">Catatan terkait <a href="{% url 'articles:detail' thread.note.public_id %}">{{ thread.note.title }}</a></p>
       {% endif %}
       {% if user == thread.author or user.is_staff %}
@@ -59,7 +61,7 @@
         {% endfor %}
       </div>
       {% include "forums/pagination.html" %}
-      <a class="button button-solid" href="{{ reply_url }}">Tulis balasan</a>
+      {% if can_reply %}<a class="button button-solid" href="{{ reply_url }}">Tulis balasan</a>{% endif %}
     </section>
   </div>
 {% endblock %}

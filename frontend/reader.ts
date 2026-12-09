@@ -21,14 +21,21 @@ for (const discussion of discussions) {
 
 function revealLinkedDiscussion() {
   if (!location.hash) return;
-  const discussion = discussions.find((item) => location.hash === new URL(`#${item.id}`, location.href).hash);
-  if (!discussion) return;
+  let id: string;
+  try {
+    id = decodeURIComponent(location.hash.slice(1));
+  } catch {
+    return;
+  }
+  const target = document.getElementById(id);
+  const discussion = target?.closest("[data-inline-heading], [data-article-discussion]");
+  if (!target || !discussion) return;
   const entries = discussion.querySelector<HTMLDetailsElement>("[data-discussion-entries]");
   if (entries) entries.open = true;
-  discussion.scrollIntoView();
+  target.scrollIntoView();
 }
 
-if (discussions.length) {
+if (discussions.length || document.querySelector("[data-article-discussion]")) {
   revealLinkedDiscussion();
   window.addEventListener("hashchange", revealLinkedDiscussion);
 }

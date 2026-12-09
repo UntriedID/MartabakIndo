@@ -118,10 +118,11 @@ def markdown_excerpt(source: str) -> str:
     return ""
 
 
-def render_markdown_with_toc(source: str, *, namespace: str = "") -> tuple[str, list[dict]]:
+def _heading_tokens(source: str, tokens: list[Token], namespace: str) -> list[dict]:
     prefix = f"{namespace}-" if namespace else ""
-    env = {"docId": namespace} if namespace else {}
-    tokens = PARSER.parse(source, env)
+    line_offsets = [0, *(match.end() for match in re.finditer(r"\r\n|\r|\n", source)), len(source)]
+    roots = [token for token in tokens if token.type == "heading_open" and token.level == 0 and token.map]
+    section_ends = {id(first): line_offsets[second.map[0]] for first, second in pairwise(roots)}
     headings = []
     used = set()
     suffixes = {}
@@ -144,7 +145,22 @@ def render_markdown_with_toc(source: str, *, namespace: str = "") -> tuple[str, 
         suffixes[base] = suffix
         used.add(anchor)
         token.attrSet("id", anchor)
-        headings.append({"anchor": anchor, "title": title, "level": token.tag[1:]})
+        heading = {"anchor": anchor, "title": title, "level": token.tag[1:]}
+        if token.level == 0 and token.map:
+            heading["source_start"] = line_offsets[token.map[1]]
+            heading["source_end"] = section_ends.get(id(token), len(source))
+        headings.append(heading)
+    return headings
+
+
+def markdown_headings(source: str) -> list[dict]:
+    return _heading_tokens(source, PARSER.parse(source), "")
+
+
+def render_markdown_with_toc(source: str, *, namespace: str = "") -> tuple[str, list[dict]]:
+    env = {"docId": namespace} if namespace else {}
+    tokens = PARSER.parse(source, env)
+    headings = _heading_tokens(source, tokens, namespace)
     html = PARSER.renderer.render(tokens, PARSER.options, env)
     return mark_safe(SANITIZER.clean(html)), headings
 

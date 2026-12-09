@@ -111,6 +111,41 @@ class StudyPost(models.Model):
         return self.ratings.aggregate(value=models.Avg("value"))["value"] or 0
 
 
+class EditSuggestion(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Menunggu tinjauan"
+        ACCEPTED = "accepted", "Diterima"
+        REJECTED = "rejected", "Ditolak"
+        WITHDRAWN = "withdrawn", "Ditarik"
+
+    public_id = models.UUIDField(default=uuid4, unique=True, editable=False)
+    note = models.ForeignKey(StudyPost, on_delete=models.CASCADE, related_name="edit_suggestions")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="edit_suggestions")
+    reviewer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="reviewed_edit_suggestions",
+    )
+    heading_title = models.TextField()
+    heading_fingerprint = models.CharField(max_length=64, blank=True)
+    original = models.TextField(blank=True)
+    replacement = models.TextField(blank=True)
+    reason = models.TextField(max_length=2000)
+    review_note = models.TextField(max_length=2000, blank=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("-created_at", "-pk")
+
+    def __str__(self) -> str:
+        return f"Saran edit · {self.heading_title}"
+
+    def get_absolute_url(self) -> str:
+        return reverse("articles:suggestion_detail", args=[self.note.public_id, self.public_id])
+
+
 class NoteFile(models.Model):
     public_id = models.UUIDField(default=uuid4, unique=True, editable=False)
     note = models.ForeignKey(StudyPost, on_delete=models.CASCADE, related_name="files")

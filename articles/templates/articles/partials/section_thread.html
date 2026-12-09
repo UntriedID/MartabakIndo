@@ -1,0 +1,25 @@
+<article id="topik-{{ thread.public_id }}" class="article-section-thread border-t border-line py-3" data-section-thread>
+  {% if detached %}<p class="mb-2 text-muted">{{ thread.heading_title }}</p>{% endif %}
+  <p class="mb-2"><a class="font-semibold" href="{{ thread.get_absolute_url }}">{{ thread.title }}</a></p>
+  {% if thread.excerpt %}<p class="mb-2">{{ thread.excerpt|truncatewords:38 }}</p>{% endif %}
+  <p class="{% if thread.recent_replies or user.is_authenticated and post.status == 'published' %}mb-3{% else %}mb-0{% endif %} text-muted">{{ thread.author.username }} · {{ thread.reply_count }} balasan</p>
+  {% if thread.recent_replies %}
+    <ul class="mb-3 list-none space-y-2 border-s border-line ps-3">
+      {% for reply in thread.recent_replies reversed %}
+        <li><strong>{{ reply.author.username }}</strong>{% if reply.excerpt %} · {{ reply.excerpt|truncatewords:28 }}{% endif %}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+  {% if user.is_authenticated and post.status == "published" %}
+    <details>
+      <summary class="text-muted">Balas<span class="sr-only"> topik {{ thread.title }}</span></summary>
+      <form method="post" action="{% url 'forums:reply' thread.public_id %}" class="mt-3 grid gap-3">
+        {% csrf_token %}
+        <input type="hidden" name="article_inline_reply" value="1">
+        <label class="sr-only" for="reply-{{ thread.public_id }}">Balasan untuk {{ thread.title }}</label>
+        <textarea class="field" id="reply-{{ thread.public_id }}" name="body" rows="2" maxlength="10000" required></textarea>
+        <button class="button button-small justify-self-start" type="submit">Kirim balasan</button>
+      </form>
+    </details>
+  {% endif %}
+</article>

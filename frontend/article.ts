@@ -9,13 +9,9 @@ const commentForm = document.querySelector<HTMLFormElement>("#comment-form");
 if (commentForm) {
   const parent = commentForm.querySelector<HTMLInputElement>("[data-comment-parent]");
   const indicator = commentForm.querySelector<HTMLElement>("[data-reply-indicator]");
-  const heading = commentForm.querySelector<HTMLInputElement>("[data-comment-heading]");
-  const headingContext = commentForm.querySelector<HTMLElement>("[data-heading-context]");
   function setReply(id: string) {
     if (parent) parent.value = id;
     if (indicator) indicator.hidden = !id;
-    if (heading) heading.disabled = Boolean(id);
-    if (headingContext) headingContext.hidden = Boolean(id);
   }
   for (const button of document.querySelectorAll<HTMLButtonElement>("[data-comment-reply]")) {
     button.addEventListener("click", () => {

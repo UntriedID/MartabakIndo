@@ -16,11 +16,14 @@ from django.views.generic import CreateView, DeleteView, DetailView, ListView, U
 
 from articles.markdown import markdown_excerpt, render_markdown, render_markdown_with_toc
 from articles.models import Notification, StudyPost
+from articles.permissions import can_read_note
+from articles.sections import article_headings, heading_fingerprint
 
-from .discussions import heading_discussions
+from .discussions import can_read_thread, heading_discussions, readable_threads
 from .forms import LINKABLE_NOTES, BountyReviewForm, BountySubmissionForm, CommentForm, ReplyForm, ThreadForm
 from .images import claim_forum_images
 from .models import BodyFormat, BountySubmission, Comment, Reply, Thread
+from .search import thread_matches
 
 THREAD_REPLIES_PER_PAGE = 30
 
@@ -51,28 +54,18 @@ def add_comment(request, public_id):
         except (ValueError, Comment.DoesNotExist):
             raise Http404 from None
 
+    if request.POST.get("heading") or (parent is not None and parent.heading_anchor):
+        messages.error(request, "Gunakan Diskusi di bawah judul untuk membahas bagian artikel.")
+        _skip_note_view_after_comment(request, note)
+        return redirect(note)
+
     comment = form.save(commit=False)
     comment.author = request.user
     comment.note = note
     comment.parent = parent
-    heading_anchor = request.POST.get("heading", "")
-    if heading_anchor and parent is None:
-        headings = []
-        if note.post_type == StudyPost.PostType.ARTICLE and note.content_format == StudyPost.ContentFormat.MARKDOWN:
-            _, headings = render_markdown_with_toc(note.content)
-        heading = next((item for item in headings if item["anchor"] == heading_anchor), None)
-        if heading is None:
-            messages.error(request, "Bagian catatan ini sudah berubah. Pilih bagian yang masih tersedia.")
-            return redirect(note)
-        comment.heading_anchor = heading["anchor"]
-        comment.heading_title = heading["title"]
     comment.save()
 
-    target_url = (
-        f"{note.get_absolute_url()}#diskusi-{comment.heading_anchor}"
-        if comment.heading_anchor
-        else f"{note.get_absolute_url()}#diskusi"
-    )
+    target_url = f"{note.get_absolute_url()}#diskusi"
     if note.author_id != request.user.id:
         Notification.objects.create(
             user=note.author,
@@ -89,8 +82,6 @@ def add_comment(request, public_id):
         )
     messages.success(request, "Komentarmu berhasil dikirim.")
     _skip_note_view_after_comment(request, note)
-    if comment.heading_anchor:
-        return redirect(f"{note.get_absolute_url()}#diskusi-{comment.heading_anchor}")
     return redirect(note)
 
 
@@ -123,6 +114,8 @@ def editable_comment(request, public_id, comment_id):
         public_id=comment_id,
         note__public_id=public_id,
     )
+    if not can_read_note(request.user, comment.note):
+        raise Http404
     if request.user.pk != comment.author_id and not request.user.is_staff:
         raise PermissionDenied
     return comment
@@ -135,13 +128,11 @@ class ThreadList(ListView):
     def get_queryset(self):
         self.query = self.request.GET.get("q", "").strip()[:100]
         self.sort = "active" if self.request.GET.get("sort") == "active" else "latest"
-        queryset = Thread.objects.filter(is_bounty=self.is_bounty).select_related("author").annotate(
+        queryset = readable_threads(self.request.user).filter(is_bounty=self.is_bounty).select_related("author").annotate(
             reply_count=Count("replies")
         )
         if self.query:
-            queryset = queryset.filter(
-                Q(title__icontains=self.query) | Q(body__icontains=self.query)
-            )
+            queryset = queryset.filter(thread_matches(self.query))
         if self.sort == "active":
             return queryset.order_by("-reply_count", "-created_at", "-pk")
         return queryset.order_by("-created_at", "-pk")
@@ -172,7 +163,8 @@ def thread_content(thread):
 class ThreadDetail(DetailView):
     slug_field = "public_id"
     slug_url_kwarg = "public_id"
-    queryset = Thread.objects.select_related("author", "note")
+    def get_queryset(self):
+        return readable_threads(self.request.user).select_related("author", "note")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -189,6 +181,7 @@ class ThreadDetail(DetailView):
             "headings": headings,
             "inline_sections": sections,
             "general_replies": general,
+            "can_reply": not self.object.heading_anchor or self.object.note.status == StudyPost.Status.PUBLISHED,
         })
         if self.object.is_bounty:
             user = self.request.user
@@ -219,6 +212,9 @@ class OwnEntry(LoginRequiredMixin):
 
     def get_object(self, queryset=None):
         entry = super().get_object(queryset)
+        thread = entry if isinstance(entry, Thread) else entry.thread
+        if not can_read_thread(self.request.user, thread):
+            raise Http404
         if entry.author_id != self.request.user.pk and not self.request.user.is_staff:
             raise PermissionDenied
         return entry
@@ -236,6 +232,53 @@ class ThreadCreate(DiscussionEditor, CreateView):
     def form_valid(self, form):
         form.instance.author = self.request.user
         return super().form_valid(form)
+
+
+class SectionThreadCreate(DiscussionEditor, CreateView):
+    form_class = ThreadForm
+    extra_context = {"heading": "Buat topik bagian"}
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated:
+            self.note = get_object_or_404(StudyPost, public_id=kwargs["public_id"], status=StudyPost.Status.PUBLISHED)
+            self.article_heading, self.fingerprint = self.get_heading(self.note)
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_heading(self, note):
+        headings = article_headings(note)
+        heading = next((item for item in headings if item["anchor"] == self.kwargs["heading_anchor"]), None)
+        if heading is None:
+            raise Http404
+        return heading, heading_fingerprint(note.content, headings, heading)
+
+    def get_form_kwargs(self):
+        return super().get_form_kwargs() | {"section_thread": True}
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(**kwargs) | {
+            "section_note": self.note, "article_heading": self.article_heading,
+            "section_revision": self.request.POST.get("section_revision", self.note.updated_at.isoformat()),
+        }
+
+    @transaction.atomic
+    def form_valid(self, form):
+        note = get_object_or_404(StudyPost.objects.select_for_update(), pk=self.note.pk, status=StudyPost.Status.PUBLISHED)
+        if self.request.POST.get("section_revision") != note.updated_at.isoformat() or self.fingerprint is None:
+            form.add_error(None, "Bagian artikel berubah atau tidak dapat dikenali. Buka kembali artikel.")
+            return self.form_invalid(form)
+        thread = form.instance
+        thread.author = self.request.user
+        thread.note = note
+        thread.heading_anchor = self.article_heading["anchor"]
+        thread.heading_title = self.article_heading["title"]
+        thread.heading_fingerprint = self.fingerprint
+        response = super().form_valid(form)
+        if note.author_id != self.request.user.pk:
+            Notification.objects.create(
+                user=note.author, note=note, message="Topik baru dibuka pada bagian artikelmu.",
+                target_url=f"{note.get_absolute_url()}#topik-{thread.public_id}",
+            )
+        return response
 
 
 class ThreadUpdate(OwnEntry, DiscussionEditor, UpdateView):
@@ -269,19 +312,25 @@ class ReplyCreate(DiscussionEditor, CreateView):
 
     def dispatch(self, request, *args, **kwargs):
         if request.user.is_authenticated:
-            self.thread = get_object_or_404(Thread, public_id=kwargs["public_id"])
+            self.thread = get_object_or_404(readable_threads(request.user).select_related("note"), public_id=kwargs["public_id"])
+            if self.thread.heading_anchor and self.thread.note.status != StudyPost.Status.PUBLISHED:
+                raise Http404
         return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["reply_thread"] = self.thread
+        context["article_inline_reply"] = self.request.POST.get("article_inline_reply") == "1" and bool(self.thread.heading_anchor)
         anchor = self.request.POST.get("heading") if self.request.method == "POST" else self.request.GET.get("bagian")
         if anchor:
             _, headings = thread_content(self.thread)
             context["reply_heading"] = next((item for item in headings if item["anchor"] == anchor), None)
         return context
 
+    @transaction.atomic
     def form_valid(self, form):
+        if self.thread.heading_anchor:
+            get_object_or_404(StudyPost.objects.select_for_update(), pk=self.thread.note_id, status=StudyPost.Status.PUBLISHED)
         form.instance.author = self.request.user
         form.instance.thread = self.thread
         anchor = self.request.POST.get("heading")
@@ -297,12 +346,19 @@ class ReplyCreate(DiscussionEditor, CreateView):
         if self.thread.author_id != self.request.user.id:
             Notification.objects.create(
                 user=self.thread.author,
-                message=f"{self.request.user.get_username()} membalas topikmu: {self.thread.title[:80]}.",
-                target_url=self.get_success_url(),
+                note=self.thread.note if self.thread.heading_anchor else None,
+                message=("Ada balasan baru pada topik bagianmu." if self.thread.heading_anchor else
+                         f"{self.request.user.get_username()} membalas topikmu: {self.thread.title[:80]}."),
+                target_url=self.thread_reply_url(),
             )
         return response
 
     def get_success_url(self):
+        if self.thread.heading_anchor and self.request.POST.get("article_inline_reply") == "1":
+            return f"{self.thread.note.get_absolute_url()}#topik-{self.thread.public_id}"
+        return self.thread_reply_url()
+
+    def thread_reply_url(self):
         url = self.thread.get_absolute_url()
         if self.object.heading_anchor:
             count = self.thread.replies.filter(

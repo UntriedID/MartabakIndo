@@ -14,6 +14,11 @@
     <form method="post" class="space-y-5">
       {% csrf_token %}
       {{ form.non_field_errors }}
+      {% if section_note %}
+        <p class="notice">Bagian <strong>{{ article_heading.title }}</strong> dalam <a href="{{ section_note.get_absolute_url }}#diskusi-{{ article_heading.anchor }}">{{ section_note.title }}</a></p>
+        <input type="hidden" name="section_revision" value="{{ section_revision }}">
+      {% endif %}
+      {% if article_inline_reply %}<input type="hidden" name="article_inline_reply" value="1">{% endif %}
       {% if reply_heading %}
         <p class="notice">Membalas bagian <strong>{{ reply_heading.title }}</strong></p>
         <input type="hidden" name="heading" value="{{ reply_heading.anchor }}">
@@ -38,7 +43,7 @@
       {% endif %}
       <div class="flex gap-2">
         <button class="button button-solid" type="submit">Simpan</button>
-        <a class="button" href="{% if object %}{{ object.get_absolute_url }}{% elif reply_thread %}{{ reply_thread.get_absolute_url }}{% else %}{% url 'forums:list' %}{% endif %}">Batal</a>
+        <a class="button" href="{% if object %}{{ object.get_absolute_url }}{% elif section_note %}{{ section_note.get_absolute_url }}#diskusi-{{ article_heading.anchor }}{% elif article_inline_reply %}{{ reply_thread.note.get_absolute_url }}#topik-{{ reply_thread.public_id }}{% elif reply_thread %}{{ reply_thread.get_absolute_url }}{% else %}{% url 'forums:list' %}{% endif %}">Batal</a>
       </div>
     </form>
   </section>

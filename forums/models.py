@@ -57,6 +57,9 @@ class Thread(DiscussionEntry):
         "articles.StudyPost", on_delete=models.SET_NULL, blank=True, null=True,
         verbose_name="Catatan terkait",
     )
+    heading_anchor = models.TextField(blank=True)
+    heading_title = models.TextField(blank=True)
+    heading_fingerprint = models.CharField(max_length=64, blank=True)
 
     class Meta:
         ordering = ("-created_at", "-pk")

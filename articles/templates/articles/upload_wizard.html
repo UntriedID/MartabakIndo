@@ -20,10 +20,11 @@
         data-upload-form
         {% if post.status == "draft" %}data-autosave-url="{% url 'articles:autosave' post.public_id %}" data-revision="{{ post.updated_at.isoformat }}"{% endif %}>
     {% csrf_token %}
+    {% if post %}<input type="hidden" name="edit_revision" value="{{ edit_revision }}" data-edit-revision>{% endif %}
     <div class="panel-content p-3 md:p-4">
       {% if post.status == "draft" %}<p class="text-sm text-muted" data-autosave-status>Autosave aktif · tersimpan otomatis saat kamu mengetik.</p>{% endif %}
       <div class="notice border-ink" data-upload-network-error role="alert" hidden>Unggahan gagal dikirim. File masih dipilih; periksa koneksi lalu coba lagi.</div>
-      {% if form.errors %}<div class="notice form-error-summary" role="alert"><strong>Periksa lagi ya.</strong> Ada isian yang masih perlu dilengkapi.</div>{% endif %}
+      {% if form.errors %}<div class="notice form-error-summary" role="alert">{% if form.non_field_errors %}{{ form.non_field_errors }}{% else %}<strong>Periksa lagi ya.</strong> Ada isian yang masih perlu dilengkapi.{% endif %}</div>{% endif %}
 
       <section class="wizard-page" data-wizard-page="1">
         <h2 class="text-xl font-semibold">Mau berbagi catatan jenis apa?</h2><p class="text-muted">Pilih format yang paling pas untuk materimu.</p>

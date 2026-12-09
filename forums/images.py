@@ -11,6 +11,7 @@ from django.views.decorators.http import require_POST, require_safe
 
 from articles.images import prepare_article_image, referenced_image_ids
 
+from .discussions import can_read_thread
 from .models import BodyFormat, ForumImage, Thread
 
 
@@ -55,9 +56,11 @@ def upload_image(request):
 
 @require_safe
 def forum_image(request, image_id):
-    image = get_object_or_404(ForumImage.objects.select_related("thread", "reply"), pk=image_id)
+    image = get_object_or_404(ForumImage.objects.select_related("thread__note", "reply__thread__note"), pk=image_id)
     entry = image.thread or image.reply
     user = request.user
+    if entry and not can_read_thread(user, entry if isinstance(entry, Thread) else entry.thread):
+        raise Http404
     is_public = (
         entry
         and entry.body_format == BodyFormat.MARKDOWN

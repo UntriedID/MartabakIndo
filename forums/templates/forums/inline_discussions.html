@@ -2,7 +2,7 @@
   <div id="diskusi-{{ section.anchor }}" class="my-3 scroll-mt-4 rounded-md border border-line px-3 py-2 text-sm" data-inline-heading="{{ section.anchor }}">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <p class="min-w-0 font-semibold">Diskusi bagian {{ section.title }}{% if section.entries %} ({{ section.entries|length }}){% endif %}</p>
-      <a class="button button-small" href="{{ reply_url }}?bagian={{ section.anchor|urlencode }}">{{ action_label }}</a>
+      {% if can_reply %}<a class="button button-small" href="{{ reply_url }}?bagian={{ section.anchor|urlencode }}">{{ action_label }}</a>{% endif %}
     </div>
     {% if section.entries %}
       <details class="mt-2" data-discussion-entries>

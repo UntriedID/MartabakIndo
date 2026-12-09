@@ -134,36 +134,36 @@
 }
 
 .article-section-discussion {
-  margin-block: .25rem .65rem;
+  margin-block: .5rem 1rem;
   font-size: .8125rem;
-  line-height: 1.45;
+  line-height: 1.55;
 
-  & :is(summary, .article-section-comment-link) {
+  & summary {
     inline-size: fit-content;
-    min-block-size: 1.75rem;
-    padding-block: .25rem;
+    min-block-size: 2rem;
+    padding-block: .3rem;
     color: var(--muted);
+    list-style-position: inside;
 
     &:is(:hover, :focus-visible) {
       color: var(--ink);
       text-decoration: underline;
     }
   }
-  & summary { list-style-position: inside; }
-  & .article-section-comment-link { display: inline-block; }
   & .article-section-comments {
+    margin-block: .5rem;
     border-inline-start: 1px solid var(--line);
-    padding-inline-start: .875rem;
+    padding-inline-start: 1rem;
     color: var(--ink);
     font-size: .875rem;
   }
 }
 
 :is(.article-preview, .catetpacil-editor) :is(h1, h2, h3, h4, h5, h6) { scroll-margin-block-start: 1.5rem; }
-.article-preview > .article-section-discussion { margin-block-start: .25rem; }
-.article-preview > .article-section-discussion + :not(h1, h2, h3, h4, h5, h6) { margin-block-start: .65rem; }
+.article-preview > .article-section-discussion { margin-block-start: .5rem; }
+.article-preview > .article-section-discussion + :not(h1, h2, h3, h4, h5, h6) { margin-block-start: 1rem; }
 [data-article-body] :is(h1, h2, h3, h4, h5, h6),
-.article-section-discussion, #comment-form { scroll-margin-block-start: 5.5rem; }
+.article-section-discussion, .article-section-thread, #comment-form { scroll-margin-block-start: 5.5rem; }
 
 .article-diagram {
   overflow-x: auto;

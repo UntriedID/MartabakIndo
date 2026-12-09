@@ -4,6 +4,7 @@ export function mountAutosave(form: HTMLFormElement) {
   const url = form.dataset.autosaveUrl;
   const status = form.querySelector("[data-autosave-status]");
   if (!url || !status) return;
+  const editRevision = form.querySelector<HTMLInputElement>("[data-edit-revision]");
 
   const fields = form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("[data-autosave-field]");
   let timer: number;
@@ -26,6 +27,7 @@ export function mountAutosave(form: HTMLFormElement) {
       const result: { saved: boolean; revision?: string; message?: string } = await response.json();
       if (response.ok && result.saved && result.revision) {
         form.dataset.revision = result.revision;
+        if (editRevision) editRevision.value = result.revision;
         status.textContent = "Draf tersimpan otomatis.";
       } else {
         status.textContent = result.message ?? "Autosave belum tersambung. Tekan Simpan draf.";
