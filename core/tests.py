@@ -14,6 +14,46 @@ class HomePageTests(TestCase):
         self.assertTemplateUsed(response, "core/home.html")
         self.assertTemplateUsed(response, "core/base.html")
         self.assertContains(response, "Belum ada catatan yang dibagikan")
+        self.assertContains(response, "Belum ada diskusi di forum")
+        self.assertContains(response, 'data-home-search')
+        self.assertContains(response, f'data-search-api="{reverse("core:search_preview")}"')
+
+    def test_homepage_displays_latest_public_forum_threads(self):
+        from articles.models import StudyPost
+        from forums.models import Thread
+
+        author = get_user_model().objects.create_user(username="penulis-beranda")
+        public_thread = Thread.objects.create(
+            author=author,
+            title="Diskusi Kalkulus Pekan 3",
+            body="Ada yang punya rangkuman integral lipat?",
+        )
+        draft_note = StudyPost.objects.create(
+            author=author,
+            title="Draf Rahasia",
+            status=StudyPost.Status.DRAFT,
+        )
+        private_thread = Thread.objects.create(
+            author=author,
+            note=draft_note,
+            title="Diskusi Draf Pribadi",
+            body="Tidak boleh tampil ke pengunjung",
+            heading_anchor="bagian-1",
+            heading_title="Bagian 1",
+        )
+        bounty_thread = Thread.objects.create(
+            author=author,
+            title="Bounty Catatan SDA",
+            body="Minta catatan",
+            is_bounty=True,
+        )
+
+        response = self.client.get(reverse("core:home"))
+        self.assertContains(response, "Forum terbaru")
+        self.assertContains(response, public_thread.title)
+        self.assertContains(response, public_thread.get_absolute_url())
+        self.assertNotContains(response, private_thread.title)
+        self.assertNotContains(response, bounty_thread.title)
 
 
 class GlobalSearchTests(TestCase):

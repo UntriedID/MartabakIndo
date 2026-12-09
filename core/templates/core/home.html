@@ -1,39 +1,41 @@
 {% extends "core/base.html" %}
-{% load static article_lists %}
+{% load static article_lists forum_lists %}
 
 {% block title %}CatetPacil · Catatan kuliah Fasilkom{% endblock %}
 
 {% block content %}
   <section class="home-hero mb-5 p-4 p-lg-5">
-    <div class="home-hero__orbit home-hero__orbit--outer" aria-hidden="true"></div>
-    <div class="home-hero__orbit home-hero__orbit--inner" aria-hidden="true"></div>
-    <div class="row align-items-center g-4 g-lg-3 position-relative z-1">
+    <div class="row align-items-center g-4 g-lg-3">
       <div class="col-lg-8">
-        <span class="badge rounded-pill text-bg-primary px-3 py-2 mb-3">CATETPACIL <span class="opacity-75">·</span> FASILKOM UI</span>
-        <h1 class="display-4 fw-bold lh-sm mb-3">Catatan kuliah,<br><span class="home-hero__accent">lebih mudah ditemukan.</span></h1>
-        <p class="lead text-secondary mb-0">Cari rangkuman dan materi dari teman. Punya catatan berguna? Bagikan biar belajar bareng makin ringan.</p>
-        <form class="input-group input-group-lg home-search mt-4" action="{% url 'core:search' %}" method="get" role="search">
-          <span class="input-group-text" aria-hidden="true">⌕</span>
-          <label class="visually-hidden" for="home-search">Cari catatan atau topik forum</label>
-          <input id="home-search" class="form-control" type="search" name="q" maxlength="100" placeholder="Cari catatan atau topik forum">
-          <button class="btn btn-primary px-2 px-sm-4" type="submit">Cari <span aria-hidden="true">→</span></button>
-        </form>
-        <div class="home-hero__meta d-flex flex-wrap gap-3 mt-4 small text-secondary">
-          <span class="d-inline-flex align-items-center gap-2"><span class="home-hero__dot" aria-hidden="true"></span>Ruang belajar teman ke teman</span>
-          <span class="d-inline-flex align-items-center gap-2"><span class="text-primary" aria-hidden="true">✦</span>Catatan artikel dan PDF</span>
+        <h1 class="display-5 fw-bold lh-sm mb-2">Catatan kuliah, <span class="home-hero__accent">lebih mudah ditemukan.</span></h1>
+        <p class="lead text-secondary max-w-prose mb-0">Cari rangkuman, materi kuliah, dan diskusi dari mahasiswa Fasilkom UI.</p>
+        <div class="home-search-wrap mt-4" data-home-search data-search-api="{% url 'core:search_preview' %}">
+          <form class="input-group input-group-lg home-search" action="{% url 'core:search' %}" method="get" role="search">
+            <span class="input-group-text" aria-hidden="true">⌕</span>
+            <label class="visually-hidden" for="home-search">Cari catatan atau topik forum</label>
+            <input id="home-search" class="form-control" type="search" name="q" maxlength="100"
+              placeholder="Cari catatan atau topik forum" autocomplete="off"
+              aria-autocomplete="list" aria-expanded="false" aria-controls="home-search-results" data-home-search-input>
+            <button class="btn btn-primary px-3 px-sm-4" type="submit">Cari</button>
+          </form>
+          <div class="home-search-dropdown" data-home-search-menu hidden>
+            <p class="home-search-status mb-0" role="status" aria-atomic="true" data-home-search-status></p>
+            <ul class="home-search-results list-unstyled mb-0" id="home-search-results" aria-label="Hasil pencarian langsung" data-home-search-results></ul>
+            <div class="home-search-footer" data-home-search-footer hidden>
+              <a class="small fw-semibold text-decoration-none" href="{% url 'core:search' %}" data-home-search-all>Lihat semua hasil →</a>
+            </div>
+          </div>
         </div>
+        <p class="home-hero__meta mt-3 mb-0 small text-secondary">Mendukung artikel Markdown, berkas PDF, dan diskusi per bagian.</p>
       </div>
       <div class="col-lg-4">
         <div class="home-illustration position-relative d-flex align-items-center justify-content-center mx-auto" aria-label="Maskot panda CatetPacil">
-          <span class="home-illustration__spark home-illustration__spark--one text-warning fs-4" aria-hidden="true">✦</span>
-          <span class="home-illustration__spark home-illustration__spark--two text-primary fs-3" aria-hidden="true">✧</span>
           <img class="hero-mascot img-fluid" src="{% static 'articles/images/panda-mark-cutout.png' %}" alt="Panda CatetPacil membaca sambil melesat">
-          <div class="home-note home-note--quiz d-grid gap-1 p-2 p-sm-3" aria-hidden="true"><small class="text-secondary">mode belajar</small><strong class="text-dark">Kuis? Gas! <span class="text-warning">✦</span></strong></div>
-          <div class="home-note home-note--share d-grid gap-1 p-2 p-sm-3" aria-hidden="true"><small class="text-secondary">catatan teman</small><strong class="text-dark">Siap dibaca <span class="text-success">✓</span></strong></div>
         </div>
       </div>
     </div>
   </section>
 
   {% latest_notes user %}
+  {% latest_threads %}
 {% endblock %}
