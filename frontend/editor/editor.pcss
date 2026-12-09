@@ -1,0 +1,45 @@
+.catetpacil-editor .milkdown .ProseMirror {
+  min-height: 18rem;
+}
+
+.catetpacil-editor .milkdown .ProseMirror {
+  padding: 1.25rem;
+}
+
+.catetpacil-editor .milkdown .image-edit input[type="file"].hidden {
+  display: block;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+.catetpacil-editor .milkdown .image-edit input[type="file"]:focus-visible + label {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.catetpacil-editor .milkdown {
+  --crepe-color-background: var(--paper);
+  --crepe-color-on-background: var(--ink);
+  --crepe-color-surface: var(--surface);
+  --crepe-color-surface-low: var(--surface);
+  --crepe-color-on-surface: var(--ink);
+  --crepe-color-on-surface-variant: var(--muted);
+  --crepe-color-outline: var(--line);
+  --crepe-color-primary: var(--ink);
+  --crepe-color-secondary: var(--surface);
+  --crepe-color-on-secondary: var(--ink);
+  --crepe-color-inverse: var(--ink);
+  --crepe-color-on-inverse: var(--paper);
+  --crepe-color-inline-code: var(--ink);
+  --crepe-color-error: var(--ink);
+  --crepe-color-hover: var(--line);
+  --crepe-color-selected: var(--line);
+  --crepe-color-inline-area: var(--surface);
+  --crepe-font-title: var(--type-sans);
+  --crepe-font-default: var(--type-sans);
+  --crepe-font-code: var(--type-mono);
+}
+
+.catetpacil-editor .milkdown .cm-content { filter: grayscale(1); }

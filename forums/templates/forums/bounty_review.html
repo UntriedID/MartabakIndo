@@ -1,0 +1,16 @@
+{% extends "core/base.html" %}
+
+{% block title %}Nilai kiriman · CatetPacil{% endblock %}
+
+{% block content %}
+  <section class="mx-auto max-w-xl">
+    <h1>Nilai kiriman bounty</h1>
+    <p class="my-4"><a href="{% url 'articles:detail' submission.note_id %}">{{ submission.note.title }}</a></p>
+    <form method="post">
+      {% csrf_token %}
+      <div class="stacked-form">{{ form.as_div }}</div>
+      <button class="button button-solid" type="submit">Simpan keputusan</button>
+      <a class="button" href="{{ submission.thread.get_absolute_url }}#bounty">Batal</a>
+    </form>
+  </section>
+{% endblock %}

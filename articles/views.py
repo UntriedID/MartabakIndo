@@ -14,6 +14,8 @@ from django.utils.timezone import now
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_POST, require_safe
 
+from forums.discussions import heading_discussions
+
 from .forms import (
     CollectionForm,
     RatingForm,
@@ -448,7 +450,13 @@ def post_detail(request, pk):
         "rating_count": note.ratings.count(),
     }
     if note.post_type == StudyPost.PostType.ARTICLE and note.content_format == StudyPost.ContentFormat.MARKDOWN:
-        context["article_body"], context["article_toc"] = render_markdown_with_toc(note.content)
+        body, headings = render_markdown_with_toc(note.content)
+        context["article_body"] = body
+        context["article_toc"] = headings
+        if note.status == StudyPost.Status.PUBLISHED:
+            context["inline_sections"], context["comments"] = heading_discussions(headings, context["comments"])
+            anchor = request.GET.get("bagian")
+            context["comment_heading"] = next((item for item in headings if item["anchor"] == anchor), None)
     return render(request, "articles/detail.html", context)
 
 

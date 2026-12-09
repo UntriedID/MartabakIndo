@@ -3,17 +3,23 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Count, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.views.decorators.http import require_http_methods, require_POST
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
+from articles.markdown import markdown_excerpt, render_markdown, render_markdown_with_toc
 from articles.models import Notification, StudyPost
 
-from .forms import CommentForm, ReplyForm, ThreadForm
-from .models import Comment, Reply, Thread
+from .discussions import heading_discussions
+from .forms import BountyReviewForm, BountySubmissionForm, CommentForm, ReplyForm, ThreadForm
+from .images import claim_forum_images
+from .models import BodyFormat, BountySubmission, Comment, Reply, Thread
+
+THREAD_REPLIES_PER_PAGE = 30
 
 
 def _skip_note_view_after_comment(request, note):
@@ -46,6 +52,17 @@ def add_comment(request, pk):
     comment.author = request.user
     comment.note = note
     comment.parent = parent
+    heading_anchor = request.POST.get("heading", "")
+    if heading_anchor and parent is None:
+        headings = []
+        if note.post_type == StudyPost.PostType.ARTICLE and note.content_format == StudyPost.ContentFormat.MARKDOWN:
+            _, headings = render_markdown_with_toc(note.content)
+        heading = next((item for item in headings if item["anchor"] == heading_anchor), None)
+        if heading is None:
+            messages.error(request, "Bagian catatan ini sudah berubah. Pilih bagian yang masih tersedia.")
+            return redirect("articles:detail", pk=note.pk)
+        comment.heading_anchor = heading["anchor"]
+        comment.heading_title = heading["title"]
     comment.save()
 
     if note.author_id != request.user.id:
@@ -56,6 +73,8 @@ def add_comment(request, pk):
         )
     messages.success(request, "Komentarmu berhasil dikirim.")
     _skip_note_view_after_comment(request, note)
+    if comment.heading_anchor:
+        return redirect(f"{reverse('articles:detail', args=[note.pk])}#diskusi-{comment.heading_anchor}")
     return redirect("articles:detail", pk=note.pk)
 
 
@@ -91,11 +110,12 @@ def editable_comment(request, pk, comment_id):
 
 class ThreadList(ListView):
     paginate_by = 20
+    is_bounty = False
 
     def get_queryset(self):
         self.query = self.request.GET.get("q", "").strip()[:100]
         self.sort = "active" if self.request.GET.get("sort") == "active" else "latest"
-        queryset = Thread.objects.select_related("author").annotate(
+        queryset = Thread.objects.filter(is_bounty=self.is_bounty).select_related("author").annotate(
             reply_count=Count("replies")
         )
         if self.query:
@@ -108,12 +128,25 @@ class ThreadList(ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        for thread in context["thread_list"]:
+            thread.excerpt = markdown_excerpt(thread.body) if thread.body_format == BodyFormat.MARKDOWN else thread.body
         query_params = self.request.GET.copy()
         query_params.pop("page", None)
         context["query"] = self.query
         context["sort"] = self.sort
+        context["is_bounty"] = self.is_bounty
         context["query_string"] = query_params.urlencode()
         return context
+
+
+class BountyList(ThreadList):
+    is_bounty = True
+
+
+def thread_content(thread):
+    if thread.body_format == BodyFormat.MARKDOWN:
+        return render_markdown_with_toc(thread.body, namespace=f"topik-{thread.pk}")
+    return "", []
 
 
 class ThreadDetail(DetailView):
@@ -122,13 +155,39 @@ class ThreadDetail(DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         replies = self.object.replies.select_related("author")
-        context["page_obj"] = Paginator(replies, 30).get_page(self.request.GET.get("page"))
+        page = Paginator(replies, THREAD_REPLIES_PER_PAGE).get_page(self.request.GET.get("page"))
+        thread_body, headings = thread_content(self.object)
+        for reply in page:
+            if reply.body_format == BodyFormat.MARKDOWN:
+                reply.rendered_body = render_markdown(reply.body, namespace=f"balasan-{reply.pk}")
+        sections, general = heading_discussions(headings, page)
+        context.update({
+            "page_obj": page,
+            "thread_body": thread_body,
+            "headings": headings,
+            "inline_sections": sections,
+            "general_replies": general,
+        })
+        if self.object.is_bounty:
+            user = self.request.user
+            context["submissions"] = self.object.submissions.filter(
+                note__status=StudyPost.Status.PUBLISHED,
+            ).select_related("note__author")
+            if user.is_authenticated:
+                context["can_review_bounty"] = user.pk == self.object.author_id or user.is_staff
+                context["submission_form"] = BountySubmissionForm(thread=self.object, user=user)
         return context
 
 
 class DiscussionEditor(LoginRequiredMixin):
     template_name = "forums/entry_form.html"
     http_method_names = ["get", "post", "head", "options"]
+
+    @transaction.atomic
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        claim_forum_images(self.object, self.request.user)
+        return response
 
 
 class OwnEntry(LoginRequiredMixin):
@@ -145,12 +204,17 @@ class ThreadCreate(DiscussionEditor, CreateView):
     form_class = ThreadForm
     extra_context = {"heading": "Buat topik"}
 
+    def get_initial(self):
+        initial = super().get_initial()
+        initial["is_bounty"] = self.request.GET.get("bounty") == "1"
+        return initial
+
     def form_valid(self, form):
         form.instance.author = self.request.user
         return super().form_valid(form)
 
 
-class ThreadUpdate(OwnEntry, UpdateView):
+class ThreadUpdate(OwnEntry, DiscussionEditor, UpdateView):
     model = Thread
     form_class = ThreadForm
     template_name = DiscussionEditor.template_name
@@ -172,13 +236,42 @@ class ReplyCreate(DiscussionEditor, CreateView):
             self.thread = get_object_or_404(Thread, pk=kwargs["pk"])
         return super().dispatch(request, *args, **kwargs)
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["reply_thread"] = self.thread
+        anchor = self.request.POST.get("heading") if self.request.method == "POST" else self.request.GET.get("bagian")
+        if anchor:
+            _, headings = thread_content(self.thread)
+            context["reply_heading"] = next((item for item in headings if item["anchor"] == anchor), None)
+        return context
+
     def form_valid(self, form):
         form.instance.author = self.request.user
         form.instance.thread = self.thread
+        anchor = self.request.POST.get("heading")
+        if anchor:
+            _, headings = thread_content(self.thread)
+            heading = next((item for item in headings if item["anchor"] == anchor), None)
+            if heading is None:
+                form.add_error(None, "Bagian topik ini sudah berubah. Balasan bisa dikirim sebagai balasan umum.")
+                return self.form_invalid(form)
+            form.instance.heading_anchor = heading["anchor"]
+            form.instance.heading_title = heading["title"]
         return super().form_valid(form)
 
+    def get_success_url(self):
+        url = self.thread.get_absolute_url()
+        if self.object.heading_anchor:
+            count = self.thread.replies.filter(
+                Q(created_at__lt=self.object.created_at)
+                | Q(created_at=self.object.created_at, pk__lte=self.object.pk)
+            ).count()
+            page = (count - 1) // THREAD_REPLIES_PER_PAGE + 1
+            return f"{url}?page={page}#diskusi-{self.object.heading_anchor}"
+        return url
 
-class ReplyUpdate(OwnEntry, UpdateView):
+
+class ReplyUpdate(OwnEntry, DiscussionEditor, UpdateView):
     model = Reply
     form_class = ReplyForm
     template_name = DiscussionEditor.template_name
@@ -191,3 +284,35 @@ class ReplyDelete(OwnEntry, DeleteView):
 
     def get_success_url(self):
         return self.object.get_absolute_url()
+
+
+@login_required
+@require_POST
+@transaction.atomic
+def submit_bounty_note(request, pk):
+    thread = get_object_or_404(Thread.objects.select_for_update(), pk=pk, is_bounty=True)
+    form = BountySubmissionForm(request.POST, thread=thread, user=request.user)
+    if form.is_valid():
+        BountySubmission.objects.get_or_create(thread=thread, note=form.cleaned_data["note"])
+        messages.success(request, "Catatan dikirim untuk bounty.")
+    else:
+        messages.error(request, "Pilih catatan publik milikmu yang belum dikirim.")
+    return redirect(f"{thread.get_absolute_url()}#bounty")
+
+
+@login_required
+@require_http_methods(["GET", "POST", "HEAD"])
+def review_bounty_note(request, pk, submission_id):
+    submission = get_object_or_404(
+        BountySubmission.objects.select_related("thread", "note"),
+        pk=submission_id, thread_id=pk, thread__is_bounty=True,
+        note__status=StudyPost.Status.PUBLISHED,
+    )
+    if request.user.pk != submission.thread.author_id and not request.user.is_staff:
+        raise PermissionDenied
+    form = BountyReviewForm(request.POST if request.method == "POST" else None, instance=submission)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Penilaian bounty disimpan.")
+        return redirect(f"{submission.thread.get_absolute_url()}#bounty")
+    return render(request, "forums/bounty_review.html", {"submission": submission, "form": form})

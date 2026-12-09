@@ -7,8 +7,7 @@
   <link rel="stylesheet" href="{% static 'articles/assets/upload.css' %}">
   <script type="module" src="{% static 'articles/assets/upload.js' %}"></script>
   {% if form.instance.content_format == "markdown" %}
-    <link rel="stylesheet" href="{% static 'articles/assets/editor.css' %}">
-    <script type="module" src="{% static 'articles/assets/editor.js' %}"></script>
+    {% include "core/editor_assets.html" %}
   {% endif %}
 {% endblock %}
 
@@ -53,12 +52,8 @@
             </div>
           </div>
           {% if form.instance.content_format == "markdown" %}
-            <details class="article-toc border border-line rounded px-3 py-2 mb-2" data-editor-toc hidden>
-              <summary class="font-semibold">Daftar isi</summary>
-              <ul class="list-none mb-0 mt-2"></ul>
-            </details>
-            <div class="text-sm text-muted" role="status" data-image-upload-url="{% url 'articles:upload_image' %}"></div>
-            <div class="catetpacil-editor border border-line rounded" data-editor-surface hidden></div>
+            {% url 'articles:upload_image' as upload_url %}
+            {% include "core/editor_surface.html" with upload_url=upload_url only %}
           {% endif %}
           <div data-source-tools>
             <div class="flex flex-wrap gap-2 mb-2" role="toolbar" aria-label="Pemformatan tulisan">

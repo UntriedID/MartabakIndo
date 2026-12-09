@@ -1,3 +1,5 @@
+import "./reader";
+
 const viewForm = document.querySelector<HTMLFormElement>("[data-record-view]");
 if (viewForm) {
   fetch(viewForm.action, { method: "POST", body: new FormData(viewForm) }).catch(() => {});
@@ -7,9 +9,13 @@ const commentForm = document.querySelector<HTMLFormElement>("#comment-form");
 if (commentForm) {
   const parent = commentForm.querySelector<HTMLInputElement>("[data-comment-parent]");
   const indicator = commentForm.querySelector<HTMLElement>("[data-reply-indicator]");
+  const heading = commentForm.querySelector<HTMLInputElement>("[data-comment-heading]");
+  const headingContext = commentForm.querySelector<HTMLElement>("[data-heading-context]");
   function setReply(id: string) {
     if (parent) parent.value = id;
     if (indicator) indicator.hidden = !id;
+    if (heading) heading.disabled = Boolean(id);
+    if (headingContext) headingContext.hidden = Boolean(id);
   }
   for (const button of document.querySelectorAll<HTMLButtonElement>("[data-comment-reply]")) {
     button.addEventListener("click", () => {
@@ -47,18 +53,4 @@ if (ratingForm) {
     if (typeof ratingForm.requestSubmit === "function") ratingForm.requestSubmit();
     else ratingForm.submit();
   }));
-}
-
-const blocks = document.querySelectorAll("[data-article-body] pre > code.language-mermaid");
-
-if (blocks.length) {
-  import("./diagram").then(({ createDiagram }) => {
-    for (const block of blocks) {
-      try {
-        block.parentElement?.replaceWith(createDiagram(block.textContent ?? ""));
-      } catch {
-        // Keep the Mermaid source readable if the diagram cannot be rendered.
-      }
-    }
-  }).catch(() => {});
 }

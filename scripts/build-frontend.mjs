@@ -15,6 +15,7 @@ const entryPoints = {
   theme: "frontend/theme.ts",
   site: "frontend/site.ts",
   article: "frontend/article.ts",
+  reader: "frontend/reader.ts",
   upload: "frontend/upload/index.ts",
   editor: "frontend/editor/index.ts",
 };

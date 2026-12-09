@@ -142,7 +142,7 @@ CAS_LOGIN_NEXT_PAGE = '/'
 * **Skema model aktif.** Perbarui bagian ini setiap ada model baru.
   * `accounts` menggunakan User Django dan `CASIdentity` untuk menyimpan relasi antara identitas UI terverifikasi dan akun SSO.
   * `articles` memiliki `StudyPost` untuk artikel dan PDF dengan isian semester berupa teks bebas, `NoteFile` untuk PDF, serta `ArticleImage` untuk gambar di artikel. Fitur terkait memakai `Semester`, `Course`, `Tag`, `Rating`, `Bookmark`, `Collection`, `CollectionItem`, `Report`, dan `Notification`.
-  * `forums` memiliki `Comment` untuk diskusi pada catatan serta `Thread` dan `Reply` untuk forum mandiri. Topik dapat merujuk ke catatan publik.
+  * `forums` memiliki `Comment` untuk diskusi pada catatan serta `Thread` dan `Reply` untuk forum mandiri. `BountySubmission` menautkan catatan publik ke bounty dan menyimpan keputusan beserta komentar. `ForumImage` menyimpan gambar yang dirujuk topik atau balasan.
 
 ---
 

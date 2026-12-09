@@ -101,12 +101,26 @@ PARSER = (
 PARSER.core.ruler.after("inline", "milkdown_empty_line", render_empty_lines)
 
 
-def render_markdown(source: str) -> str:
-    return render_markdown_with_toc(source)[0]
+def render_markdown(source: str, *, namespace: str = "") -> str:
+    return render_markdown_with_toc(source, namespace=namespace)[0]
 
 
-def render_markdown_with_toc(source: str) -> tuple[str, list[dict]]:
-    env = {}
+def markdown_excerpt(source: str) -> str:
+    for opening, inline in pairwise(PARSER.parse(source)):
+        if opening.type == "paragraph_open" and inline.type == "inline":
+            text = "".join(
+                " " if child.type in {"softbreak", "hardbreak"} else child.content
+                for child in inline.children or ()
+                if child.type in {"text", "code_inline", "softbreak", "hardbreak"}
+            ).strip()
+            if text:
+                return text
+    return ""
+
+
+def render_markdown_with_toc(source: str, *, namespace: str = "") -> tuple[str, list[dict]]:
+    prefix = f"{namespace}-" if namespace else ""
+    env = {"docId": namespace} if namespace else {}
     tokens = PARSER.parse(source, env)
     headings = []
     used = set()
@@ -121,7 +135,7 @@ def render_markdown_with_toc(source: str) -> tuple[str, list[dict]]:
         ).split())
         if not title:
             continue
-        base = f"bagian-{slugify(title, allow_unicode=True) or 'judul'}"
+        base = f"{prefix}bagian-{slugify(title, allow_unicode=True) or 'judul'}"
         anchor = base
         suffix = suffixes.get(base, 1)
         while anchor in used:

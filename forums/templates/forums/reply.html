@@ -1,0 +1,15 @@
+<article id="balasan-{{ entry.pk }}" class="py-3">
+  <p class="mb-1 text-sm text-muted"><strong>{{ entry.author }}</strong> · {{ entry.created_at|date:"d M Y" }}</p>
+  {% if detached and entry.heading_title %}<p class="mb-2 text-xs text-muted">Bagian sebelumnya · {{ entry.heading_title }}</p>{% endif %}
+  {% if entry.body_format == "markdown" %}
+    <div class="article-preview" data-markdown-body>{{ entry.rendered_body }}</div>
+  {% else %}
+    <p class="wrap-break-word">{{ entry.body|linebreaksbr }}</p>
+  {% endif %}
+  {% if user == entry.author or user.is_staff %}
+    <div class="mt-2 flex gap-4 text-sm">
+      <a href="{% url 'forums:reply_edit' entry.pk %}">Edit balasan</a>
+      <a href="{% url 'forums:reply_delete' entry.pk %}">Hapus balasan</a>
+    </div>
+  {% endif %}
+</article>

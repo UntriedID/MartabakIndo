@@ -1,6 +1,13 @@
+from uuid import uuid4
+
 from django.conf import settings
 from django.db import models
 from django.urls import reverse
+
+
+class BodyFormat(models.TextChoices):
+    PLAIN = "plain", "Teks biasa"
+    MARKDOWN = "markdown", "Markdown"
 
 
 class Comment(models.Model):
@@ -16,6 +23,8 @@ class Comment(models.Model):
         "self", on_delete=models.CASCADE, null=True, blank=True, related_name="replies"
     )
     body = models.TextField("Komentar", max_length=2000)
+    heading_anchor = models.TextField(blank=True)
+    heading_title = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -30,6 +39,7 @@ class Comment(models.Model):
 class DiscussionEntry(models.Model):
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     body = models.TextField("Isi", max_length=10_000)
+    body_format = models.CharField(max_length=8, choices=BodyFormat.choices, default=BodyFormat.MARKDOWN)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -39,6 +49,7 @@ class DiscussionEntry(models.Model):
 
 class Thread(DiscussionEntry):
     title = models.CharField("Judul", max_length=200)
+    is_bounty = models.BooleanField("Buka bounty untuk catatan", default=False)
     note = models.ForeignKey(
         "articles.StudyPost", on_delete=models.SET_NULL, blank=True, null=True,
         verbose_name="Catatan terkait",
@@ -56,6 +67,8 @@ class Thread(DiscussionEntry):
 
 class Reply(DiscussionEntry):
     thread = models.ForeignKey(Thread, on_delete=models.CASCADE, related_name="replies")
+    heading_anchor = models.TextField(blank=True)
+    heading_title = models.TextField(blank=True)
 
     class Meta:
         ordering = ("created_at", "pk")
@@ -65,3 +78,47 @@ class Reply(DiscussionEntry):
 
     def get_absolute_url(self) -> str:
         return self.thread.get_absolute_url()
+
+
+class BountySubmission(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Menunggu tanggapan"
+        ACCEPTED = "accepted", "Diterima"
+        DECLINED = "declined", "Ditolak"
+
+    thread = models.ForeignKey(Thread, on_delete=models.CASCADE, related_name="submissions")
+    note = models.ForeignKey("articles.StudyPost", on_delete=models.CASCADE)
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.PENDING)
+    review_comment = models.TextField("Komentar penilaian", max_length=2000, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("created_at", "pk")
+        constraints = [
+            models.UniqueConstraint(fields=("thread", "note"), name="unique_bounty_submission"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.note} · {self.thread}"
+
+
+class ForumImage(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
+    uploader = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    thread = models.ForeignKey(Thread, on_delete=models.CASCADE, related_name="inline_images", null=True, blank=True)
+    reply = models.ForeignKey(Reply, on_delete=models.CASCADE, related_name="inline_images", null=True, blank=True)
+    file = models.FileField(upload_to="forum-images/")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(thread__isnull=True) | models.Q(reply__isnull=True),
+                name="forum_image_has_at_most_one_entry",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return str(self.pk)

@@ -38,6 +38,8 @@
             <div class="article-preview wrap-break-word leading-relaxed" data-article-body>
               {% if post.content_format == "markdown" %}{{ article_body }}{% else %}{% include "articles/partials/article_body.html" with source=post.content content_format=post.content_format only %}{% endif %}
             </div>
+            {% url 'articles:detail' post.pk as comment_url %}
+            {% include "forums/inline_discussions.html" with sections=inline_sections reply_url=comment_url entry_template="articles/partials/comment.html" action_label="Tulis komentar bagian ini" is_article=True %}
           {% endif %}
       </section>
 
@@ -49,25 +51,19 @@
           {% if user.is_authenticated and post.status == "published" %}
             <div class="grid grid-cols-12 gap-3 mb-4">
               <div class="col-span-12 min-w-0 md:col-span-5"><form method="post" class="border border-line rounded p-3 h-full" data-rating-form>{% csrf_token %}<input type="hidden" name="action" value="rate"><fieldset class="border-0 p-0 m-0"><legend class="field-label text-base mb-2">Seberapa membantu catatan ini?</legend><div class="rating-stars" role="radiogroup" aria-label="Pilih rating bintang">{% for value, label in rating_form.value.field.widget.choices %}<input type="radio" name="value" id="rating-value-{{ value }}" value="{{ value }}" aria-label="{{ label }}" required {% if rating_form.value.value|stringformat:'s' == value|stringformat:'s' %}checked{% endif %}><label for="rating-value-{{ value }}" title="{{ label }}"><span aria-hidden="true">★</span><span class="sr-only">{{ label }}</span></label>{% endfor %}</div></fieldset>{% for error in rating_form.value.errors %}<div class="form-error text-sm mt-2">{{ error }}</div>{% endfor %}<p class="text-sm text-muted mt-2 mb-0" data-rating-status role="status" aria-live="polite">Pilih bintang untuk memberi nilai. Kamu bisa mengubahnya kapan saja.</p></form></div>
-              <div class="col-span-12 min-w-0 md:col-span-7"><form method="post" action="{% url 'forums:add_comment' post.pk %}" class="border border-line rounded p-3 h-full" id="comment-form">{% csrf_token %}<input type="hidden" name="parent" value="" data-comment-parent><label class="field-label" for="comment-body">Punya tambahan atau pertanyaan?</label><textarea class="field" id="comment-body" name="body" rows="3" maxlength="2000" placeholder="Tulis komentar yang sopan" required></textarea><div class="flex justify-between items-center mt-3"><span class="text-sm text-muted" data-reply-indicator hidden>Balas komentar <button class="button button-small button-link" type="button" data-cancel-reply>Batal</button></span><button class="button button-solid" type="submit">Kirim komentar</button></div></form></div>
+              <div class="col-span-12 min-w-0 md:col-span-7"><form method="post" action="{% url 'forums:add_comment' post.pk %}" class="border border-line rounded p-3 h-full" id="comment-form">{% csrf_token %}<input type="hidden" name="parent" value="" data-comment-parent>
+              {% if comment_heading %}
+                <input type="hidden" name="heading" value="{{ comment_heading.anchor }}" data-comment-heading>
+                <p class="mb-2 text-sm" data-heading-context>Menanggapi <strong>{{ comment_heading.title }}</strong> · <a href="{{ comment_url }}#comment-form">Batal</a></p>
+              {% endif %}
+              <label class="field-label" for="comment-body">Punya tambahan atau pertanyaan?</label><textarea class="field" id="comment-body" name="body" rows="3" maxlength="2000" placeholder="Tulis komentar yang sopan" required></textarea><div class="flex justify-between items-center mt-3"><span class="text-sm text-muted" data-reply-indicator hidden>Balas komentar <button class="button button-small button-link" type="button" data-cancel-reply>Batal</button></span><button class="button button-solid" type="submit">Kirim komentar</button></div></form></div>
             </div>
           {% elif not user.is_authenticated %}<p class="notice"> <a href="{% url 'account_login' %}">Masuk</a> untuk memberi rating atau berkomentar.</p>{% endif %}
 
           <div class="divide-y divide-line">
             {% for comment in comments %}
-              <article class="py-3"><div class="flex gap-3"><span class="avatar-circle inline-flex shrink-0 items-center justify-center rounded-full bg-surface text-ink font-bold">{{ comment.author.username|slice:":1"|upper }}</span><div class="grow"><div class="flex flex-wrap justify-between gap-2"><strong>{{ comment.author.username }}</strong><small class="text-muted">{{ comment.created_at|date:"d M Y · H:i" }}</small></div><p class="mb-2">{{ comment.body|linebreaksbr }}</p>{% if user.is_authenticated and post.status == "published" %}<button class="button button-small button-link p-0" type="button" data-comment-reply="{{ comment.pk }}">Balas</button>{% endif %}
-                {% include "articles/partials/comment_actions.html" with entry=comment %}
-                {% for reply in comment.replies.all %}
-                  <div class="flex gap-3 border-s border-line ps-3 mt-3">
-                    <span class="avatar-circle inline-flex shrink-0 items-center justify-center rounded-full bg-surface text-ink font-bold">{{ reply.author.username|slice:":1"|upper }}</span>
-                    <div><div class="flex flex-wrap gap-2"><strong>{{ reply.author.username }}</strong><small class="text-muted">{{ reply.created_at|date:"d M Y · H:i" }}</small></div>
-                    <p class="mb-0">{{ reply.body|linebreaksbr }}</p>
-                    {% include "articles/partials/comment_actions.html" with entry=reply %}
-                    </div>
-                  </div>
-                {% endfor %}
-              </div></div></article>
-            {% empty %}<p class="text-muted py-3 mb-0">Belum ada komentar. Jadilah yang pertama memberi masukan baik.</p>{% endfor %}
+              {% include "articles/partials/comment.html" with entry=comment detached=True %}
+            {% empty %}<p class="text-muted py-3 mb-0">{% if inline_sections %}Belum ada komentar umum.{% else %}Belum ada komentar. Jadilah yang pertama memberi masukan baik.{% endif %}</p>{% endfor %}
           </div>
         </div>
       </section>

@@ -4,6 +4,7 @@ import { clearTextInCurrentBlockCommand } from "@milkdown/kit/preset/commonmark"
 import { uploadConfig } from "@milkdown/kit/plugin/upload";
 import "@milkdown/crepe/theme/common/style.css";
 import "@milkdown/crepe/theme/frame.css";
+import "./editor.pcss";
 
 import { configureImageUploads } from "./images";
 import { insertActions } from "./commands";
@@ -12,13 +13,14 @@ import { renderDiagram } from "./preview";
 
 async function mountEditor(root: HTMLElement) {
   const form = root.closest("form");
-  const source = form?.querySelector<HTMLTextAreaElement>("textarea[name=content]");
+  const source = root.querySelector<HTMLTextAreaElement>("[data-editor-source]");
   const visual = root.querySelector<HTMLElement>("[data-editor-surface]");
   const fallback = root.querySelector<HTMLElement>("[data-source-tools]");
   const toc = root.querySelector<HTMLDetailsElement>("[data-editor-toc]");
   const status = root.querySelector<HTMLElement>("[data-image-upload-url]");
   if (!form || !source || !visual || !fallback || !toc || !status?.dataset.imageUploadUrl) return;
   const initial = source.value;
+  const label = source.labels?.[0]?.id;
   const images = configureImageUploads(form, status, status.dataset.imageUploadUrl);
   const editor = new Crepe({
     root: visual,
@@ -81,7 +83,12 @@ async function mountEditor(root: HTMLElement) {
   editor.editor.config((ctx) => {
     ctx.update(editorViewOptionsCtx, (options) => ({
       ...options,
-      attributes: { "aria-labelledby": "article-content-label", "aria-multiline": "true", role: "textbox" },
+      attributes: {
+        ...(label ? { "aria-labelledby": label } : {}),
+        "aria-multiline": "true",
+        "aria-required": String(source.required),
+        role: "textbox",
+      },
     }));
     ctx.update(uploadConfig.key, (options) => ({ ...options, uploader: images.insertFiles }));
   });
@@ -123,6 +130,7 @@ async function mountEditor(root: HTMLElement) {
       button.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true }));
     }
   });
+  source.required = false; // Django validates the submitted Markdown from the hidden source.
   source.hidden = true;
   fallback.hidden = true;
   visual.hidden = false;

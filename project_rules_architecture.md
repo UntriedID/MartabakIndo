@@ -46,7 +46,8 @@ Daftar isi editor membaca judul dari dokumen visual. Di halaman baca, parser Dja
 | --- | --- |
 | `frontend/site.ts` | Font lokal, navigasi responsif, dan tombol penutup notifikasi. |
 | `frontend/theme.ts` | Pilihan tema di navigasi dan preferensi browser. Tema tersimpan diterapkan sebelum halaman tampil. |
-| `frontend/article.ts` | Aksi di halaman detail, termasuk rating, balasan komentar, dan penayangan diagram. |
+| `frontend/article.ts` | Aksi di halaman detail seperti rating dan balasan komentar. |
+| `frontend/reader.ts` | Memuat Mermaid sesuai kebutuhan dan menempatkan diskusi di bawah judul bagian. |
 | `frontend/upload/` | Langkah formulir, urutan PDF, alat bantu textarea, dan autosave. |
 | `frontend/editor/` | Integrasi Milkdown, perintah sisipkan, daftar isi, dan unggah gambar. |
 | `frontend/styles/` | Palet monokrom dan Catppuccin Mocha serta komponen bersama di `theme.pcss`, dengan gaya khusus pembaca dan formulir unggah. |
@@ -64,6 +65,9 @@ Untuk deployment, jalankan `npm ci` dan `npm run build` sebelum `collectstatic`.
 - **Publikasi.** Pengunjung bisa membaca catatan berstatus publik. Pemilik dapat menyimpan dan melanjutkan draf. View melakukan pemeriksaan izin untuk edit, hapus, pratinjau, dan akses file. Staff dapat memoderasi catatan sesuai haknya. Terapkan status catatan juga pada pencarian, daftar, tautan terkait, dan file.
 - **Diskusi pada catatan.** `forums.Comment` dan balasannya berelasi dengan `StudyPost`. Pengunjung dapat membaca diskusi pada catatan publik. Kedua jenis akun dapat menulis komentar atau balasan. Pemilik komentar dan staff dapat mengedit atau menghapusnya.
 - **Forum mandiri.** `Thread` menampung topik dan `Reply` menampung balasannya. Pengunjung dapat membaca topik publik. Pengguna yang masuk dapat membuat thread dan balasan. Pemilik dan staff dapat mengedit atau menghapus konten. Thread dapat berdiri sendiri atau mengarah ke catatan. Jika catatan menjadi draf atau disembunyikan, forum harus menghormati visibilitasnya.
+- **Markdown forum.** Topik dan balasan baru memakai editor Milkdown dan perender Django yang sama dengan artikel. Migrasi menandai tulisan lama sebagai teks biasa. Setiap blok Markdown forum memakai namespace tersendiri untuk judul dan catatan kaki. Unggahan forum memakai validasi gambar yang sama dengan artikel dan menjadi publik ketika gambar dirujuk oleh topik atau balasan tersimpan yang mengklaimnya.
+- **Diskusi per bagian.** Balasan topik dan komentar artikel dapat menyimpan ID serta judul bagian Markdown yang telah divalidasi saat dikirim. Template menampilkan diskusi terkait dan JavaScript memindahkannya ke bawah judul yang sesuai. Jika judul hilang atau berubah, diskusi tampil bersama balasan atau komentar umum dengan judul sebelumnya.
+- **Bounty.** Papan `/forum/bounty/` menampilkan topik bounty. Pengguna dapat mengirim satu kali per catatan publik miliknya ke setiap bounty. Pembuat topik atau staff menilai setiap kiriman dengan keputusan diterima atau ditolak dan komentar wajib. Kiriman mengikuti visibilitas catatan.
 - **HTTP.** Gunakan `GET` untuk membaca dan menampilkan formulir. Perubahan data berlangsung melalui `POST` dengan CSRF dan pengecekan izin. Callback login CAS mengikuti alur protokol. Halaman detail mencatat kunjungan publik melalui `POST` terpisah.
 
 ## Alur MVT
@@ -74,7 +78,7 @@ Saat penulis membuka halaman edit, browser mengirim `GET` ke rute di `urls.py`. 
 
 1. **Autentikasi.** Verifikasi daftar akun lokal, login, tujuan pengalihan, sesi, dan logout. Uji identitas CAS yang valid, callback yang gagal, login ulang, serta benturan username atau email yang tidak mengaitkan kedua akun. Jalankan uji integrasi langsung pada callback yang disetujui sebelum menyatakan SSO berfungsi. Pengujian tiket tiruan mencakup perilaku aplikasi saat akses ke UI belum tersedia.
 2. **Artikel Markdown.** Pastikan akun lokal dan SSO sama-sama dapat membuat draf, menerbitkan, dan mengedit artikelnya. Verifikasi bahwa sintaks Markdown, catatan kaki, rumus, dan diagram tetap utuh setelah artikel diedit dan dimuat ulang. Uji sanitasi serta status draf dan publik. Uji bahwa pengguna lain tidak bisa menyunting draf atau membuka berkas privat. Periksa tampilan artikel lama dan alur PDF dengan data representatif.
-3. **Diskusi.** Verifikasi komentar dan balasan pada catatan, pembuatan topik tanpa catatan terkait, serta edit dan hapus oleh pemilik atau staff. Tautan forum hanya menampilkan catatan publik.
+3. **Diskusi.** Verifikasi topik dan balasan Markdown, forum lama, diskusi per bagian pada topik dan artikel, serta edit dan hapus oleh pemilik atau staff. Uji pengiriman catatan sendiri ke bounty, keputusan dengan komentar, dan visibilitas saat catatan disembunyikan.
 
 Jalankan verifikasi Django dari shell Linux menggunakan `uv`.
 

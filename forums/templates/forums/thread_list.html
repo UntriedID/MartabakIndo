@@ -1,11 +1,19 @@
 {% extends "core/base.html" %}
 
-{% block title %}Forum · CatetPacil{% endblock %}
+{% block title %}{% if is_bounty %}Papan bounty{% else %}Forum{% endif %} · CatetPacil  </div>
+{% endblock %}
 {% block content %}
-  <div class="flex justify-between items-center mb-3">
-    <div><h1>Forum</h1></div>
-    <a class="button button-solid" href="{% url 'forums:create' %}">Buat topik</a>
+  <div class="mx-auto max-w-3xl">
+  <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <h1>{% if is_bounty %}Papan bounty{% else %}Forum{% endif %}</h1>
+    <a class="button button-solid" href="{% url 'forums:create' %}{% if is_bounty %}?bounty=1{% endif %}">{% if is_bounty %}Buat bounty{% else %}Buat topik{% endif %}</a>
   </div>
+  <nav aria-label="Bagian forum" class="mb-4 flex gap-4 text-sm">
+    <a class="nav-item" {% if not is_bounty %}aria-current="page"{% endif %} href="{% url 'forums:list' %}">Diskusi</a>
+    <a class="nav-item" {% if is_bounty %}aria-current="page"{% endif %} href="{% url 'forums:bounties' %}">Papan bounty</a>
+  </nav>
+  {% if is_bounty %}<p class="mb-4 text-sm text-muted">Minta catatan tentang suatu topik atau kirim catatanmu untuk menanggapi bounty.</p>{% endif %}
+  {% if is_bounty %}{% url 'forums:bounties' as board_url %}{% else %}{% url 'forums:list' as board_url %}{% endif %}
   <form method="get" class="panel panel-content mb-3" role="search">
     <label class="sr-only" for="forum-search">Cari topik forum</label>
     <div class="grid grid-cols-12 gap-2 items-end">
@@ -21,7 +29,7 @@
       </div>
 <div class="col-span-12 min-w-0 md:col-span-3 flex gap-2">
         <button class="button" type="submit">Terapkan</button>
-        {% if query %}<a class="button" href="{% url 'forums:list' %}">Hapus pencarian</a>{% endif %}
+        {% if query %}<a class="button" href="{{ board_url }}">Hapus pencarian</a>{% endif %}
       </div>
     </div>
   </form>
@@ -30,18 +38,24 @@
     {% for thread in thread_list %}
       <article class="py-2 {% if not forloop.first %}border-t border-line{% endif %}">
         <h2 class="text-lg font-semibold"><a href="{{ thread.get_absolute_url }}">{{ thread.title }}</a></h2>
-        <p class="mb-1">{{ thread.body|truncatewords:24 }}</p>
+        {% if thread.excerpt %}<p class="mb-1">{{ thread.excerpt|truncatewords:24 }}</p>{% endif %}
         <p class="text-sm text-muted mb-0">{{ thread.author }} · {{ thread.created_at|date:"d M Y" }} · {{ thread.reply_count }} balasan</p>
       </article>
     {% empty %}
       {% if query %}
         <p class="mb-2">Tidak ada topik yang cocok dengan pencarianmu.</p>
-        <a href="{% url 'forums:list' %}">Hapus pencarian</a>
+        <a href="{{ board_url }}">Hapus pencarian</a>
       {% else %}
-        <p class="mb-2">Belum ada topik.</p>
-        <a href="{% url 'forums:create' %}">Mulai diskusi pertama</a>
+        {% if is_bounty %}
+          <p class="mb-2">Belum ada bounty.</p>
+          <a href="{% url 'forums:create' %}?bounty=1">Buat bounty pertama</a>
+        {% else %}
+          <p class="mb-2">Belum ada topik.</p>
+          <a href="{% url 'forums:create' %}">Mulai diskusi pertama</a>
+        {% endif %}
       {% endif %}
     {% endfor %}
     {% include "forums/pagination.html" %}
+  </div>
   </div>
 {% endblock %}

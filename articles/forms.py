@@ -98,6 +98,7 @@ class StudyPostForm(forms.ModelForm):
                     "rows": 14,
                     "placeholder": "Mulai tulis di sini...",
                     "data-autosave-field": "content",
+                    "data-editor-source": "",
                 }
             ),
         }

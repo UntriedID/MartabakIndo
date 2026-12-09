@@ -52,7 +52,8 @@ uv sync --locked --python "C:\Path\to\python.exe"
 - **Cari catatan.** Buka **Jelajahi catatan** untuk mencari judul atau menyaring catatan. Catatan publik bisa dibaca tanpa akun.
 - **Bagikan catatan.** Setelah masuk, pilih **Tambah catatan**. Tulis di editor visual atau unggah PDF. Pilih **Sisipkan** di toolbar atau ketik `/` di awal baris untuk menambahkan **Catatan kaki** atau **Diagram Mermaid**. Isian semester menerima teks bebas seperti `Semester 3-4`. Pilih **Simpan draf** atau **Publikasikan**. Kelola catatan dari **Dashboard**.
 - **Daftar isi dan gambar.** Gunakan format judul di editor untuk mengisi **Daftar isi** secara otomatis di editor dan halaman baca. Ketik `/gambar`, tempel tangkapan layar, atau seret file ke editor. Unggah JPEG, PNG, atau WebP statis hingga 5 MB per gambar. Gambar draf mengikuti hak baca catatan.
-- **Berdiskusi.** Beri komentar di halaman catatan atau buka **Forum** untuk membuat topik dan membalas diskusi.
+- **Berdiskusi.** Topik dan balasan baru di **Forum** memakai editor Markdown yang sama dengan artikel. Buka **Diskusi bagian** di bawah judul bagian pada topik atau artikel untuk membalas bagian itu.
+- **Bounty.** Buka **Forum → Papan bounty** untuk meminta catatan tentang suatu topik. Kirim artikel atau PDF publik milikmu sebagai tanggapan. Pembuat bounty atau staff dapat menerima atau menolak setiap kiriman dengan komentar.
 
 Jika perlu akses Django Admin, buat akun admin lokal dari terminal lain.
 

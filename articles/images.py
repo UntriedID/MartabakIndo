@@ -39,6 +39,21 @@ def prepare_article_image(upload) -> ContentFile:
     return ContentFile(output.getvalue())
 
 
+def referenced_image_ids(source: str, url_name: str) -> set[UUID]:
+    """Find local uploads actually embedded as Markdown images."""
+    image_ids = set()
+    template_id = UUID(int=0)
+    prefix, _, suffix = reverse(url_name, args=[template_id]).rpartition(str(template_id))
+    if prefix in source:
+        for url in markdown_image_sources(source):
+            if url and url.startswith(prefix) and url.endswith(suffix):
+                try:
+                    image_ids.add(UUID(url.removeprefix(prefix).removesuffix(suffix)))
+                except ValueError:
+                    continue
+    return image_ids
+
+
 def sync_article_images(note: StudyPost, user) -> None:
     """Claim referenced uploads and update their visibility with the saved article."""
     image_ids = set()
@@ -46,15 +61,7 @@ def sync_article_images(note: StudyPost, user) -> None:
         note.post_type == StudyPost.PostType.ARTICLE
         and note.content_format == StudyPost.ContentFormat.MARKDOWN
     ):
-        template_id = UUID(int=0)
-        prefix, _, suffix = reverse("articles:image", args=[template_id]).rpartition(str(template_id))
-        if prefix in note.content:
-            for source in markdown_image_sources(note.content):
-                if source and source.startswith(prefix) and source.endswith(suffix):
-                    try:
-                        image_ids.add(UUID(source[len(prefix):-len(suffix)]))
-                    except ValueError:
-                        continue
+        image_ids = referenced_image_ids(note.content, "articles:image")
 
     changed_at = timezone.now()
     note.inline_images.filter(is_embedded=True).exclude(pk__in=image_ids).update(

@@ -1,0 +1,11 @@
+{% for section in sections %}
+  <details id="diskusi-{{ section.anchor }}" class="my-3 rounded-md border border-line px-3 py-2 text-sm" data-inline-heading="{{ section.anchor }}">
+    <summary class="font-semibold">Diskusi bagian {{ section.title }}{% if section.entries %} ({{ section.entries|length }}){% endif %}</summary>
+    <div class="mt-2 divide-y divide-line">
+      {% for entry in section.entries %}
+        {% include entry_template with entry=entry %}
+      {% endfor %}
+    </div>
+    <a class="mt-2 inline-block" href="{{ reply_url }}?bagian={{ section.anchor|urlencode }}{% if is_article %}#comment-form{% endif %}">{{ action_label }}</a>
+  </details>
+{% endfor %}
