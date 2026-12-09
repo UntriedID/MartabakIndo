@@ -1,20 +1,34 @@
-import { mkdir, rm, writeFile } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { brotliCompress, constants, gzip } from "node:zlib";
 import { build } from "esbuild";
+import postcss from "postcss";
+import nesting from "postcss-nesting";
 
 const project = fileURLToPath(new URL("../", import.meta.url));
 const outdir = join(project, "articles/static/articles/assets");
+const entryPoints = {
+  site: "frontend/site.ts",
+  article: "frontend/article.ts",
+  upload: "frontend/upload/index.ts",
+  editor: "frontend/editor/index.ts",
+};
 const { outputFiles } = await build({
   absWorkingDir: project,
-  entryPoints: {
-    site: "articles/frontend/site.js",
-    editor: "articles/frontend/editor.js",
-    diagrams: "articles/frontend/diagrams.js",
-  },
+  entryPoints,
   outdir,
+  plugins: [{
+    name: "postcss",
+    setup(builder) {
+      builder.onLoad({ filter: /\.pcss$/ }, async ({ path }) => {
+        const source = await readFile(path, "utf8");
+        const { css } = await postcss([nesting()]).process(source, { from: path });
+        return { contents: css, loader: "css", resolveDir: dirname(path) };
+      });
+    },
+  }],
   bundle: true,
   splitting: true,
   format: "esm",
@@ -51,11 +65,10 @@ for (const { path, contents, br, gz } of variants) {
 }
 await Promise.all(writes);
 
-const entries = new Set(["site.js", "site.css", "editor.js", "editor.css", "diagrams.js"]);
 const kib = (bytes) => (bytes / 1024).toFixed(1) + " KiB";
 for (const { path, contents, br, gz } of variants) {
   const name = basename(path);
-  if (entries.has(name)) {
+  if (Object.hasOwn(entryPoints, name.split(".")[0])) {
     console.log(`${name}  minified ${kib(contents.length)}  Brotli ${kib(br.length)}  gzip ${kib(gz.length)}`);
   }
 }

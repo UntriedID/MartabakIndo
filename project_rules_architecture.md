@@ -40,7 +40,7 @@ Catatan dengan format lama tetap memakai editor teks dan perender lama. Artikel 
 
 Daftar isi editor membaca judul dari dokumen visual. Di halaman baca, parser Django membentuk daftar isi dan ID judul unik dari token Markdown yang sama. Gambar memakai sintaks gambar Markdown dan dirujuk lewat URL Django. Pillow memvalidasi JPEG, PNG, dan WebP, lalu menyimpan ulang gambar sebagai WebP. Draf dan publikasi memperbarui gambar yang dirujuk bersama isi artikel. Django memeriksa izin catatan saat menyajikan gambar. Jadikan direktori `article-images/` di penyimpanan media privat. Unggahan tanpa catatan yang berumur lebih dari tujuh hari dibersihkan saat pemilik mengunggah gambar lagi.
 
-Sumber JavaScript dan CSS ada di `articles/frontend/`. Esbuild memisahkan aset dasar situs, editor, dan diagram serta menghasilkan varian Brotli dan gzip melalui skrip build. Jalankan `npm ci` dan `npm run build` sebelum `collectstatic`. Template Django menunjuk ke keluaran build melalui tag `static`.
+Sumber frontend ada di `frontend/`. Template induk memuat `site.ts` untuk Bootstrap dan animasi. Halaman detail memakai `article.ts`, formulir memakai `upload/index.ts`, dan formulir Markdown juga memakai `editor/index.ts`. Editor dan pembaca memuat perender Mermaid yang sama saat diperlukan. Build memeriksa TypeScript dalam mode strict, memproses stylesheet PostCSS di `frontend/styles/`, lalu menghasilkan bundle esbuild beserta varian Brotli dan gzip. Jalankan `npm ci` dan `npm run build` sebelum `collectstatic`. Template Django menunjuk ke keluaran build melalui tag `static`.
 
 ## Publikasi, diskusi, dan hak akses
 

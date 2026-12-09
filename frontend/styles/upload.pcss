@@ -1,0 +1,40 @@
+[data-upload-form]:not([data-enhanced]) :is([data-step-next], [data-step-back], [role="toolbar"], [data-focus-toggle], [data-autosave-status]) {
+  display: none;
+}
+
+.form-content,
+.catetpacil-editor .milkdown .ProseMirror {
+  min-height: 18rem;
+}
+
+.catetpacil-editor .milkdown .ProseMirror {
+  padding: 1.25rem;
+}
+
+.catetpacil-editor .milkdown .image-edit input[type="file"].hidden {
+  display: block;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+.catetpacil-editor .milkdown .image-edit input[type="file"]:focus-visible + label {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: 2px;
+}
+
+.type-choice {
+  cursor: pointer;
+}
+
+.type-choice:has(input:checked),
+[data-drop-zone].is-dragging {
+  border-color: var(--bs-primary) !important;
+  background: #f1f7fd !important;
+}
+
+body.is-focus-mode > nav,
+body.is-focus-mode > footer {
+  display: none;
+}

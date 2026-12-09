@@ -1,8 +1,12 @@
-export function configureImageUploads(form, status) {
-  let pending = 0;
-  let errorMessage;
+import type { Schema } from "@milkdown/kit/prose/model";
+import { csrfToken } from "../form";
 
-  async function upload(file) {
+export function configureImageUploads(form: HTMLFormElement, status: HTMLElement, url: string) {
+  const uploadError = "Gambar gagal diunggah. Coba lagi.";
+  let pending = 0;
+  let errorMessage = "";
+
+  async function upload(file: File): Promise<string> {
     if (pending++ === 0) {
       errorMessage = "";
       status.textContent = "Mengunggah gambar…";
@@ -10,25 +14,25 @@ export function configureImageUploads(form, status) {
     try {
       const params = new FormData();
       params.set("image", file);
-      const response = await fetch(status.dataset.imageUploadUrl, {
+      const response = await fetch(url, {
         method: "POST",
-        headers: { "X-CSRFToken": form.elements.csrfmiddlewaretoken.value },
+        headers: { "X-CSRFToken": csrfToken(form) },
         body: params,
       });
-      const result = await response.json().catch(() => ({}));
+      const result: { url?: string; message?: string } = await response.json().catch(() => ({}));
       if (response.status !== 201 || !result.url) {
-        throw new Error(result.message || "Gambar gagal diunggah. Coba lagi.");
+        throw new Error(result.message || uploadError);
       }
       return result.url;
     } catch (error) {
-      errorMessage = error.message || "Gambar gagal diunggah. Coba lagi.";
+      errorMessage = error instanceof Error ? error.message : uploadError;
       throw error;
     } finally {
       if (--pending === 0) status.textContent = errorMessage;
     }
   }
 
-  async function insertFiles(files, schema) {
+  async function insertFiles(files: FileList, schema: Schema) {
     const images = Array.from(files).filter((file) => file.type.startsWith("image/"));
     if (!images.length) {
       status.textContent = "Gunakan gambar JPEG, PNG, atau WebP.";

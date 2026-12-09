@@ -4,9 +4,7 @@
 {% block title %}{{ post.title }} · CatetPacil{% endblock %}
 
 {% block extra_head %}
-  {% if post.post_type == "article" and post.content_format == "markdown" %}
-    <script type="module" src="{% static 'articles/assets/diagrams.js' %}"></script>
-  {% endif %}
+  <script type="module" src="{% static 'articles/assets/article.js' %}"></script>
 {% endblock %}
 
 {% block content %}

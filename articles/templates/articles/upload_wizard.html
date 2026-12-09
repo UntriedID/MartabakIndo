@@ -4,6 +4,8 @@
 {% block title %}{{ page_title }} · CatetPacil{% endblock %}
 
 {% block extra_head %}
+  <link rel="stylesheet" href="{% static 'articles/assets/upload.css' %}">
+  <script type="module" src="{% static 'articles/assets/upload.js' %}"></script>
   {% if form.instance.content_format == "markdown" %}
     <link rel="stylesheet" href="{% static 'articles/assets/editor.css' %}">
     <script type="module" src="{% static 'articles/assets/editor.js' %}"></script>
@@ -46,7 +48,7 @@
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
             <label class="form-label mb-0" id="article-content-label" for="{{ form.content.id_for_label }}">Isi artikel</label>
             <div class="d-flex gap-2 align-items-center">
-              <small class="text-secondary" aria-live="polite" aria-atomic="true"><span data-word-count>0</span> kata</small>
+              <small class="text-secondary" aria-live="polite" aria-atomic="true"><span data-word-count-for="{{ form.content.id_for_label }}">0</span> kata</small>
               <button class="btn btn-sm btn-outline-secondary" type="button" data-focus-toggle aria-pressed="false">Fokus</button>
             </div>
           </div>

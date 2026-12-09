@@ -85,7 +85,9 @@ uv run python manage.py test
 
 ## Build aset frontend
 
-Jalankan `npm run build` setelah mengubah berkas di `articles/frontend/`. Build menghasilkan JavaScript dan CSS terbundel serta diminifikasi. Bootstrap, editor, dan diagram disajikan sebagai aset lokal. Perender diagram baru dimuat ketika halaman menemukan blok Mermaid.
+Ubah warna merek di `frontend/styles/theme.pcss` dan gaya komponen di `home.pcss`, `article.pcss`, atau `upload.pcss` dalam direktori yang sama. Untuk perilaku halaman, ubah `frontend/article.ts` untuk pembaca, `frontend/upload/` untuk formulir, atau `frontend/editor/` untuk Milkdown.
+
+Jalankan `npm run typecheck` untuk memeriksa tipe saat menyunting. Setelah mengubah sumber, jalankan `npm run build` dan muat ulang halaman. Build memeriksa TypeScript, memproses nesting PostCSS, lalu membundel dan meminifikasi aset. Bootstrap, editor, dan diagram disajikan sebagai aset lokal. Perender diagram dimuat saat halaman menemukan blok Mermaid.
 
 Untuk deployment, jalankan build lalu jalankan `uv run python manage.py collectstatic --noinput`. Build menyertakan berkas `.br` dan `.gz` yang lebih kecil dari aset aslinya. Aktifkan penyajian berkas prakompresi di server statis untuk mengirim varian Brotli atau gzip sesuai `Accept-Encoding`. Server pengembangan Django menyajikan berkas minified.
 
@@ -99,4 +101,3 @@ Database pengembangan berada di `db.sqlite3`. Berkas yang diunggah disimpan di f
 - Catatan yang dibagikan dapat berupa artikel atau file PDF.
 - Pratinjau PDF memakai viewer PDF bawaan browser. Berkas PDF hanya dapat dibaca melalui halaman catatan yang sesuai, supaya draf tidak terbuka lewat URL file langsung.
 - Pemeriksaan kata sandi bawaan Django tetap aktif: kemiripan dengan nama pengguna, kata sandi umum, panjang minimum, dan kata sandi numerik penuh akan ditolak.
-- Bootstrap dimuat dari CDN resmi, jadi koneksi internet diperlukan agar gaya Bootstrap dan komponen menu responsif muncul.

@@ -1,0 +1,53 @@
+:root {
+  --brand-primary-rgb: 33, 111, 186;
+  --brand-accent-rgb: 81, 71, 217;
+  --bs-primary: rgb(var(--brand-primary-rgb));
+  --bs-primary-rgb: var(--brand-primary-rgb);
+}
+
+.brand-logo {
+  width: 3.8rem;
+  height: 3rem;
+  object-fit: contain;
+  filter: drop-shadow(0 0.25rem 0.4rem rgb(38 54 91 / 12%));
+}
+
+.brand-caption {
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+}
+
+.avatar-circle {
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 2rem;
+}
+
+.reveal-pending {
+  opacity: 0;
+  transform: translateY(1.2rem) scale(.985);
+  transition: opacity 650ms cubic-bezier(.2,.7,.2,1), transform 650ms cubic-bezier(.2,.7,.2,1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+.reveal-pending.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .reveal-pending,
+  .reveal-pending.is-visible {
+    opacity: 1;
+    transform: none;
+  }
+}

@@ -18,8 +18,8 @@ Kedua jalur memakai akun terpisah. Catatan, komentar, dan hak akses melekat pada
 | **Web Framework** | Django 5.x sebagai target blueprint (arsitektur MVT) | Periksa `pyproject.toml` dan `uv.lock` untuk versi aktif. Perubahan versi memerlukan pekerjaan kompatibilitas tersendiri. |
 | **Authentication** | `django-cas-ng` + `django.contrib.auth` | Gunakan CAS versi `2` dan callback yang disetujui UI. Pengembangan lokal menggunakan `http://localhost:8000`. |
 | **Templating** | Django Template Language (DTL) | *Lihat Bagian 7 untuk perbedaan sintaks DTL vs Jinja2.* |
-| **UI & Styling** | HTML5 + Bootstrap 5.3+ | *Bootstrap-first* (utamakan kelas utilitas & komponen bawaan). |
-| **Interactivity** | Vanilla JavaScript (ES6+) *(Opsional)* | Minimalis (*progressive enhancement*); dilarang memakai React/Vue/jQuery. |
+| **UI & Styling** | HTML5, Bootstrap 5.3+, PostCSS | *Bootstrap-first* (utamakan kelas utilitas & komponen bawaan). |
+| **Interactivity** | TypeScript strict, dikompilasi menjadi JavaScript ES modules | Minimalis (*progressive enhancement*); dilarang memakai React/Vue/jQuery. |
 | **Database** | SQLite (Local Dev) / PostgreSQL *(Opsional)* | Gunakan Django ORM sepenuhnya; konfigurasi via environment variables. |
 | **OS & CLI** | Linux | Gunakan sintaks shell standar dan jalankan perintah Python melalui `uv run`. |
 | **Version Control** | Git & GitHub (CLI & VS Code) | Wajib menerapkan *atomic commits* serta melacak `pyproject.toml` & `uv.lock`. |
@@ -48,7 +48,7 @@ project_root/
 ├── accounts/                 # App 2: Manajemen user, profil, SSO CAS, & login mandiri
 ├── article/                  # App 3: Publikasi & manajemen artikel
 ├── forum/                    # App 4: Diskusi thread & komentar
-├── static/                   # Aset statis global (css/custom.css, js/main.js, img/)
+├── frontend/                 # Sumber TypeScript dan PostCSS bersama, formulir, dan editor
 └── templates/                # Template global (base.html, includes/)
 ```
 
@@ -158,7 +158,7 @@ CAS_LOGIN_NEXT_PAGE = '/'
    * `templates/<app_name>/<action>.html`: Setiap app menyimpan template spesifiknya di dalam subfolder sesuai nama app (contoh: `article/templates/article/article_list.html`).
 3. **Bootstrap 5 & Vanilla JS:**
    * Manfaatkan sistem grid Bootstrap (`container`, `row`, `col-md-*`), komponen `card`, `navbar`, `badge`, dan `alert` untuk pesan Django (`django.contrib.messages`).
-   * Tulis JavaScript kustom hanya untuk interaksi UI ringan (misal: konfirmasi modal sebelum hapus data, *character counter*, atau *live preview*) di `static/js/` dengan atribut `<script src="..." defer></script>`.
+   * Simpan interaksi DOM di modul TypeScript dalam `frontend/` dan gaya komponen di `frontend/styles/`. Bangun aset dengan `npm run build`. Muat bundle halaman melalui tag `static` dan `<script type="module">` di template terkait.
 
 4. **Authoring dan perenderan Markdown.** Simpan sumber Markdown sebagai teks untuk artikel baru. Sediakan editor visual yang dapat dipakai dengan keyboard, toolbar, dan aksi simpan draf serta publikasi. Gunakan perender Markdown di server untuk halaman publik. Cakup tabel, daftar tugas, catatan kaki, blok kode dengan penyorotan sintaks, rumus LaTeX sebaris serta blok, dan diagram Mermaid melalui Pele. Nonaktifkan HTML mentah dan sanitasi hasil render. Pertahankan keterbacaan artikel lama melalui kompatibilitas format atau migrasi yang terverifikasi. Daftar dukungan dan kriteria penerimaan ada di [dokumen arsitektur](project_rules_architecture.md#authoring-dan-rendering-markdown).
 
