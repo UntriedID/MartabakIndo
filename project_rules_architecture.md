@@ -16,6 +16,12 @@ Ikuti blueprint untuk penempatan tanggung jawab, alur HTTP, dan hak akses. Gunak
 
 `core` dan `accounts` tidak mengimpor model artikel atau forum di tingkat modul. Kedua app konten mereferensikan pengguna melalui `settings.AUTH_USER_MODEL`. Forum dapat memiliki relasi opsional ke catatan. Pakai SQLite untuk pengembangan lokal dan konfigurasi berbasis variabel lingkungan saat PostgreSQL diperlukan.
 
+## Migrasi database
+
+`uv run python manage.py migrate` memakai `0001_squashed_0004` di `articles` dan `forums` untuk membangun skema akhir pada database baru. Selama masa transisi, simpan migrasi asli `0001` sampai `0004` bersama migrasi gabungan agar database yang sudah menerapkan sebagian urutan lama tetap bisa menyelesaikan pengisian UUID dan mempertahankan format teks biasa untuk tulisan forum lama.
+
+Setelah semua instalasi mencatat kedua migrasi gabungan dengan `migrate`, hapus migrasi asli, arahkan dependensi yang masih merujuk ke migrasi asli ke migrasi gabungan, lalu hapus atribut `replaces`.
+
 ## Autentikasi dan identitas
 
 - **Akun mandiri.** Pengguna mendaftar dan masuk dengan kredensial Django. Registrasi dan login tetap berfungsi saat CAS tidak dapat diakses.

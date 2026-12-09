@@ -60,6 +60,7 @@ class StudyPost(models.Model):
         LEGACY = "legacy", "Format lama"
         MARKDOWN = "markdown", "Markdown"
 
+    public_id = models.UUIDField(default=uuid4, unique=True, editable=False)
     author = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -107,6 +108,7 @@ class StudyPost(models.Model):
 
 
 class NoteFile(models.Model):
+    public_id = models.UUIDField(default=uuid4, unique=True, editable=False)
     note = models.ForeignKey(StudyPost, on_delete=models.CASCADE, related_name="files")
     file = models.FileField("Berkas", upload_to=note_file_upload_path)
     original_name = models.CharField(max_length=255)
@@ -170,6 +172,7 @@ class Bookmark(models.Model):
 
 
 class Collection(models.Model):
+    public_id = models.UUIDField(default=uuid4, unique=True, editable=False)
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="note_collections"
     )

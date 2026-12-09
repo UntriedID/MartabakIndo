@@ -11,6 +11,7 @@ class BodyFormat(models.TextChoices):
 
 
 class Comment(models.Model):
+    public_id = models.UUIDField(default=uuid4, unique=True, editable=False)
     note = models.ForeignKey(
         "articles.StudyPost", on_delete=models.CASCADE, related_name="comments"
     )
@@ -37,6 +38,7 @@ class Comment(models.Model):
 
 
 class DiscussionEntry(models.Model):
+    public_id = models.UUIDField(default=uuid4, unique=True, editable=False)
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     body = models.TextField("Isi", max_length=10_000)
     body_format = models.CharField(max_length=8, choices=BodyFormat.choices, default=BodyFormat.MARKDOWN)
@@ -86,6 +88,7 @@ class BountySubmission(models.Model):
         ACCEPTED = "accepted", "Diterima"
         DECLINED = "declined", "Ditolak"
 
+    public_id = models.UUIDField(default=uuid4, unique=True, editable=False)
     thread = models.ForeignKey(Thread, on_delete=models.CASCADE, related_name="submissions")
     note = models.ForeignKey("articles.StudyPost", on_delete=models.CASCADE)
     status = models.CharField(max_length=8, choices=Status.choices, default=Status.PENDING)
