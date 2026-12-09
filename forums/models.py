@@ -10,6 +10,11 @@ class BodyFormat(models.TextChoices):
     MARKDOWN = "markdown", "Markdown"
 
 
+class VoteValue(models.IntegerChoices):
+    UP = 1, "Upvote"
+    DOWN = -1, "Downvote"
+
+
 class Comment(models.Model):
     public_id = models.UUIDField(default=uuid4, unique=True, editable=False)
     note = models.ForeignKey(
@@ -129,3 +134,47 @@ class ForumImage(models.Model):
 
     def __str__(self) -> str:
         return str(self.pk)
+
+
+class ThreadVote(models.Model):
+    thread = models.ForeignKey(Thread, on_delete=models.CASCADE, related_name="votes")
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="thread_votes"
+    )
+    value = models.SmallIntegerField(choices=VoteValue.choices)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=("thread", "user"), name="unique_thread_vote"),
+            models.CheckConstraint(
+                condition=models.Q(value__in=(VoteValue.UP, VoteValue.DOWN)),
+                name="valid_thread_vote_value",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.get_value_display()} oleh {self.user} pada {self.thread}"
+
+
+class ReplyVote(models.Model):
+    reply = models.ForeignKey(Reply, on_delete=models.CASCADE, related_name="votes")
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="reply_votes"
+    )
+    value = models.SmallIntegerField(choices=VoteValue.choices)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=("reply", "user"), name="unique_reply_vote"),
+            models.CheckConstraint(
+                condition=models.Q(value__in=(VoteValue.UP, VoteValue.DOWN)),
+                name="valid_reply_vote_value",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.get_value_display()} oleh {self.user} pada {self.reply}"

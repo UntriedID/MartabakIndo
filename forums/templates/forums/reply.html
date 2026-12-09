@@ -6,10 +6,12 @@
   {% else %}
     <p class="wrap-break-word">{{ entry.body|linebreaksbr }}</p>
   {% endif %}
-  {% if user == entry.author or user.is_staff %}
-    <div class="mt-2 flex gap-4 text-sm">
+  <div class="mt-2 flex flex-wrap items-center gap-4 text-sm">
+    {% url 'forums:reply_vote' entry.public_id as reply_vote_url %}
+    {% include "forums/vote_control.html" with vote_url=reply_vote_url score=entry.vote_score user_vote=entry.user_vote label="balasan" compact=True %}
+    {% if user == entry.author or user.is_staff %}
       <a href="{% url 'forums:reply_edit' entry.public_id %}">Edit balasan</a>
       <a href="{% url 'forums:reply_delete' entry.public_id %}">Hapus balasan</a>
-    </div>
-  {% endif %}
+    {% endif %}
+  </div>
 </article>

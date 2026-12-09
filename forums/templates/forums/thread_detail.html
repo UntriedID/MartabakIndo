@@ -1,5 +1,5 @@
 {% extends "core/base.html" %}
-{% load static %}
+{% load static study_format %}
 
 {% block title %}{{ thread.title }} · Forum{% endblock %}
 
@@ -11,8 +11,14 @@
   <div class="mx-auto max-w-3xl">
     <a class="mb-4 inline-block text-sm text-muted" href="{% if thread.is_bounty %}{% url 'forums:bounties' %}{% else %}{% url 'forums:list' %}{% endif %}">← {% if thread.is_bounty %}Papan bounty{% else %}Forum{% endif %}</a>
     <article class="mb-8 border-b border-line pb-6">
-      <h1 class="text-4xl tracking-tight wrap-break-word">{{ thread.title }}</h1>
-      <p class="mt-2 text-sm text-muted">{{ thread.author }} · {{ thread.created_at|date:"d M Y" }}</p>
+      <div class="flex items-start gap-4">
+        {% url 'forums:vote' thread.public_id as thread_vote_url %}
+        {% include "forums/vote_control.html" with vote_url=thread_vote_url score=thread_vote_score user_vote=thread_user_vote label="topik" %}
+        <div class="min-w-0 grow">
+          <h1 class="text-4xl tracking-tight wrap-break-word">{{ thread.title|inline_latex }}</h1>
+          <p class="mt-2 text-sm text-muted">{{ thread.author }} · {{ thread.created_at|date:"d M Y" }}</p>
+        </div>
+      </div>
       {% if headings %}
         <nav class="article-toc my-5 rounded-md border border-line p-3 text-sm" aria-label="Daftar isi">
           <p class="font-semibold">Daftar isi</p>
@@ -33,15 +39,37 @@
       {% endif %}
       {% url 'forums:reply' thread.public_id as reply_url %}
       {% include "forums/inline_discussions.html" with sections=inline_sections reply_url=reply_url entry_template="forums/reply.html" action_label="Tulis balasan bagian ini" %}
-      {% if thread.heading_anchor %}
-        <p class="mt-4 text-sm">Bagian {{ thread.heading_title }} dalam <a href="{{ thread.note.get_absolute_url }}#topik-{{ thread.public_id }}">{{ thread.note.title }}</a></p>
-      {% elif thread.note.status == "published" %}
-        <p class="mt-4 text-sm">Catatan terkait <a href="{% url 'articles:detail' thread.note.public_id %}">{{ thread.note.title }}</a></p>
+      {% if thread.heading_anchor or thread.note.status == "published" %}
+        <section class="mt-5" aria-label="Catatan terkait">
+          <div class="card rounded-3 overflow-hidden note-card">
+            <div class="card-body">
+              <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                <span class="small fw-semibold text-uppercase text-secondary">Catatan terkait</span>
+                <span class="badge {% if thread.note.post_type == 'pdf' %}text-bg-danger{% else %}text-bg-primary{% endif %}">{{ thread.note.get_post_type_display }}</span>
+                {% if thread.note.semester %}<span class="badge bg-body-tertiary text-body-secondary border">{{ thread.note.semester }}</span>{% endif %}
+                {% if thread.heading_anchor %}<span class="badge bg-body-tertiary text-body-secondary border">Bagian {{ thread.heading_title }}</span>{% endif %}
+              </div>
+              <h2 class="h5 mb-1">
+                <a class="stretched-link text-decoration-none text-body" href="{% if thread.heading_anchor %}{{ thread.note.get_absolute_url }}#topik-{{ thread.public_id }}{% else %}{% url 'articles:detail' thread.note.public_id %}{% endif %}">{{ thread.note.title|inline_latex }}</a>
+              </h2>
+              {% if thread.note.course or thread.note.subject %}
+                <p class="text-secondary small mb-2">{% if thread.note.course %}{{ thread.note.course.code }} · {{ thread.note.course.name }}{% else %}{{ thread.note.subject }}{% endif %}</p>
+              {% endif %}
+              {% if thread.note.summary %}
+                <p class="card-text text-secondary small note-card-summary mb-2"><span>{{ thread.note.summary|striptags|truncatechars:140|inline_latex }}</span></p>
+              {% endif %}
+              <div class="pt-2 border-top d-flex justify-content-between gap-2 small text-secondary">
+                <span>{{ thread.note.author.username }}</span>
+                <span>{{ thread.note.created_at|date:"d M Y" }}</span>
+              </div>
+            </div>
+          </div>
+        </section>
       {% endif %}
       {% if user == thread.author or user.is_staff %}
-        <div class="mt-4 flex gap-4 text-sm">
-          <a href="{% url 'forums:edit' thread.public_id %}">Edit topik</a>
-          <a href="{% url 'forums:delete' thread.public_id %}">Hapus topik</a>
+        <div class="mt-4 d-flex flex-wrap gap-2">
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'forums:edit' thread.public_id %}">Edit topik</a>
+          <a class="btn btn-sm btn-outline-danger" href="{% url 'forums:delete' thread.public_id %}">Hapus topik</a>
         </div>
       {% endif %}
     </article>

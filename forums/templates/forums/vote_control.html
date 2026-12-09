@@ -1,0 +1,21 @@
+<div class="vote-control{% if compact %} vote-control--inline{% endif %}{% if user_vote == 1 %} is-upvoted{% elif user_vote == -1 %} is-downvoted{% endif %}" data-vote-widget>
+  {% if user.is_authenticated %}
+    <form method="post" action="{{ vote_url }}" data-vote-form>
+      {% csrf_token %}
+      <input type="hidden" name="value" value="1">
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button class="vote-button vote-button--up" type="submit" data-vote-button="1" aria-label="Upvote {{ label }}" aria-pressed="{% if user_vote == 1 %}true{% else %}false{% endif %}">▲</button>
+    </form>
+    <span class="vote-score" data-vote-score aria-live="polite">{{ score|default:0 }}</span>
+    <form method="post" action="{{ vote_url }}" data-vote-form>
+      {% csrf_token %}
+      <input type="hidden" name="value" value="-1">
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button class="vote-button vote-button--down" type="submit" data-vote-button="-1" aria-label="Downvote {{ label }}" aria-pressed="{% if user_vote == -1 %}true{% else %}false{% endif %}">▼</button>
+    </form>
+  {% else %}
+    <a class="vote-button vote-button--up" href="{% url 'account_login' %}?next={{ request.get_full_path|urlencode }}" aria-label="Masuk untuk upvote {{ label }}">▲</a>
+    <span class="vote-score">{{ score|default:0 }}</span>
+    <a class="vote-button vote-button--down" href="{% url 'account_login' %}?next={{ request.get_full_path|urlencode }}" aria-label="Masuk untuk downvote {{ label }}">▼</a>
+  {% endif %}
+</div>

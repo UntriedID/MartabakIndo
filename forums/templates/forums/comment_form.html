@@ -1,4 +1,5 @@
 {% extends "core/base.html" %}
+{% load study_format %}
 
 {% block title %}Komentar · CatetPacil{% endblock %}
 {% block content %}
@@ -10,7 +11,7 @@
         <div class="stacked-form">{{ form.as_div }}</div>
         <button class="button button-solid" type="submit">Simpan</button>
       {% else %}
-        <p>{{ comment.body|linebreaksbr }}</p>
+        <p>{{ comment.body|inline_latex_br }}</p>
         <button class="button button-solid" type="submit">Hapus</button>
       {% endif %}
       <a class="button" href="{% url 'articles:detail' comment.note.public_id %}#diskusi">Batal</a>

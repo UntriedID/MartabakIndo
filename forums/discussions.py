@@ -1,11 +1,12 @@
-from django.db.models import Count, Prefetch, Q
+from django.db.models import Count, IntegerField, OuterRef, Prefetch, Q, Subquery, Sum
+from django.db.models.functions import Coalesce
 
 from articles.markdown import markdown_excerpt
 from articles.models import StudyPost
 from articles.permissions import can_read_note, readable_notes
 from articles.sections import resolve_heading
 
-from .models import BodyFormat, Reply, Thread
+from .models import BodyFormat, Reply, Thread, ThreadVote
 
 
 def readable_threads(user):
@@ -19,10 +20,20 @@ def can_read_thread(user, thread: Thread) -> bool:
 
 
 def article_thread_panels(note: StudyPost, headings: list[dict]) -> tuple[dict, list[Thread]]:
+    score_subquery = Coalesce(
+        Subquery(
+            ThreadVote.objects.filter(thread=OuterRef("pk"))
+            .values("thread")
+            .annotate(total=Sum("value"))
+            .values("total"),
+            output_field=IntegerField(),
+        ),
+        0,
+    )
     threads = (
         note.thread_set.exclude(heading_anchor="")
         .select_related("author")
-        .annotate(reply_count=Count("replies"))
+        .annotate(reply_count=Count("replies", distinct=True), vote_score=score_subquery)
         .prefetch_related(Prefetch(
             "replies", queryset=Reply.objects.select_related("author").order_by("-created_at", "-pk")[:2],
             to_attr="recent_replies",

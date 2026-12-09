@@ -1,0 +1,41 @@
+{% load study_format %}
+<section class="mt-5" aria-labelledby="latest-forum-title">
+  <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-3">
+    <h2 id="latest-forum-title" class="h3 mb-0">Forum terbaru</h2>
+    <a class="link-primary fw-semibold text-decoration-none small" href="{% url 'forums:list' %}">Jelajahi semua diskusi <span aria-hidden="true">→</span></a>
+  </div>
+  {% if threads %}
+    <div class="card rounded-3 overflow-hidden">
+      <div class="list-group list-group-flush">
+        {% for thread in threads %}
+          <article class="list-group-item p-3 p-sm-4">
+            <div class="d-flex align-items-start gap-3">
+              {% url 'forums:vote' thread.public_id as vote_url %}
+              {% include "forums/vote_control.html" with vote_url=vote_url score=thread.vote_score user_vote=thread.user_vote label="topik" %}
+              <div class="min-w-0 flex-grow-1">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                  <h3 class="h5 mb-0">
+                    <a class="text-decoration-none text-body" href="{{ thread.get_absolute_url }}">{{ thread.title|inline_latex }}</a>
+                  </h3>
+                  {% if thread.note and thread.note.status == "published" %}
+                    <span class="badge rounded-pill bg-body-tertiary text-body-secondary border">{{ thread.note.title|truncatechars:40|inline_latex }}</span>
+                  {% endif %}
+                </div>
+                {% if thread.excerpt %}
+                  <p class="text-secondary small max-w-prose mb-2">{{ thread.excerpt|truncatewords:24|inline_latex }}</p>
+                {% endif %}
+                <p class="text-secondary small mb-0">{{ thread.author }} · {{ thread.created_at|date:"d M Y" }} · {{ thread.reply_count }} balasan</p>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    </div>
+  {% else %}
+    <div class="home-empty p-4 p-sm-5">
+      <h3 class="h5 mb-1">Belum ada diskusi di forum</h3>
+      <p class="text-secondary max-w-prose mb-3">Tanyakan materi kuliah atau mulai diskusi baru bersama mahasiswa lain.</p>
+      <a class="btn btn-primary" href="{% if user.is_authenticated %}{% url 'forums:create' %}{% else %}{% url 'account_login' %}{% endif %}">Mulai diskusi pertama</a>
+    </div>
+  {% endif %}
+</section>

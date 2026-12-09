@@ -1,5 +1,5 @@
 {% extends "core/base.html" %}
-{% load static %}
+{% load static study_format %}
 
 {% block title %}{{ heading }} · Forum{% endblock %}
 
@@ -15,7 +15,7 @@
       {% csrf_token %}
       {{ form.non_field_errors }}
       {% if section_note %}
-        <p class="notice">Bagian <strong>{{ article_heading.title }}</strong> dalam <a href="{{ section_note.get_absolute_url }}#diskusi-{{ article_heading.anchor }}">{{ section_note.title }}</a></p>
+        <p class="notice">Bagian <strong>{{ article_heading.title }}</strong> dalam <a href="{{ section_note.get_absolute_url }}#diskusi-{{ article_heading.anchor }}">{{ section_note.title|inline_latex }}</a></p>
         <input type="hidden" name="section_revision" value="{{ section_revision }}">
       {% endif %}
       {% if article_inline_reply %}<input type="hidden" name="article_inline_reply" value="1">{% endif %}
@@ -24,7 +24,7 @@
         <input type="hidden" name="heading" value="{{ reply_heading.anchor }}">
       {% endif %}
       {% if form.title %}
-        <div class="stacked-form"><div>{{ form.title.label_tag }}{{ form.title }}{{ form.title.errors }}</div></div>
+        <div class="stacked-form"><div>{{ form.title.label_tag }}{{ form.title }}{% if form.title.help_text %}<p class="field-help">{{ form.title.help_text }}</p>{% endif %}{{ form.title.errors }}</div></div>
       {% endif %}
       <div {% if form.instance.body_format == "markdown" %}data-visual-editor{% endif %}>
         <label id="forum-body-label" class="field-label" for="{{ form.body.id_for_label }}">{{ form.body.label }}</label>

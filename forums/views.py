@@ -6,10 +6,12 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, Q
-from django.http import Http404, JsonResponse
+from django.db.models import Count, IntegerField, OuterRef, Q, Subquery, Sum
+from django.db.models.functions import Coalesce
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
@@ -22,7 +24,7 @@ from articles.sections import article_headings, heading_fingerprint
 from .discussions import can_read_thread, heading_discussions, readable_threads
 from .forms import LINKABLE_NOTES, BountyReviewForm, BountySubmissionForm, CommentForm, ReplyForm, ThreadForm
 from .images import claim_forum_images
-from .models import BodyFormat, BountySubmission, Comment, Reply, Thread
+from .models import BodyFormat, BountySubmission, Comment, Reply, ReplyVote, Thread, ThreadVote, VoteValue
 from .search import thread_matches
 
 THREAD_REPLIES_PER_PAGE = 30
@@ -121,26 +123,53 @@ def editable_comment(request, public_id, comment_id):
     return comment
 
 
+def _thread_vote_score_subquery():
+    return Coalesce(
+        Subquery(
+            ThreadVote.objects.filter(thread=OuterRef("pk"))
+            .values("thread")
+            .annotate(total=Sum("value"))
+            .values("total"),
+            output_field=IntegerField(),
+        ),
+        0,
+    )
+
+
 class ThreadList(ListView):
     paginate_by = 20
     is_bounty = False
 
     def get_queryset(self):
         self.query = self.request.GET.get("q", "").strip()[:100]
-        self.sort = "active" if self.request.GET.get("sort") == "active" else "latest"
+        raw_sort = self.request.GET.get("sort")
+        self.sort = raw_sort if raw_sort in {"latest", "active", "top"} else "latest"
         queryset = readable_threads(self.request.user).filter(is_bounty=self.is_bounty).select_related("author").annotate(
-            reply_count=Count("replies")
+            reply_count=Count("replies", distinct=True),
+            vote_score=_thread_vote_score_subquery(),
         )
         if self.query:
             queryset = queryset.filter(thread_matches(self.query))
         if self.sort == "active":
             return queryset.order_by("-reply_count", "-created_at", "-pk")
+        if self.sort == "top":
+            return queryset.order_by("-vote_score", "-created_at", "-pk")
         return queryset.order_by("-created_at", "-pk")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        for thread in context["thread_list"]:
+        threads = list(context["thread_list"])
+        user = self.request.user
+        user_votes = (
+            dict(
+                ThreadVote.objects.filter(user=user, thread__in=threads).values_list("thread_id", "value")
+            )
+            if user.is_authenticated and threads
+            else {}
+        )
+        for thread in threads:
             thread.excerpt = markdown_excerpt(thread.body) if thread.body_format == BodyFormat.MARKDOWN else thread.body
+            thread.user_vote = user_votes.get(thread.pk, 0)
         query_params = self.request.GET.copy()
         query_params.pop("page", None)
         context["query"] = self.query
@@ -164,23 +193,49 @@ class ThreadDetail(DetailView):
     slug_field = "public_id"
     slug_url_kwarg = "public_id"
     def get_queryset(self):
-        return readable_threads(self.request.user).select_related("author", "note")
+        return (
+            readable_threads(self.request.user)
+            .select_related("author", "note", "note__author", "note__course")
+            .prefetch_related("note__tags")
+        )
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        replies = self.object.replies.select_related("author")
+        user = self.request.user
+        replies = (
+            self.object.replies.select_related("author")
+            .annotate(vote_score=Coalesce(Sum("votes__value"), 0))
+            .order_by("created_at", "pk")
+        )
         page = Paginator(replies, THREAD_REPLIES_PER_PAGE).get_page(self.request.GET.get("page"))
+        page_replies = list(page)
+        reply_votes = (
+            dict(
+                ReplyVote.objects.filter(user=user, reply__in=page_replies).values_list("reply_id", "value")
+            )
+            if user.is_authenticated and page_replies
+            else {}
+        )
         thread_body, headings = thread_content(self.object)
-        for reply in page:
+        for reply in page_replies:
             if reply.body_format == BodyFormat.MARKDOWN:
                 reply.rendered_body = render_markdown(reply.body, namespace=f"balasan-{reply.pk}")
-        sections, general = heading_discussions(headings, page)
+            reply.user_vote = reply_votes.get(reply.pk, 0)
+        sections, general = heading_discussions(headings, page_replies)
+        thread_vote_score = self.object.votes.aggregate(total=Coalesce(Sum("value"), 0))["total"]
+        thread_user_vote = (
+            ThreadVote.objects.filter(thread=self.object, user=user).values_list("value", flat=True).first() or 0
+            if user.is_authenticated
+            else 0
+        )
         context.update({
             "page_obj": page,
             "thread_body": thread_body,
             "headings": headings,
             "inline_sections": sections,
             "general_replies": general,
+            "thread_vote_score": thread_vote_score,
+            "thread_user_vote": thread_user_vote,
             "can_reply": not self.object.heading_anchor or self.object.note.status == StudyPost.Status.PUBLISHED,
         })
         if self.object.is_bounty:
@@ -433,3 +488,68 @@ def review_bounty_note(request, public_id, submission_id):
         messages.success(request, "Penilaian bounty disimpan.")
         return redirect(f"{submission.thread.get_absolute_url()}#bounty")
     return render(request, "forums/bounty_review.html", {"submission": submission, "form": form})
+
+
+def _apply_vote(model, lookup, user, raw_value):
+    try:
+        value = int(raw_value)
+    except (TypeError, ValueError):
+        return None
+    if value not in (VoteValue.UP, VoteValue.DOWN):
+        return None
+
+    with transaction.atomic():
+        existing = model.objects.select_for_update().filter(**lookup, user=user).first()
+        if existing and existing.value == value:
+            existing.delete()
+            current_vote = 0
+        elif existing:
+            existing.value = value
+            existing.save(update_fields=["value", "updated_at"])
+            current_vote = value
+        else:
+            model.objects.create(**lookup, user=user, value=value)
+            current_vote = value
+        score = model.objects.filter(**lookup).aggregate(total=Coalesce(Sum("value"), 0))["total"]
+    return current_vote, score
+
+
+def _vote_response(request, current_vote, score, fallback_url):
+    if request.headers.get("x-requested-with") == "XMLHttpRequest":
+        return JsonResponse({"score": score, "user_vote": current_vote})
+    next_url = request.POST.get("next", "")
+    if next_url and url_has_allowed_host_and_scheme(
+        next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return redirect(next_url)
+    return redirect(fallback_url)
+
+
+@login_required
+@require_POST
+def vote_thread(request, public_id):
+    thread = get_object_or_404(readable_threads(request.user), public_id=public_id)
+    result = _apply_vote(ThreadVote, {"thread": thread}, request.user, request.POST.get("value"))
+    if result is None:
+        if request.headers.get("x-requested-with") == "XMLHttpRequest":
+            return JsonResponse({"error": "Nilai vote tidak valid."}, status=400)
+        return HttpResponse(status=400)
+    current_vote, score = result
+    return _vote_response(request, current_vote, score, thread.get_absolute_url())
+
+
+@login_required
+@require_POST
+def vote_reply(request, public_id):
+    reply = get_object_or_404(Reply.objects.select_related("thread__note"), public_id=public_id)
+    if not can_read_thread(request.user, reply.thread):
+        raise Http404
+    result = _apply_vote(ReplyVote, {"reply": reply}, request.user, request.POST.get("value"))
+    if result is None:
+        if request.headers.get("x-requested-with") == "XMLHttpRequest":
+            return JsonResponse({"error": "Nilai vote tidak valid."}, status=400)
+        return HttpResponse(status=400)
+    current_vote, score = result
+    return _vote_response(
+        request, current_vote, score, f"{reply.thread.get_absolute_url()}#balasan-{reply.pk}"
+    )

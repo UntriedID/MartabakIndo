@@ -31,7 +31,7 @@ uv run python manage.py runserver localhost:8000
 | `core/` | Beranda, navigasi, `core/templates/core/base.html`, serta penggabungan hasil pencarian untuk halaman dan dialog global. |
 | `accounts/` | Daftar dan login mandiri, sesi, profil, serta pemetaan `CASIdentity` ke akun SSO. |
 | `articles/` | `StudyPost`, `NoteFile`, `ArticleImage`, dan `EditSuggestion`. Juga mengelola `Semester`, `Course`, `Tag`, `Rating`, `Bookmark`, `Collection`, `CollectionItem`, `Report`, dan `Notification`. |
-| `forums/` | `Comment` untuk komentar catatan, `Thread` dan `Reply` untuk forum dan diskusi bagian, `ForumImage` untuk gambar, serta `BountySubmission` untuk tanggapan bounty. |
+| `forums/` | `Comment` untuk komentar catatan, `Thread` dan `Reply` untuk forum dan diskusi bagian, `ThreadVote` dan `ReplyVote` untuk vote forum, `ForumImage` untuk gambar, serta `BountySubmission` untuk tanggapan bounty. |
 | `frontend/` | TypeScript dan PostCSS untuk navigasi, pembaca, formulir, dan editor Milkdown. |
 
 Pertahankan nama paket aktif `articles` dan `forums`, label app Django, URL, dan urutan migrasi. Query catatan dan forum berada di app pemilik model. `core` dan `accounts` dilarang mengimpor model konten di tingkat modul. Untuk pengguna, referensikan `settings.AUTH_USER_MODEL` pada relasi model dan gunakan `get_user_model()` di view dan form.

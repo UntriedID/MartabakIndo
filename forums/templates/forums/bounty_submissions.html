@@ -1,11 +1,12 @@
+{% load study_format %}
 <section id="bounty" class="panel panel-content mb-6">
   <h2>Kiriman bounty</h2>
   <div class="mt-3 divide-y divide-line">
     {% for submission in submissions %}
       <article class="py-3">
-        <h3><a href="{% url 'articles:detail' submission.note.public_id %}">{{ submission.note.title }}</a></h3>
+        <h3><a href="{% url 'articles:detail' submission.note.public_id %}">{{ submission.note.title|inline_latex }}</a></h3>
         <p class="text-sm text-muted">{{ submission.note.author }} · {{ submission.get_status_display }}</p>
-        {% if submission.review_comment %}<p class="mt-2 wrap-break-word">{{ submission.review_comment|linebreaksbr }}</p>{% endif %}
+        {% if submission.review_comment %}<p class="mt-2 wrap-break-word">{{ submission.review_comment|inline_latex_br }}</p>{% endif %}
         {% if can_review_bounty %}<a class="mt-2 inline-block text-sm" href="{% url 'forums:bounty_review' thread.public_id submission.public_id %}">Nilai kiriman</a>{% endif %}
       </article>
     {% empty %}

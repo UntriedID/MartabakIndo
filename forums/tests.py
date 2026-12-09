@@ -8,7 +8,7 @@ from PIL import Image
 
 from articles.models import Notification, StudyPost
 
-from .models import BodyFormat, BountySubmission, Comment, ForumImage, Reply, Thread
+from .models import BodyFormat, BountySubmission, Comment, ForumImage, Reply, ReplyVote, Thread, ThreadVote
 
 
 class ForumTests(TestCase):
@@ -476,3 +476,124 @@ class ForumTests(TestCase):
         )
         review_notif = Notification.objects.get(user=self.reader, note=public_note)
         self.assertIn("diterima", review_notif.message)
+
+    def test_forum_titles_comments_and_bounty_reviews_render_inline_latex(self):
+        note = StudyPost.objects.create(
+            author=self.author,
+            title=r"Catatan $x^2$",
+            status=StudyPost.Status.PUBLISHED,
+        )
+        thread = Thread.objects.create(
+            author=self.author,
+            title=r"Diskusi $\alpha + \beta$",
+            body=r"Apakah $\frac{1}{2} = 0.5$?",
+            note=note,
+            is_bounty=True,
+        )
+        Comment.objects.create(
+            note=note,
+            author=self.reader,
+            body=r"Bukti $n! > 2^n$ untuk $n \ge 4$.",
+        )
+        BountySubmission.objects.create(
+            thread=thread,
+            note=note,
+            status=BountySubmission.Status.ACCEPTED,
+            review_comment=r"Pembuktian $\sum_{i=1}^n i$ sudah rapi.",
+        )
+
+        self.client.force_login(self.author)
+        self.assertContains(self.client.get(reverse("forums:create")), 'data-inline-latex-preview="line"')
+        thread_page = self.client.get(thread.get_absolute_url())
+        self.assertContains(thread_page, "<math")
+        self.assertContains(thread_page, "<msubsup>")
+
+        bounty_board = self.client.get(reverse("forums:bounties"))
+        self.assertContains(bounty_board, "<math")
+
+        note_page = self.client.get(note.get_absolute_url())
+        self.assertContains(note_page, "<math")
+
+    def test_thread_and_reply_voting_toggle_switch_ajax_and_top_sort(self):
+        lower = Thread.objects.create(author=self.author, title="Topik biasa", body="Isi")
+        top = Thread.objects.create(author=self.author, title="Topik populer", body="Isi")
+        Reply.objects.create(author=self.reader, thread=top, body="Balasan satu")
+        reply = Reply.objects.create(author=self.staff, thread=top, body="Balasan dua")
+
+        vote_url = reverse("forums:vote", args=[top.public_id])
+        reply_vote_url = reverse("forums:reply_vote", args=[reply.public_id])
+
+        self.assertEqual(self.client.post(vote_url, {"value": "1"}).status_code, 302)
+
+        self.client.force_login(self.reader)
+        self.assertEqual(self.client.get(vote_url).status_code, 405)
+        self.assertEqual(self.client.post(vote_url, {"value": "99"}).status_code, 400)
+
+        resp = self.client.post(vote_url, {"value": "1", "next": "//evil.example"})
+        self.assertRedirects(resp, top.get_absolute_url())
+        self.assertEqual(ThreadVote.objects.get(thread=top, user=self.reader).value, 1)
+
+        ajax_headers = {"X-Requested-With": "XMLHttpRequest"}
+        toggled = self.client.post(vote_url, {"value": "1"}, headers=ajax_headers)
+        self.assertEqual(toggled.json(), {"score": 0, "user_vote": 0})
+        self.assertFalse(ThreadVote.objects.filter(thread=top, user=self.reader).exists())
+
+        self.assertEqual(
+            self.client.post(vote_url, {"value": "1"}, headers=ajax_headers).json(),
+            {"score": 1, "user_vote": 1},
+        )
+        self.assertEqual(
+            self.client.post(vote_url, {"value": "-1"}, headers=ajax_headers).json(),
+            {"score": -1, "user_vote": -1},
+        )
+        self.client.post(vote_url, {"value": "1"}, headers=ajax_headers)
+        self.client.force_login(self.staff)
+        self.assertEqual(
+            self.client.post(vote_url, {"value": "1"}, headers=ajax_headers).json(),
+            {"score": 2, "user_vote": 1},
+        )
+
+        self.assertEqual(
+            self.client.post(reply_vote_url, {"value": "1"}, headers=ajax_headers).json(),
+            {"score": 1, "user_vote": 1},
+        )
+        self.assertEqual(ReplyVote.objects.get(reply=reply, user=self.staff).value, 1)
+
+        board = self.client.get(reverse("forums:list"), {"sort": "top"})
+        threads = list(board.context["thread_list"])
+        self.assertEqual(threads[0].pk, top.pk)
+        self.assertEqual(threads[0].vote_score, 2)
+        self.assertEqual(threads[0].reply_count, 2)
+        self.assertEqual(threads[0].user_vote, 1)
+        self.assertEqual(threads[1].pk, lower.pk)
+        self.assertContains(board, 'value="top" selected')
+
+        detail = self.client.get(top.get_absolute_url())
+        self.assertEqual(detail.context["thread_vote_score"], 2)
+        self.assertEqual(detail.context["thread_user_vote"], 1)
+
+    def test_voting_respects_section_thread_visibility(self):
+        draft_note = StudyPost.objects.create(
+            author=self.author, title="Draf privat", content="## Bagian", status=StudyPost.Status.DRAFT,
+        )
+        private_thread = Thread.objects.create(
+            author=self.author,
+            note=draft_note,
+            title="Diskusi draf",
+            body="Isi",
+            heading_anchor="bagian-bagian",
+            heading_title="Bagian",
+        )
+        private_reply = Reply.objects.create(author=self.author, thread=private_thread, body="Balasan")
+
+        self.client.force_login(self.reader)
+        self.assertEqual(
+            self.client.post(reverse("forums:vote", args=[private_thread.public_id]), {"value": "1"}).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.post(reverse("forums:reply_vote", args=[private_reply.public_id]), {"value": "1"}).status_code,
+            404,
+        )
+        self.assertFalse(ThreadVote.objects.exists())
+        self.assertFalse(ReplyVote.objects.exists())

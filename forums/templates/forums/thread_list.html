@@ -1,4 +1,5 @@
 {% extends "core/base.html" %}
+{% load study_format %}
 
 {% block title %}{% if is_bounty %}Papan bounty{% else %}Forum{% endif %} · CatetPacil{% endblock %}
 {% block content %}
@@ -23,6 +24,7 @@
         <label class="field-label mb-1" for="forum-sort">Urutkan</label>
         <select id="forum-sort" class="field" name="sort">
           <option value="latest" {% if sort == "latest" %}selected{% endif %}>Terbaru</option>
+          <option value="top" {% if sort == "top" %}selected{% endif %}>Teratas</option>
           <option value="active" {% if sort == "active" %}selected{% endif %}>Paling banyak balasan</option>
         </select>
       </div>
@@ -35,10 +37,14 @@
   <div class="panel panel-content mb-3">
     <p class="text-sm text-muted">{{ page_obj.paginator.count }} topik ditemukan{% if query %} untuk “{{ query }}”{% endif %}.</p>
     {% for thread in thread_list %}
-      <article class="py-2 {% if not forloop.first %}border-t border-line{% endif %}">
-        <h2 class="text-lg font-semibold"><a href="{{ thread.get_absolute_url }}">{{ thread.title }}</a></h2>
-        {% if thread.excerpt %}<p class="mb-1">{{ thread.excerpt|truncatewords:24 }}</p>{% endif %}
-        <p class="text-sm text-muted mb-0">{{ thread.author }} · {{ thread.created_at|date:"d M Y" }} · {{ thread.reply_count }} balasan</p>
+      <article class="flex items-start gap-3 py-3 {% if not forloop.first %}border-t border-line{% endif %}">
+        {% url 'forums:vote' thread.public_id as vote_url %}
+        {% include "forums/vote_control.html" with vote_url=vote_url score=thread.vote_score user_vote=thread.user_vote label="topik" %}
+        <div class="min-w-0 grow">
+          <h2 class="text-lg font-semibold"><a href="{{ thread.get_absolute_url }}">{{ thread.title|inline_latex }}</a></h2>
+          {% if thread.excerpt %}<p class="mb-1">{{ thread.excerpt|truncatewords:24|inline_latex }}</p>{% endif %}
+          <p class="text-sm text-muted mb-0">{{ thread.author }} · {{ thread.created_at|date:"d M Y" }} · {{ thread.reply_count }} balasan</p>
+        </div>
       </article>
     {% empty %}
       {% if query %}
@@ -50,7 +56,7 @@
           <a href="{% url 'forums:create' %}?bounty=1">Buat bounty pertama</a>
         {% else %}
           <p class="mb-2">Belum ada topik.</p>
-          <a href="{% url 'forums:create' %}">Mulai diskusi pertama</a>
+          <a class="button button-solid" href="{% url 'forums:create' %}">Mulai diskusi pertama</a>
         {% endif %}
       {% endif %}
     {% endfor %}

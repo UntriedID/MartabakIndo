@@ -1,7 +1,7 @@
 from django.contrib import admin
 from unfold.admin import ModelAdmin
 
-from .models import BountySubmission, Comment, ForumImage, Reply, Thread
+from .models import BountySubmission, Comment, ForumImage, Reply, ReplyVote, Thread, ThreadVote
 
 
 @admin.register(Thread)
@@ -44,4 +44,20 @@ class BountySubmissionAdmin(ModelAdmin):
 @admin.register(ForumImage)
 class ForumImageAdmin(ModelAdmin):
     list_display = ("id", "uploader", "thread", "reply", "created_at")
+    readonly_fields = ("created_at", "updated_at")
+
+
+@admin.register(ThreadVote)
+class ThreadVoteAdmin(ModelAdmin):
+    list_display = ("thread", "user", "value", "updated_at")
+    list_filter = ("value", "created_at")
+    search_fields = ("thread__title", "user__username")
+    readonly_fields = ("created_at", "updated_at")
+
+
+@admin.register(ReplyVote)
+class ReplyVoteAdmin(ModelAdmin):
+    list_display = ("reply", "user", "value", "updated_at")
+    list_filter = ("value", "created_at")
+    search_fields = ("reply__thread__title", "user__username")
     readonly_fields = ("created_at", "updated_at")

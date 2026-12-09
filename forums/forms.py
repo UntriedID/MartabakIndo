@@ -19,7 +19,8 @@ class CommentForm(forms.ModelForm):
                 attrs={
                     "class": "field",
                     "rows": 3,
-                    "placeholder": "Tulis komentar yang sopan",
+                    "placeholder": "Tulis komentar yang sopan (mendukung LaTeX sebaris $...$)",
+                    "data-inline-latex-preview": "multiline",
                 }
             )
         }
@@ -37,7 +38,17 @@ class ThreadForm(forms.ModelForm):
     class Meta:
         model = Thread
         fields = ("title", "body", "note", "is_bounty")
-        widgets = {"body": forms.Textarea(attrs=MARKDOWN_BODY | {"rows": 8})}
+        help_texts = {"title": "Mendukung LaTeX sebaris dengan $...$."}
+        widgets = {
+            "title": forms.TextInput(
+                attrs={
+                    "class": "field",
+                    "placeholder": "Judul topik (mendukung $...$)",
+                    "data-inline-latex-preview": "line",
+                }
+            ),
+            "body": forms.Textarea(attrs=MARKDOWN_BODY | {"rows": 8}),
+        }
 
     def __init__(self, *args, section_thread=False, **kwargs):
         super().__init__(*args, **kwargs)
@@ -82,7 +93,9 @@ class BountyReviewForm(forms.ModelForm):
         label="Keputusan", choices=[("", "Pilih keputusan"), *BountySubmission.Status.choices[1:]],
     )
     review_comment = forms.CharField(
-        label="Komentar penilaian", max_length=2000, widget=forms.Textarea(attrs={"rows": 3}),
+        label="Komentar penilaian", max_length=2000,
+        help_text="Mendukung LaTeX sebaris dengan $...$.",
+        widget=forms.Textarea(attrs={"rows": 3, "data-inline-latex-preview": "multiline"}),
     )
 
     class Meta:
