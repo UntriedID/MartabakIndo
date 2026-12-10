@@ -17,9 +17,11 @@
         {% endif %}
       </summary>
       <div class="code-line-discussion__body">
-        {% for thread in group.threads %}
-          {% include "articles/partials/section_thread.html" with thread=thread code_inline=True %}
-        {% endfor %}
+        <div class="discussion-card-list">
+          {% for thread in group.threads %}
+            {% include "articles/partials/section_thread.html" with thread=thread code_inline=True %}
+          {% endfor %}
+        </div>
       </div>
     </details>
   </div>

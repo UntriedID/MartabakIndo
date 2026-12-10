@@ -1,21 +1,38 @@
 {% load study_format %}
-<article id="topik-{{ thread.public_id }}" class="article-section-thread border-t border-line py-3" data-section-thread{% if thread.code_line_start %} data-thread-line-start="{{ thread.code_line_start }}" data-thread-line-end="{{ thread.code_line_end|default:thread.code_line_start }}"{% endif %}>
-  {% if detached and thread.heading_title %}<p class="mb-2 text-muted">{{ thread.heading_title }}{% if thread.code_line_label %} · {{ thread.code_line_label }}{% endif %}</p>{% elif thread.code_line_label %}<p class="mb-2"><span class="badge rounded-pill bg-body-tertiary text-body-secondary border">{{ thread.code_line_label }}</span></p>{% endif %}
+<article id="topik-{{ thread.public_id }}" class="article-section-thread discussion-card" data-section-thread{% if thread.code_line_start %} data-thread-line-start="{{ thread.code_line_start }}" data-thread-line-end="{{ thread.code_line_end|default:thread.code_line_start }}"{% endif %}>
+  <div class="discussion-card__header">
+    <div class="discussion-card__heading">
+      {% if detached and thread.heading_title %}
+        <p class="discussion-card__context">{{ thread.heading_title }}{% if thread.code_line_label %} · {{ thread.code_line_label }}{% endif %}</p>
+      {% elif thread.code_line_label %}
+        <span class="discussion-card__badge">{{ thread.code_line_label }}</span>
+      {% endif %}
+      <h4 class="discussion-card__title">
+        <a class="discussion-card__title-link" href="{{ thread.get_absolute_url }}">{{ thread.title|inline_latex }}</a>
+      </h4>
+    </div>
+    <a class="discussion-card__open" href="{{ thread.get_absolute_url }}" aria-label="Buka topik {{ thread.title }}">Buka ↗</a>
+  </div>
   {% if detached and thread.code_excerpt %}<pre class="code-excerpt-box mb-2"><code>{{ thread.code_excerpt }}</code></pre>{% endif %}
-  <p class="mb-2"><a class="font-semibold" href="{{ thread.get_absolute_url }}">{{ thread.title|inline_latex }}</a></p>
-  {% if thread.excerpt %}<p class="mb-2">{{ thread.excerpt|truncatewords:38|inline_latex }}</p>{% endif %}
-  <p class="{% if thread.recent_replies or user.is_authenticated and post.status == 'published' %}mb-3{% else %}mb-0{% endif %} text-muted">{{ thread.author.username }} · {{ thread.vote_score|default:0 }} poin · {{ thread.reply_count }} balasan</p>
+  {% if thread.excerpt %}<p class="discussion-card__excerpt">{{ thread.excerpt|truncatewords:38|inline_latex }}</p>{% endif %}
+  <div class="discussion-card__meta">
+    <span class="discussion-card__author">{{ thread.author.username }}</span>
+    <span aria-hidden="true">·</span>
+    <span>{{ thread.vote_score|default:0 }} poin</span>
+    <span aria-hidden="true">·</span>
+    <span>{{ thread.reply_count }} balasan</span>
+  </div>
   {% if thread.recent_replies %}
-    <ul class="article-thread-replies mb-3 list-none space-y-2">
+    <ul class="article-thread-replies">
       {% for reply in thread.recent_replies reversed %}
-        <li><strong>{{ reply.author.username }}</strong>{% if reply.excerpt %} · {{ reply.excerpt|truncatewords:28|inline_latex }}{% endif %}</li>
+        <li class="article-thread-replies__item"><strong>{{ reply.author.username }}</strong>{% if reply.excerpt %} · {{ reply.excerpt|truncatewords:28|inline_latex }}{% endif %}</li>
       {% endfor %}
     </ul>
   {% endif %}
   {% if user.is_authenticated and post.status == "published" %}
     <details class="article-thread-reply-box">
       <summary class="article-thread-reply-trigger">Balas<span class="sr-only"> topik {{ thread.title }}</span></summary>
-      <form method="post" action="{% url 'forums:reply' thread.public_id %}" class="mt-3 grid gap-3">
+      <form method="post" action="{% url 'forums:reply' thread.public_id %}" class="mt-2 grid gap-2">
         {% csrf_token %}
         <input type="hidden" name="article_inline_reply" value="1">
         <label class="sr-only" for="reply-{{ thread.public_id }}">Balasan untuk {{ thread.title }}</label>

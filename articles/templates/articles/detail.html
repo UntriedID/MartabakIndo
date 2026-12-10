@@ -87,9 +87,11 @@
               <details data-discussion-entries>
                 <summary>Bagian sebelumnya ({{ previous_section_threads|length }})</summary>
                 <div class="article-section-comments">
-                  {% for thread in previous_section_threads %}
-                    {% include "articles/partials/section_thread.html" with thread=thread detached=True %}
-                  {% endfor %}
+                  <div class="discussion-card-list">
+                    {% for thread in previous_section_threads %}
+                      {% include "articles/partials/section_thread.html" with thread=thread detached=True %}
+                    {% endfor %}
+                  </div>
                 </div>
               </details>
             </div>
@@ -147,13 +149,24 @@
               data-workspace-panel="sections"
               hidden
             >
-              <div class="d-grid gap-2">
+              <div class="discussion-card-list">
                 {% for item in article_section_threads %}
-                  <div class="border rounded p-2 small">
-                    <a class="badge rounded-pill bg-body-tertiary text-body-secondary border text-decoration-none mb-1" href="#topik-{{ item.thread.public_id }}">{{ item.section.title }}</a>
-                    <p class="mb-1"><a class="fw-semibold text-decoration-none" href="{{ item.thread.get_absolute_url }}">{{ item.thread.title|inline_latex }}</a></p>
-                    <p class="text-secondary mb-0">{{ item.thread.author.username }} · {{ item.thread.vote_score|default:0 }} poin · {{ item.thread.reply_count }} balasan</p>
-                  </div>
+                  <article class="discussion-card discussion-card--compact">
+                    <div class="discussion-card__header">
+                      <div class="discussion-card__heading">
+                        <a class="discussion-card__badge text-decoration-none" href="#topik-{{ item.thread.public_id }}">{{ item.section.title }}</a>
+                        <h4 class="discussion-card__title"><a class="discussion-card__title-link" href="{{ item.thread.get_absolute_url }}">{{ item.thread.title|inline_latex }}</a></h4>
+                      </div>
+                      <a class="discussion-card__open" href="{{ item.thread.get_absolute_url }}" aria-label="Buka topik {{ item.thread.title }}">Buka ↗</a>
+                    </div>
+                    <div class="discussion-card__meta">
+                      <span class="discussion-card__author">{{ item.thread.author.username }}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{{ item.thread.vote_score|default:0 }} poin</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{{ item.thread.reply_count }} balasan</span>
+                    </div>
+                  </article>
                 {% endfor %}
               </div>
             </div>

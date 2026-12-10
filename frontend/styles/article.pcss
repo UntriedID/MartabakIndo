@@ -154,19 +154,15 @@
     overflow: hidden;
     border: 1px solid var(--line);
     border-radius: .5rem;
-    background: var(--paper);
-  }
-
-  & > details[open] {
-    border-inline-start: 3px solid var(--accent);
+    background: var(--surface);
   }
 
   & > details > summary {
     display: flex;
     align-items: center;
     gap: .5rem;
-    padding: .45rem .8rem;
-    background: var(--surface);
+    padding: .5rem .85rem;
+    background: var(--paper);
     color: var(--ink);
     font-size: .8125rem;
     font-weight: 600;
@@ -188,7 +184,7 @@
     }
 
     &:is(:hover, :focus-visible) {
-      background: color-mix(in srgb, var(--surface) 75%, var(--line));
+      background: var(--surface);
       color: var(--ink);
     }
   }
@@ -202,7 +198,8 @@
   }
 
   & .article-section-comments {
-    padding: .25rem .9rem .75rem;
+    padding: .75rem;
+    background: var(--surface);
     color: var(--ink);
     font-size: .875rem;
   }
@@ -211,16 +208,160 @@
     display: flex;
     flex-wrap: wrap;
     gap: .5rem;
-    padding-block: .65rem;
+    margin-bottom: .65rem;
+  }
+
+  & .article-section-actions:last-child {
+    margin-bottom: 0;
   }
 }
 
-.article-thread-replies {
-  padding: .55rem .75rem;
+.discussion-card-list {
+  display: grid;
+  gap: .65rem;
+}
+
+.discussion-card {
+  padding: .8rem .95rem;
   border: 1px solid var(--line);
-  border-radius: .4rem;
+  border-radius: .5rem;
+  background: var(--paper);
+  color: var(--ink);
+  transition: border-color 140ms ease;
+}
+
+.discussion-card:hover {
+  border-color: color-mix(in srgb, var(--ink) 32%, var(--line));
+}
+
+.discussion-card--compact {
+  padding: .65rem .8rem;
+}
+
+.discussion-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .65rem;
+}
+
+.discussion-card__heading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .3rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.discussion-card__context {
+  margin: 0;
+  color: var(--muted);
+  font-size: .78rem;
+  line-height: 1.35;
+}
+
+.discussion-card__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: .15rem .5rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
   background: var(--surface);
-  font-size: .825rem;
+  color: var(--muted);
+  font-size: .72rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.article-preview .discussion-card__title,
+.discussion-card__title {
+  margin: 0;
+  color: var(--ink);
+  font-size: .95rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.discussion-card__title-link {
+  color: var(--ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.discussion-card__title-link:hover,
+.discussion-card__title-link:focus-visible {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--muted);
+  text-underline-offset: .18em;
+}
+
+.discussion-card__open {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  padding: .18rem .5rem;
+  border: 1px solid var(--line);
+  border-radius: .35rem;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: .74rem;
+  font-weight: 500;
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.discussion-card__open:hover,
+.discussion-card__open:focus-visible {
+  border-color: var(--ink);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.discussion-card__excerpt {
+  margin: .45rem 0 0;
+  color: var(--muted);
+  font-size: .86rem;
+  line-height: 1.55;
+}
+
+.discussion-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem;
+  margin-top: .55rem;
+  color: var(--muted);
+  font-size: .78rem;
+}
+
+.discussion-card__author {
+  color: var(--ink);
+  font-weight: 550;
+}
+
+.article-preview .article-thread-replies,
+.article-thread-replies {
+  margin: .65rem 0 0;
+  padding: .5rem .7rem;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: .375rem;
+  background: var(--surface);
+  font-size: .8125rem;
+  line-height: 1.5;
+}
+
+.article-preview .article-thread-replies__item + .article-thread-replies__item,
+.article-thread-replies__item + .article-thread-replies__item {
+  margin-top: .4rem;
+  padding-top: .4rem;
+  border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+}
+
+.article-thread-reply-box {
+  margin-top: .6rem;
 }
 
 .article-thread-reply-trigger {
@@ -241,7 +382,7 @@
 
 .article-thread-reply-trigger:hover,
 .article-thread-reply-trigger:focus-visible {
-  border-color: var(--accent);
+  border-color: var(--ink);
   color: var(--ink);
 }
 
@@ -433,11 +574,6 @@
   background: var(--surface);
 }
 
-.pdf-thread-item:first-child {
-  border-top: 0 !important;
-  padding-top: 0 !important;
-}
-
 .pdf-embed-results {
   max-height: 12rem;
   overflow-y: auto;
@@ -623,12 +759,11 @@
 
 .code-line-discussion,
 .code-line-composer {
-  margin: .45rem .65rem .6rem;
+  margin: .5rem .65rem .65rem;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-inline-start: 3px solid var(--accent);
   border-radius: .5rem;
-  background: var(--paper);
+  background: var(--surface);
   color: var(--ink);
   font-family: var(--type-sans);
   font-size: .875rem;
@@ -641,8 +776,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: .5rem;
-  padding: .45rem .75rem;
-  background: var(--surface);
+  padding: .5rem .8rem;
+  background: var(--paper);
   color: var(--ink);
   font-size: .8125rem;
   font-weight: 600;
@@ -664,6 +799,11 @@
   transition: rotate 150ms ease;
 }
 
+.code-line-discussion__summary:hover,
+.code-line-discussion__summary:focus-visible {
+  background: color-mix(in srgb, var(--surface) 65%, var(--paper));
+}
+
 .code-line-discussion details[open] > .code-line-discussion__summary {
   border-bottom: 1px solid var(--line);
 }
@@ -673,20 +813,17 @@
 }
 
 .code-line-discussion__body {
-  padding: .25rem .9rem .65rem;
-}
-
-.code-line-discussion__body > .article-section-thread:first-child {
-  border-top: 0;
+  padding: .75rem;
+  background: var(--surface);
 }
 
 .code-line-composer {
-  border-color: var(--accent);
+  background: var(--paper);
   padding: .85rem;
 }
 
 .code-line-composer__header {
-  margin: -.85rem -.85rem .5rem;
+  margin: -.85rem -.85rem .65rem;
   padding: .5rem .85rem;
   border-bottom: 1px solid var(--line);
   background: var(--surface);

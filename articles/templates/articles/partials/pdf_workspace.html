@@ -154,40 +154,51 @@
             {% endif %}
           {% endif %}
 
-          <div class="pdf-thread-list" data-pdf-thread-list>
+          <div class="pdf-thread-list discussion-card-list" data-pdf-thread-list>
             {% for thread in pdf_threads %}
               <article
                 id="topik-{{ thread.public_id }}"
-                class="pdf-thread-item border-top py-3"
+                class="pdf-thread-item discussion-card discussion-card--compact"
                 data-pdf-thread
                 data-pdf-page="{{ thread.pdf_page }}"
                 data-pdf-file="{{ thread.note_file.public_id|default:'' }}"
               >
-                <div class="d-flex flex-wrap align-items-center gap-1 mb-2">
-                  <button
-                    class="badge rounded-pill bg-body-tertiary text-body border tag-link"
-                    type="button"
-                    data-jump-pdf-page="{{ thread.pdf_page }}"
-                    data-jump-pdf-file="{{ thread.note_file.public_id|default:'' }}"
-                    title="Lompat ke halaman {{ thread.pdf_page }}"
-                  >Hal. {{ thread.pdf_page }}{% if thread.pdf_part %} · {{ thread.pdf_part }}{% endif %}</button>
-                  {% if files|length > 1 and thread.note_file %}
-                    <span class="badge rounded-pill bg-body-tertiary text-body-secondary border">{{ thread.note_file.original_name|truncatechars:24 }}</span>
-                  {% endif %}
+                <div class="discussion-card__header">
+                  <div class="discussion-card__heading">
+                    <div class="d-flex flex-wrap align-items-center gap-1">
+                      <button
+                        class="discussion-card__badge tag-link"
+                        type="button"
+                        data-jump-pdf-page="{{ thread.pdf_page }}"
+                        data-jump-pdf-file="{{ thread.note_file.public_id|default:'' }}"
+                        title="Lompat ke halaman {{ thread.pdf_page }}"
+                      >Hal. {{ thread.pdf_page }}{% if thread.pdf_part %} · {{ thread.pdf_part }}{% endif %}</button>
+                      {% if files|length > 1 and thread.note_file %}
+                        <span class="discussion-card__badge">{{ thread.note_file.original_name|truncatechars:24 }}</span>
+                      {% endif %}
+                    </div>
+                    <h4 class="discussion-card__title"><a class="discussion-card__title-link" href="{{ thread.get_absolute_url }}">{{ thread.title|inline_latex }}</a></h4>
+                  </div>
+                  <a class="discussion-card__open" href="{{ thread.get_absolute_url }}" aria-label="Buka topik {{ thread.title }}">Buka ↗</a>
                 </div>
-                <p class="mb-1"><a class="fw-semibold text-decoration-none" href="{{ thread.get_absolute_url }}">{{ thread.title|inline_latex }}</a></p>
-                {% if thread.excerpt %}<p class="small mb-2">{{ thread.excerpt|truncatewords:32|inline_latex }}</p>{% endif %}
-                <p class="small text-secondary mb-2">{{ thread.author.username }} · {{ thread.vote_score|default:0 }} poin · {{ thread.reply_count }} balasan</p>
+                {% if thread.excerpt %}<p class="discussion-card__excerpt">{{ thread.excerpt|truncatewords:32|inline_latex }}</p>{% endif %}
+                <div class="discussion-card__meta">
+                  <span class="discussion-card__author">{{ thread.author.username }}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{{ thread.vote_score|default:0 }} poin</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{{ thread.reply_count }} balasan</span>
+                </div>
                 {% if thread.recent_replies %}
-                  <ul class="mb-2 list-unstyled border-start ps-3 small d-grid gap-1">
+                  <ul class="article-thread-replies">
                     {% for reply in thread.recent_replies reversed %}
-                      <li><strong>{{ reply.author.username }}</strong>{% if reply.excerpt %} · {{ reply.excerpt|truncatewords:24|inline_latex }}{% endif %}</li>
+                      <li class="article-thread-replies__item"><strong>{{ reply.author.username }}</strong>{% if reply.excerpt %} · {{ reply.excerpt|truncatewords:24|inline_latex }}{% endif %}</li>
                     {% endfor %}
                   </ul>
                 {% endif %}
                 {% if user.is_authenticated and post.status == "published" %}
-                  <details>
-                    <summary class="small text-secondary">Balas<span class="visually-hidden"> topik {{ thread.title }}</span></summary>
+                  <details class="article-thread-reply-box">
+                    <summary class="article-thread-reply-trigger">Balas<span class="visually-hidden"> topik {{ thread.title }}</span></summary>
                     <form method="post" action="{% url 'forums:reply' thread.public_id %}" class="mt-2 d-grid gap-2">
                       {% csrf_token %}
                       <input type="hidden" name="article_inline_reply" value="1">

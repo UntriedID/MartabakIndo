@@ -18,9 +18,13 @@
             {% endif %}
           </div>
         {% endif %}
-        {% for thread in section.threads %}
-          {% include "articles/partials/section_thread.html" with thread=thread %}
-        {% endfor %}
+        {% if section.threads %}
+          <div class="discussion-card-list">
+            {% for thread in section.threads %}
+              {% include "articles/partials/section_thread.html" with thread=thread %}
+            {% endfor %}
+          </div>
+        {% endif %}
         {% if section.entries %}
           <p class="mb-2 pt-3 font-semibold">Komentar sebelumnya</p>
           <div class="divide-y divide-line">
