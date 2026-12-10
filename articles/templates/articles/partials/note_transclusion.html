@@ -3,13 +3,7 @@
     <div class="note-transclusion__header">
       <div class="note-transclusion__meta">
         <span class="badge bg-body-tertiary text-body-secondary border">{{ target.get_post_type_display }}</span>
-        <a class="note-transclusion__title" href="{{ target_url }}">
-          {% if custom_label %}
-            {{ custom_label }}
-          {% else %}
-            {{ target_title_html }}{% if heading %} · {{ heading.title }}{% endif %}
-          {% endif %}
-        </a>
+        <a class="note-transclusion__title" href="{{ target_url }}">{% if custom_label %}{{ custom_label }}{% else %}{{ target_title_html }}{% if heading %} · {{ heading.title }}{% endif %}{% endif %}</a>
       </div>
       <a class="note-transclusion__source" href="{{ target_url }}">Buka sumber ↗</a>
     </div>
