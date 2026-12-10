@@ -1,0 +1,71 @@
+<div class="mb-3">
+  <label class="form-label small fw-semibold mb-1" for="embed-note-search">Cari catatan lain untuk disematkan</label>
+  <input
+    id="embed-note-search"
+    class="form-control form-control-sm"
+    type="search"
+    placeholder="Ketik judul, mata kuliah, atau tag..."
+    autocomplete="off"
+    data-embed-search-input
+  >
+  <p class="small text-secondary mt-1 mb-0" role="status" aria-live="polite" data-embed-search-status>Pilih catatan publik (artikel atau PDF) untuk membuka isi atau bagian tertentu berdampingan.</p>
+  <ul class="pdf-embed-results list-unstyled mt-2 mb-0" data-embed-search-results hidden></ul>
+</div>
+
+<div class="pdf-embed-card border rounded p-3" data-embed-container {% if not embedded_note %}hidden{% endif %}>
+  <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-2">
+    <div class="min-w-0">
+      <div class="d-flex flex-wrap align-items-center gap-1 mb-1">
+        <span class="badge bg-body-tertiary text-body-secondary border" data-embed-type>{{ embedded_note.post_type_label|default:"" }}</span>
+        <span class="small text-secondary" data-embed-meta>{% if embedded_note %}{{ embedded_note.author }}{% if embedded_note.course %} · {{ embedded_note.course }}{% endif %}{% endif %}</span>
+      </div>
+      <h3 class="h6 mb-0">
+        <a class="text-decoration-none" href="{{ embedded_note.url|default:'#' }}" data-embed-link>{% if embedded_note %}{{ embedded_note.title_html|safe }}{% endif %}</a>
+      </h3>
+    </div>
+    <button class="btn btn-sm btn-outline-secondary" type="button" data-embed-clear>Tutup</button>
+  </div>
+
+  <div class="mb-3" data-embed-section-wrap {% if not embedded_note or not embedded_note.headings %}hidden{% endif %}>
+    <label class="form-label small text-secondary mb-1" for="embed-section-select">Bagian catatan</label>
+    <select id="embed-section-select" class="form-select form-select-sm" data-embed-section-select>
+      <option value="">Seluruh catatan</option>
+      {% if embedded_note %}
+        {% for heading in embedded_note.headings %}
+          <option value="{{ heading.anchor }}" {% if heading.anchor == embedded_note.selected_section %}selected{% endif %}>{{ heading.title }}</option>
+        {% endfor %}
+      {% endif %}
+    </select>
+  </div>
+
+  <div class="mb-3" data-embed-pdf-controls {% if not embedded_note or not embedded_note.preview_url %}hidden{% endif %}>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <select class="form-select form-select-sm pdf-file-select" aria-label="Pilih berkas PDF disematkan" data-embed-pdf-file {% if not embedded_note or embedded_note.files|length <= 1 %}hidden{% endif %}>
+        {% if embedded_note %}
+          {% for file in embedded_note.files %}
+            <option value="{{ file.preview_url }}">{{ file.name }}</option>
+          {% endfor %}
+        {% endif %}
+      </select>
+      <form method="get" class="d-inline-flex align-items-center gap-1 mb-0" data-embed-pdf-jump>
+        <label class="small text-secondary mb-0" for="embed-pdf-page-input">Hal.</label>
+        <input id="embed-pdf-page-input" class="form-control form-control-sm pdf-page-input" type="number" name="embed_page" min="1" max="10000" step="1" value="{{ embedded_note.embed_page|default:'1' }}" data-embed-pdf-page>
+        <button class="btn btn-sm btn-outline-secondary" type="submit">Buka</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="article-preview pdf-embed-body" data-embed-body>
+    {% if embedded_note %}
+      {% if embedded_note.body_html %}
+        {{ embedded_note.body_html|safe }}
+      {% elif embedded_note.preview_url %}
+        <div class="pdf-viewer pdf-viewer--embed border rounded overflow-hidden bg-surface">
+          <iframe class="block w-full border-0" src="{{ embedded_note.preview_url }}#page={{ embedded_note.embed_page }}" title="Pratinjau PDF {{ embedded_note.title }}" data-embed-pdf-iframe data-base-url="{{ embedded_note.preview_url }}"></iframe>
+        </div>
+      {% elif embedded_note.summary_html %}
+        <p class="mb-0">{{ embedded_note.summary_html|safe }}</p>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>

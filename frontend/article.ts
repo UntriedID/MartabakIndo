@@ -1,5 +1,12 @@
 import "./reader";
 
+const noteWorkspace = document.querySelector<HTMLElement>("[data-note-workspace]");
+if (noteWorkspace) {
+  void import("./pdf-workspace").then(({ mountNoteWorkspace }) => {
+    mountNoteWorkspace(noteWorkspace);
+  });
+}
+
 const viewForm = document.querySelector<HTMLFormElement>("[data-record-view]");
 if (viewForm) {
   fetch(viewForm.action, { method: "POST", body: new FormData(viewForm) }).catch(() => {});

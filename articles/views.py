@@ -9,6 +9,7 @@ from django.db import DatabaseError, transaction
 from django.db.models import Avg, Count, F, Q, Sum
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.text import slugify
@@ -17,7 +18,8 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_POST, require_safe
 
-from forums.discussions import article_thread_panels, heading_discussions
+from forums.discussions import article_thread_panels, heading_discussions, pdf_thread_panels
+from forums.forms import PdfPartThreadForm
 
 from .forms import (
     CollectionForm,
@@ -31,6 +33,7 @@ from .markdown import (
     MAX_INLINE_LATEX_LENGTH,
     MAX_MARKDOWN_LENGTH,
     render_inline_latex,
+    render_markdown,
     render_markdown_with_toc,
 )
 from .models import (
@@ -49,7 +52,7 @@ from .models import (
 )
 from .permissions import can_read_note
 from .search import note_matches
-from .sections import has_markdown_sections
+from .sections import article_headings, has_markdown_sections, section_source
 from .validators import MAX_SUMMARY_WORDS, MAX_TITLE_WORDS, count_words
 
 
@@ -510,6 +513,112 @@ def _save_uploaded_files(post, uploads):
         )
 
 
+def _build_note_embed_payload(note: StudyPost, section_anchor: str = "", embed_page: int = 1) -> dict:
+    headings = article_headings(note)
+    selected_heading = (
+        next((item for item in headings if item["anchor"] == section_anchor), None)
+        if section_anchor
+        else None
+    )
+    safe_page = max(1, min(10000, embed_page))
+    body_html = ""
+    preview_url = ""
+    files_payload = []
+    if note.post_type == StudyPost.PostType.ARTICLE:
+        if selected_heading is not None and "source_start" in selected_heading:
+            body_html = str(
+                render_markdown(
+                    section_source(note.content, selected_heading),
+                    namespace=f"semat-{note.pk}",
+                )
+            )
+        elif note.content_format == StudyPost.ContentFormat.MARKDOWN:
+            body_html = str(render_markdown(note.content, namespace=f"semat-{note.pk}"))
+        else:
+            body_html = render_to_string(
+                "articles/partials/article_body.html",
+                {"source": note.content, "content_format": note.content_format},
+            )
+    else:
+        for note_file in note.files.all():
+            files_payload.append(
+                {
+                    "public_id": str(note_file.public_id),
+                    "name": note_file.original_name,
+                    "preview_url": reverse("articles:preview", args=[note.public_id, note_file.public_id]),
+                }
+            )
+        if files_payload:
+            preview_url = files_payload[0]["preview_url"]
+
+    return {
+        "public_id": str(note.public_id),
+        "title": note.title,
+        "title_html": str(render_inline_latex(note.title)),
+        "url": note.get_absolute_url(),
+        "author": note.author.get_username(),
+        "post_type": note.post_type,
+        "post_type_label": note.get_post_type_display(),
+        "course": note.course.name if note.course else note.subject,
+        "summary_html": str(render_inline_latex(note.summary)) if note.summary else "",
+        "headings": [
+            {"anchor": item["anchor"], "title": item["title"], "level": item["level"]}
+            for item in headings
+        ],
+        "selected_section": selected_heading["anchor"] if selected_heading else "",
+        "selected_section_title": selected_heading["title"] if selected_heading else "",
+        "body_html": body_html,
+        "preview_url": preview_url,
+        "files": files_payload,
+        "embed_page": safe_page,
+    }
+
+
+@never_cache
+@require_safe
+def embed_note_search(request):
+    query = request.GET.get("q", "").strip()[:100]
+    exclude_raw = request.GET.get("exclude", "").strip()
+    posts = StudyPost.objects.filter(status=StudyPost.Status.PUBLISHED).select_related("course")
+    if exclude_raw:
+        try:
+            posts = posts.exclude(public_id=UUID(exclude_raw))
+        except ValueError:
+            pass
+    if query:
+        posts = posts.filter(note_matches(query)).distinct()
+    posts = posts.order_by("-updated_at", "-pk")[:12]
+    return JsonResponse(
+        {
+            "results": [
+                {
+                    "public_id": str(item.public_id),
+                    "title": item.title,
+                    "post_type": item.post_type,
+                    "post_type_label": item.get_post_type_display(),
+                    "course": item.course.name if item.course else item.subject,
+                }
+                for item in posts
+            ]
+        }
+    )
+
+
+@never_cache
+@require_safe
+def embed_note_content(request, public_id):
+    note = get_object_or_404(
+        StudyPost.objects.select_related("author", "course").prefetch_related("files"),
+        public_id=public_id,
+    )
+    if not can_read_note(request.user, note):
+        raise Http404
+    section_anchor = request.GET.get("bagian", "").strip()[:120]
+    raw_embed_page = request.GET.get("embed_page", "").strip()
+    embed_page = int(raw_embed_page) if raw_embed_page.isdigit() and 1 <= int(raw_embed_page) <= 10000 else 1
+    return JsonResponse(_build_note_embed_payload(note, section_anchor, embed_page))
+
+
 def post_detail(request, public_id):
     note = get_object_or_404(StudyPost.objects.select_related("author", "course"), public_id=public_id)
     if not can_read_note(request.user, note):
@@ -620,8 +729,67 @@ def post_detail(request, public_id):
         context["article_toc"] = headings
         context["inline_sections"], context["comments"] = heading_discussions(headings, context["comments"])
     threads, context["previous_section_threads"] = article_thread_panels(note, headings)
+    article_section_threads = []
     for section in context.get("inline_sections", []):
         section["threads"] = threads[section["anchor"]]
+        for thread in section["threads"]:
+            article_section_threads.append({"section": section, "thread": thread})
+    context["article_section_threads"] = article_section_threads
+
+    embedded_note = None
+    raw_embed = request.GET.get("embed", "").strip()
+    raw_embed_page = request.GET.get("embed_page", "").strip()
+    embed_page = int(raw_embed_page) if raw_embed_page.isdigit() and 1 <= int(raw_embed_page) <= 10000 else 1
+    if raw_embed:
+        try:
+            embed_uuid = UUID(raw_embed)
+        except ValueError:
+            embed_uuid = None
+        if embed_uuid is not None:
+            candidate = (
+                StudyPost.objects.select_related("author", "course")
+                .prefetch_related("files")
+                .filter(public_id=embed_uuid)
+                .first()
+            )
+            if candidate is not None and can_read_note(request.user, candidate):
+                embedded_note = _build_note_embed_payload(
+                    candidate,
+                    request.GET.get("bagian", "").strip()[:120],
+                    embed_page,
+                )
+    context["embedded_note"] = embedded_note
+    context["side_by_side_open"] = bool(
+        note.post_type == StudyPost.PostType.PDF
+        or embedded_note is not None
+        or request.GET.get("side") == "1"
+    )
+
+    if note.post_type == StudyPost.PostType.PDF:
+        pdf_files = list(context["files"])
+        active_file = pdf_files[0] if pdf_files else None
+        raw_file_id = request.GET.get("file", "").strip()
+        if raw_file_id and pdf_files:
+            try:
+                file_uuid = UUID(raw_file_id)
+                active_file = next((item for item in pdf_files if item.public_id == file_uuid), active_file)
+            except ValueError:
+                pass
+        raw_page = request.GET.get("page", "").strip()
+        initial_page = int(raw_page) if raw_page.isdigit() and 1 <= int(raw_page) <= 10000 else 1
+        pdf_threads, pdf_page_groups = pdf_thread_panels(note)
+        context.update(
+            {
+                "active_pdf_file": active_file,
+                "initial_pdf_page": initial_page,
+                "pdf_threads": pdf_threads,
+                "pdf_page_groups": pdf_page_groups,
+                "pdf_thread_form": PdfPartThreadForm(
+                    note=note,
+                    initial={"note_file": active_file, "pdf_page": initial_page},
+                ),
+            }
+        )
     return render(request, "articles/detail.html", context)
 
 

@@ -811,3 +811,84 @@ class ArticleTests(TestCase):
         create_page = self.client.get(reverse("articles:create"))
         self.assertContains(create_page, 'data-inline-latex-preview="line"')
         self.assertContains(create_page, 'data-inline-latex-preview="multiline"')
+
+    def test_pdf_workspace_embeds_other_note_sections_and_respects_permissions(self):
+        pdf_note = StudyPost.objects.create(
+            author=self.author,
+            title="Diktat Aljabar PDF",
+            post_type=StudyPost.PostType.PDF,
+            status=StudyPost.Status.PUBLISHED,
+        )
+        NoteFile.objects.create(
+            note=pdf_note,
+            file="notes/diktat.pdf",
+            original_name="diktat.pdf",
+        )
+        reference_article = StudyPost.objects.create(
+            author=self.other,
+            title="Rangkuman Matriks",
+            post_type=StudyPost.PostType.ARTICLE,
+            content=(
+                "## Definisi\n\n"
+                "Matriks identitas $I_n$ punya determinan $1$.\n\n"
+                "## Eliminasi Gauss\n\n"
+                "Operasi baris elementer <script>alert(1)</script>."
+            ),
+            status=StudyPost.Status.PUBLISHED,
+        )
+        draft_article = StudyPost.objects.create(
+            author=self.other,
+            title="Draf Matriks Rahasia",
+            post_type=StudyPost.PostType.ARTICLE,
+            content="## Rahasia\n\nIsi privat.",
+            status=StudyPost.Status.DRAFT,
+        )
+
+        # Public embed search excludes current note and omits drafts.
+        search_url = reverse("articles:embed_note_search")
+        search_resp = self.client.get(search_url, {"q": "Matriks", "exclude": str(pdf_note.public_id)})
+        self.assertEqual(search_resp.status_code, 200)
+        ids = [item["public_id"] for item in search_resp.json()["results"]]
+        self.assertEqual(ids, [str(reference_article.public_id)])
+
+        # Embed content endpoint returns headings and sanitized HTML for a specific section.
+        content_url = reverse("articles:embed_note_content", args=[reference_article.public_id])
+        full_resp = self.client.get(content_url).json()
+        self.assertEqual([h["title"] for h in full_resp["headings"]], ["Definisi", "Eliminasi Gauss"])
+
+        section_anchor = full_resp["headings"][1]["anchor"]
+        section_resp = self.client.get(content_url, {"bagian": section_anchor}).json()
+        self.assertEqual(section_resp["selected_section"], section_anchor)
+        self.assertIn("Operasi baris elementer", section_resp["body_html"])
+        self.assertNotIn("<script>", section_resp["body_html"])
+        self.assertNotIn("Matriks identitas", section_resp["body_html"])
+
+        # Draft note cannot be embedded by unauthorized users.
+        self.assertEqual(
+            self.client.get(reverse("articles:embed_note_content", args=[draft_article.public_id])).status_code,
+            404,
+        )
+
+        # Shareable SSR URL renders the embedded section side-by-side next to the PDF.
+        ssr_page = self.client.get(
+            pdf_note.get_absolute_url(),
+            {"embed": str(reference_article.public_id), "bagian": section_anchor},
+        )
+        self.assertContains(ssr_page, "data-pdf-workspace")
+        self.assertContains(ssr_page, "Operasi baris elementer")
+        self.assertNotContains(ssr_page, "<script>alert(1)</script>")
+
+        # Markdown articles also support the side-by-side toggle and embedding PDFs or other notes.
+        article_default = self.client.get(reference_article.get_absolute_url())
+        self.assertContains(article_default, 'data-note-workspace')
+        self.assertContains(article_default, 'data-side-by-side-toggle')
+        self.assertContains(article_default, 'aria-expanded="false"')
+
+        article_with_pdf_embed = self.client.get(
+            reference_article.get_absolute_url(),
+            {"embed": str(pdf_note.public_id), "embed_page": "3"},
+        )
+        self.assertContains(article_with_pdf_embed, 'aria-expanded="true"')
+        self.assertContains(article_with_pdf_embed, "note-detail-grid mt-2 is-split")
+        self.assertContains(article_with_pdf_embed, "#page=3")
+        self.assertContains(article_with_pdf_embed, pdf_note.title)

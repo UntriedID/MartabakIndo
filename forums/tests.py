@@ -597,3 +597,84 @@ class ForumTests(TestCase):
         )
         self.assertFalse(ThreadVote.objects.exists())
         self.assertFalse(ReplyVote.objects.exists())
+
+    def test_pdf_part_inline_discussions_and_visibility(self):
+        from articles.models import NoteFile, Notification
+
+        pdf_note = StudyPost.objects.create(
+            author=self.author,
+            title="Slide Kalkulus",
+            post_type=StudyPost.PostType.PDF,
+            status=StudyPost.Status.PUBLISHED,
+        )
+        pdf_file = NoteFile.objects.create(
+            note=pdf_note,
+            file="notes/test-slide.pdf",
+            original_name="slide-pekan-3.pdf",
+        )
+        article_note = StudyPost.objects.create(
+            author=self.author,
+            title="Artikel biasa",
+            post_type=StudyPost.PostType.ARTICLE,
+            status=StudyPost.Status.PUBLISHED,
+        )
+
+        create_url = reverse("forums:pdf_thread_create", args=[pdf_note.public_id])
+        self.assertEqual(self.client.post(create_url).status_code, 302)
+
+        self.client.force_login(self.reader)
+        # Cannot attach PDF discussions to non-PDF notes.
+        self.assertEqual(
+            self.client.post(
+                reverse("forums:pdf_thread_create", args=[article_note.public_id]),
+                {"pdf_page": "2", "title": "Salah jenis", "body": "Isi"},
+            ).status_code,
+            404,
+        )
+
+        response = self.client.post(
+            create_url,
+            {
+                "note_file": str(pdf_file.public_id),
+                "pdf_page": "4",
+                "pdf_part": "Teorema 2.1",
+                "title": r"Langkah integral $\int x\,dx$",
+                "body": "Kenapa batas bawah berubah jadi 0?",
+            },
+        )
+        thread = Thread.objects.get()
+        expected_url = f"{pdf_note.get_absolute_url()}?file={pdf_file.public_id}&page=4#topik-{thread.public_id}"
+        self.assertRedirects(response, expected_url)
+        self.assertEqual(thread.note, pdf_note)
+        self.assertEqual(thread.note_file, pdf_file)
+        self.assertEqual(thread.pdf_page, 4)
+        self.assertEqual(thread.pdf_part, "Teorema 2.1")
+        self.assertTrue(Notification.objects.filter(user=self.author, note=pdf_note).exists())
+
+        # Side-by-side PDF page renders the anchored discussion and jump button.
+        pdf_page = self.client.get(pdf_note.get_absolute_url())
+        self.assertContains(pdf_page, "data-pdf-workspace")
+        self.assertContains(pdf_page, "Hal. 4 · Teorema 2.1")
+        self.assertContains(pdf_page, "<math")
+
+        # Forum detail links back to the exact PDF file and page.
+        thread_page = self.client.get(thread.get_absolute_url())
+        self.assertContains(thread_page, "Hal. 4 · Teorema 2.1")
+        self.assertContains(thread_page, f"?file={pdf_file.public_id}&amp;page=4#topik-{thread.public_id}")
+
+        # Inline reply from the PDF workspace redirects right back to the PDF page and thread.
+        reply_resp = self.client.post(
+            reverse("forums:reply", args=[thread.public_id]),
+            {"body": "Karena substitusi $u = x - 1$.", "article_inline_reply": "1"},
+        )
+        self.assertRedirects(reply_resp, expected_url)
+
+        # Hiding the PDF note also hides its PDF-part discussion from non-owners and public search.
+        pdf_note.status = StudyPost.Status.HIDDEN
+        pdf_note.save(update_fields=["status"])
+        self.assertEqual(self.client.get(thread.get_absolute_url()).status_code, 404)
+        self.assertNotContains(self.client.get(reverse("forums:list")), thread.title)
+        self.assertEqual(
+            self.client.get(reverse("core:search_preview"), {"q": "Teorema"}).json(),
+            {"results": []},
+        )
