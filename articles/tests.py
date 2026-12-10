@@ -811,3 +811,116 @@ class ArticleTests(TestCase):
         create_page = self.client.get(reverse("articles:create"))
         self.assertContains(create_page, 'data-inline-latex-preview="line"')
         self.assertContains(create_page, 'data-inline-latex-preview="multiline"')
+        self.assertContains(create_page, 'data-embed-picker-template')
+
+    def test_obsidian_style_inline_transclusion_and_picker_apis(self):
+        from forums.models import Thread
+
+        source_note = StudyPost.objects.create(
+            author=self.other,
+            title="Rangkuman Matriks",
+            content=(
+                "## Definisi\n\n"
+                "Matriks identitas $I_n$ punya determinan $1$.\n\n"
+                "## Eliminasi Gauss\n\n"
+                "Operasi baris elementer <script>alert(1)</script>."
+            ),
+            status=StudyPost.Status.PUBLISHED,
+        )
+        pdf_note = StudyPost.objects.create(
+            author=self.other,
+            title="Slide Aljabar PDF",
+            post_type=StudyPost.PostType.PDF,
+            summary="Slide pekan 2.",
+            status=StudyPost.Status.PUBLISHED,
+        )
+        NoteFile.objects.create(
+            note=pdf_note,
+            file="notes/slide-2.pdf",
+            original_name="slide-2.pdf",
+        )
+        draft_note = StudyPost.objects.create(
+            author=self.other,
+            title="Catatan Rahasia",
+            content="## Privat\n\nRahasia negara.",
+            status=StudyPost.Status.DRAFT,
+        )
+
+        # Picker APIs expose only readable notes and return heading sections.
+        search_resp = self.client.get(reverse("articles:embed_note_search"), {"q": "Matriks"})
+        self.assertEqual(search_resp.status_code, 200)
+        self.assertEqual(
+            [item["public_id"] for item in search_resp.json()["results"]],
+            [str(source_note.public_id)],
+        )
+        sections_resp = self.client.get(
+            reverse("articles:embed_note_sections", args=[source_note.public_id])
+        )
+        self.assertEqual(sections_resp.status_code, 200)
+        headings = sections_resp.json()["headings"]
+        self.assertEqual([item["title"] for item in headings], ["Definisi", "Eliminasi Gauss"])
+        self.assertEqual(
+            self.client.get(
+                reverse("articles:embed_note_sections", args=[draft_note.public_id])
+            ).status_code,
+            404,
+        )
+
+        gauss_anchor = headings[1]["anchor"]
+        host_note = StudyPost.objects.create(
+            author=self.author,
+            title="Panduan UTS Aljabar",
+            content=(
+                "## Bagian utama\n\n"
+                rf"!\[\[note:{source_note.public_id}#{gauss_anchor}|Matriks — Eliminasi Gauss\]\]" "\n\n"
+                "![[Rangkuman Matriks#Definisi]]\n\n"
+                f"![[note:{pdf_note.public_id}]]\n\n"
+                f"![[note:{draft_note.public_id}]]\n\n"
+                "```markdown\n"
+                f"![[note:{source_note.public_id}]]\n"
+                "```\n"
+            ),
+            status=StudyPost.Status.PUBLISHED,
+        )
+
+        detail = self.client.get(host_note.get_absolute_url())
+        self.assertContains(detail, "data-note-transclusion", count=4)
+        self.assertContains(detail, "Matriks — Eliminasi Gauss")
+        self.assertContains(detail, "Operasi baris elementer")
+        self.assertNotContains(detail, "<script>alert(1)</script>")
+        self.assertContains(detail, "Matriks identitas")
+        self.assertContains(detail, "<math")
+        self.assertContains(detail, "slide-2.pdf")
+        # Private draft embed falls back safely without leaking title or body.
+        self.assertContains(detail, "Catatan yang disematkan tidak tersedia atau bersifat privat.")
+        self.assertNotContains(detail, "Catatan Rahasia")
+        self.assertNotContains(detail, "Rahasia negara")
+        # Literal embed syntax inside a fenced code block stays literal.
+        self.assertContains(detail, f"![[note:{source_note.public_id}]]")
+
+        # Cycle protection: A embeds B and B embeds A, plus self-embed.
+        note_a = StudyPost.objects.create(
+            author=self.author, title="Siklus A", content="", status=StudyPost.Status.PUBLISHED,
+        )
+        note_b = StudyPost.objects.create(
+            author=self.author,
+            title="Siklus B",
+            content=f"Isi B\n\n![[note:{note_a.public_id}]]",
+            status=StudyPost.Status.PUBLISHED,
+        )
+        note_a.content = f"Isi A\n\n![[note:{note_b.public_id}]]\n\n![[note:{note_a.public_id}]]"
+        note_a.save(update_fields=["content"])
+        cycle_page = self.client.get(note_a.get_absolute_url())
+        self.assertEqual(cycle_page.status_code, 200)
+        self.assertContains(cycle_page, "Isi B")
+        self.assertContains(cycle_page, "Referensi berulang tidak dapat disematkan lagi di sini.")
+
+        # Forum threads also resolve Obsidian-style note transclusions.
+        thread = Thread.objects.create(
+            author=self.author,
+            title="Tanya Eliminasi Gauss",
+            body=f"Lihat bagian ini:\n\n![[note:{source_note.public_id}#{gauss_anchor}]]",
+        )
+        thread_page = self.client.get(thread.get_absolute_url())
+        self.assertContains(thread_page, "data-note-transclusion")
+        self.assertContains(thread_page, "Operasi baris elementer")

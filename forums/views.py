@@ -16,6 +16,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
+from articles.embeds import resolve_note_transclusions
 from articles.markdown import markdown_excerpt, render_markdown, render_markdown_with_toc
 from articles.models import Notification, StudyPost
 from articles.permissions import can_read_note
@@ -217,9 +218,17 @@ class ThreadDetail(DetailView):
             else {}
         )
         thread_body, headings = thread_content(self.object)
+        if thread_body:
+            thread_body = resolve_note_transclusions(
+                thread_body, self.request.user, namespace_prefix=f"topik-{self.object.pk}-semat"
+            )
         for reply in page_replies:
             if reply.body_format == BodyFormat.MARKDOWN:
-                reply.rendered_body = render_markdown(reply.body, namespace=f"balasan-{reply.pk}")
+                reply.rendered_body = resolve_note_transclusions(
+                    render_markdown(reply.body, namespace=f"balasan-{reply.pk}"),
+                    self.request.user,
+                    namespace_prefix=f"balasan-{reply.pk}-semat",
+                )
             reply.user_vote = reply_votes.get(reply.pk, 0)
         sections, general = heading_discussions(headings, page_replies)
         thread_vote_score = self.object.votes.aggregate(total=Coalesce(Sum("value"), 0))["total"]

@@ -19,6 +19,7 @@ from django.views.decorators.http import require_POST, require_safe
 
 from forums.discussions import article_thread_panels, heading_discussions
 
+from .embeds import render_markdown_with_embeds
 from .forms import (
     CollectionForm,
     RatingForm,
@@ -49,7 +50,7 @@ from .models import (
 )
 from .permissions import can_read_note
 from .search import note_matches
-from .sections import has_markdown_sections
+from .sections import article_headings, has_markdown_sections
 from .validators import MAX_SUMMARY_WORDS, MAX_TITLE_WORDS, count_words
 
 
@@ -347,12 +348,68 @@ def preview_article(request):
     source = request.POST.get("content", "")
     if len(source) > MAX_MARKDOWN_LENGTH:
         return HttpResponse("Artikel terlalu panjang untuk dipratinjau.", status=400)
-    response = render(request, "articles/partials/article_body.html", {
-        "source": source,
-        "content_format": request.POST.get("format"),
-    })
+    content_format = request.POST.get("format")
+    if content_format == StudyPost.ContentFormat.LEGACY:
+        response = render(request, "articles/partials/article_body.html", {
+            "source": source,
+            "content_format": content_format,
+        })
+    else:
+        rendered, _ = render_markdown_with_embeds(source, request.user)
+        response = HttpResponse(rendered)
     response["Cache-Control"] = "no-store"
     return response
+
+
+@never_cache
+@require_safe
+def embed_note_search(request):
+    query = request.GET.get("q", "").strip()[:100]
+    exclude_raw = request.GET.get("exclude", "").strip()
+    posts = StudyPost.objects.filter(status=StudyPost.Status.PUBLISHED).select_related("course")
+    if exclude_raw:
+        try:
+            posts = posts.exclude(public_id=UUID(exclude_raw))
+        except ValueError:
+            pass
+    if query:
+        posts = posts.filter(note_matches(query)).distinct()
+    posts = posts.order_by("-updated_at", "-pk")[:12]
+    return JsonResponse(
+        {
+            "results": [
+                {
+                    "public_id": str(item.public_id),
+                    "title": item.title,
+                    "post_type": item.post_type,
+                    "post_type_label": item.get_post_type_display(),
+                    "course": item.course.name if item.course else item.subject,
+                }
+                for item in posts
+            ]
+        }
+    )
+
+
+@never_cache
+@require_safe
+def embed_note_sections(request, public_id):
+    note = get_object_or_404(StudyPost.objects.select_related("course"), public_id=public_id)
+    if not can_read_note(request.user, note):
+        raise Http404
+    headings = article_headings(note)
+    return JsonResponse(
+        {
+            "public_id": str(note.public_id),
+            "title": note.title,
+            "post_type": note.post_type,
+            "post_type_label": note.get_post_type_display(),
+            "headings": [
+                {"anchor": item["anchor"], "title": item["title"], "level": item["level"]}
+                for item in headings
+            ],
+        }
+    )
 
 
 @login_required
@@ -615,7 +672,7 @@ def post_detail(request, public_id):
     }
     headings = []
     if has_markdown_sections(note):
-        body, headings = render_markdown_with_toc(note.content)
+        body, headings = render_markdown_with_embeds(note.content, request.user, host_note_id=note.pk)
         context["article_body"] = body
         context["article_toc"] = headings
         context["inline_sections"], context["comments"] = heading_discussions(headings, context["comments"])

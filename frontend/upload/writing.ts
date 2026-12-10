@@ -1,3 +1,5 @@
+import { createNoteEmbedPicker } from "../editor/transclusion";
+
 export function mountWritingTools(form: HTMLFormElement) {
   for (const counter of form.querySelectorAll<HTMLElement>("[data-word-count-for]")) {
     const field = document.getElementById(counter.dataset.wordCountFor ?? "");
@@ -45,6 +47,16 @@ export function mountWritingTools(form: HTMLFormElement) {
         const body = value.slice(start, end);
         field.setRangeText(`${block}\n${body}\n${block}`, start, end);
         field.setSelectionRange(start + block.length + 1, end + block.length + 1);
+      } else if (button.hasAttribute("data-insert-note-embed")) {
+        const openEmbed = createNoteEmbedPicker(form);
+        if (!openEmbed) return;
+        openEmbed((token) => {
+          const insertText = `\n${token}\n`;
+          field.setRangeText(insertText, field.selectionStart, field.selectionEnd, "end");
+          field.focus();
+          field.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+        return;
       } else {
         return;
       }
