@@ -11,7 +11,7 @@ import { createInsertActions } from "./commands";
 import { updateTableOfContents } from "./contents";
 import { createInlineEmbedPreviewPlugin } from "./inline-embed-plugin";
 import { renderDiagram } from "./preview";
-import { createNoteEmbedPicker, mountLiveEmbedPreview } from "./transclusion";
+import { createNoteEmbedPicker } from "./transclusion";
 
 async function mountEditor(root: HTMLElement) {
   const form = root.closest("form");
@@ -101,17 +101,12 @@ async function mountEditor(root: HTMLElement) {
     await editor.create();
   } catch {
     visual.replaceChildren();
-    const fallbackPreview = mountLiveEmbedPreview(root);
-    fallbackPreview?.schedule(source.value);
     return;
   }
   if (source.value !== initial) {
     await editor.destroy();
     return;
   }
-
-  const fallbackPreviewEl = root.querySelector<HTMLElement>("[data-embed-live-preview]");
-  if (fallbackPreviewEl) fallbackPreviewEl.hidden = true;
 
   const sync = (markdown: string) => {
     if (source.value === markdown) return;

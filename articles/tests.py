@@ -1073,7 +1073,7 @@ class ArticleTests(TestCase):
         self.assertContains(create_page, "data-embed-content-template")
         self.assertContains(create_page, "data-embed-preview-url")
         self.assertContains(create_page, "data-embed-picker-preview")
-        self.assertContains(create_page, "data-embed-live-preview")
+        self.assertNotContains(create_page, "data-embed-live-preview")
 
         preview_resp = self.client.post(
             preview_url,

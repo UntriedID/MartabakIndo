@@ -33,13 +33,6 @@ interface EmbedContentPayload {
   summary_html: string;
 }
 
-interface EmbedPreviewResponse {
-  count: number;
-  html: string;
-}
-
-const EMBED_TRIGGER_PATTERN = /\\?!\\?\[\\?\[[^\n\]]+\\?\]\\?\]/g;
-
 function cleanLabel(text: string): string {
   return text.replace(/[\r\n|\[\]]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 140);
 }
@@ -366,97 +359,4 @@ export function createNoteEmbedPicker(root: HTMLElement): ((onInsert: (token: st
     if (!dlg.open) dlg.showModal();
     dlg.__openFresh?.();
   };
-}
-
-export interface LiveEmbedPreviewHandle {
-  schedule: (source: string) => void;
-}
-
-const livePreviewHandles = new WeakMap<HTMLElement, LiveEmbedPreviewHandle>();
-
-export function mountLiveEmbedPreview(root: HTMLElement): LiveEmbedPreviewHandle | null {
-  const config = root.querySelector<HTMLElement>("[data-embed-preview-url]");
-  const container = root.querySelector<HTMLDetailsElement>("[data-embed-live-preview]");
-  if (!container) return null;
-  const existing = livePreviewHandles.get(container);
-  if (existing) return existing;
-
-  const countBadge = container.querySelector<HTMLElement>("[data-embed-live-count]");
-  const statusEl = container.querySelector<HTMLElement>("[data-embed-live-status]");
-  const bodyEl = container.querySelector<HTMLElement>("[data-embed-live-body]");
-  const form = root.closest("form");
-  const csrf = form?.querySelector<HTMLInputElement>("input[name=csrfmiddlewaretoken]")?.value ?? "";
-  const previewUrl = config?.dataset.embedPreviewUrl ?? "";
-  const hostId = config?.dataset.embedHostId ?? "";
-
-  if (!bodyEl || !previewUrl || !csrf) return null;
-
-  let debounce: number | undefined;
-  let abortController: AbortController | undefined;
-  let lastSignature = "";
-
-  const extractSignature = (markdown: string): string => {
-    const matches = markdown.match(EMBED_TRIGGER_PATTERN);
-    return matches ? matches.join("\n") : "";
-  };
-
-  const runPreview = async (markdown: string, signature: string) => {
-    abortController?.abort();
-    abortController = new AbortController();
-    const { signal } = abortController;
-
-    if (statusEl) statusEl.textContent = "Memuat pratinjau…";
-    const body = new FormData();
-    body.set("source", markdown);
-    if (hostId) body.set("host_id", hostId);
-
-    try {
-      const response = await fetch(new URL(previewUrl, document.baseURI), {
-        method: "POST",
-        headers: { "X-CSRFToken": csrf },
-        body,
-        signal,
-        redirect: "error",
-      });
-      if (!response.ok) throw new Error("Pratinjau sematan gagal");
-      const data = await response.json() as EmbedPreviewResponse;
-      if (signal.aborted) return;
-      lastSignature = signature;
-      if (data.count > 0 && data.html) {
-        if (countBadge) countBadge.textContent = String(data.count);
-        if (statusEl) statusEl.textContent = "";
-        bodyEl.innerHTML = data.html;
-        renderMermaidInside(bodyEl);
-        container.hidden = false;
-      } else {
-        if (countBadge) countBadge.textContent = "0";
-        if (statusEl) statusEl.textContent = "";
-        bodyEl.replaceChildren();
-        container.hidden = true;
-      }
-    } catch {
-      if (signal.aborted) return;
-      if (statusEl) statusEl.textContent = "Pratinjau tidak dapat diperbarui";
-    }
-  };
-
-  const handle: LiveEmbedPreviewHandle = {
-    schedule(source: string) {
-      window.clearTimeout(debounce);
-      const signature = extractSignature(source);
-      if (!signature) {
-        abortController?.abort();
-        lastSignature = "";
-        if (countBadge) countBadge.textContent = "0";
-        if (statusEl) statusEl.textContent = "";
-        bodyEl.replaceChildren();
-        container.hidden = true;
-        return;
-      }
-      if (signature === lastSignature) return;
-      debounce = window.setTimeout(() => void runPreview(source, signature), 280);
-    },
-  };
-  livePreviewHandles.set(container, handle);
-  return handle;
 }
