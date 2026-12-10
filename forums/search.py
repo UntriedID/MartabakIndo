@@ -20,7 +20,7 @@ def _search_threads(compact):
 def search_public_threads(query: str, *, compact=False):
     return (
         _search_threads(compact)
-        .filter(thread_matches(query) | Q(heading_title__icontains=query))
+        .filter(thread_matches(query) | Q(heading_title__icontains=query) | Q(code_excerpt__icontains=query))
         .order_by(Case(When(title__icontains=query, then=0), default=1), "-created_at", "-pk")
     )
 

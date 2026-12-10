@@ -9,6 +9,7 @@ urlpatterns = [
     path("catatan/<uuid:public_id>/komentar/<uuid:comment_id>/edit/", views.edit_comment, name="comment_edit"),
     path("catatan/<uuid:public_id>/komentar/<uuid:comment_id>/hapus/", views.delete_comment, name="comment_delete"),
     path("catatan/<uuid:public_id>/bagian/<str:heading_anchor>/topik/buat/", views.SectionThreadCreate.as_view(), name="section_create"),
+    path("catatan/<uuid:public_id>/kode/topik/buat/", views.create_code_line_thread, name="code_line_create"),
     path("forum/", views.ThreadList.as_view(), name="list"),
     path("forum/bounty/", views.BountyList.as_view(), name="bounties"),
     path("forum/unggah/gambar/", images.upload_image, name="upload_image"),

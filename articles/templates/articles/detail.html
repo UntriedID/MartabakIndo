@@ -42,10 +42,13 @@
                 </details>
               </nav>
             {% endif %}
-            <div class="article-preview wrap-break-word leading-relaxed" data-article-body>
+            <div class="article-preview wrap-break-word leading-relaxed" data-article-body{% if post.content_format == "markdown" %} data-code-discussions-enabled="1"{% if post.status == "published" %} data-can-comment-code="1"{% endif %}{% endif %}>
               {% if post.content_format == "markdown" %}{{ article_body }}{% else %}{% include "articles/partials/article_body.html" with source=post.content content_format=post.content_format only %}{% endif %}
             </div>
             {% include "articles/partials/section_discussions.html" with sections=inline_sections %}
+            {% if post.content_format == "markdown" %}
+              {% include "articles/partials/code_line_discussions.html" %}
+            {% endif %}
           {% endif %}
           {% if previous_section_threads %}
             <div class="article-section-discussion" data-article-discussion>

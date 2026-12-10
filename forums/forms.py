@@ -52,7 +52,7 @@ class ThreadForm(forms.ModelForm):
 
     def __init__(self, *args, section_thread=False, **kwargs):
         super().__init__(*args, **kwargs)
-        if section_thread or self.instance.heading_anchor:
+        if section_thread or self.instance.is_note_discussion:
             self.fields.pop("note")
             self.fields.pop("is_bounty")
             return
@@ -101,3 +101,43 @@ class BountyReviewForm(forms.ModelForm):
     class Meta:
         model = BountySubmission
         fields = ("status", "review_comment")
+
+
+class CodeLineThreadForm(forms.ModelForm):
+    code_block_index = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
+    code_line_start = forms.IntegerField(min_value=1, label="Dari baris")
+    code_line_end = forms.IntegerField(min_value=1, required=False, label="Sampai baris")
+
+    class Meta:
+        model = Thread
+        fields = ("code_block_index", "code_line_start", "code_line_end", "title", "body")
+        labels = {
+            "title": "Judul diskusi",
+            "body": "Komentar / pertanyaan",
+        }
+
+    def __init__(self, *args, code_blocks: list[dict], **kwargs):
+        self.code_blocks = {block["index"]: block for block in code_blocks}
+        self.selected_block: dict | None = None
+        super().__init__(*args, **kwargs)
+
+    def clean(self):
+        cleaned = super().clean()
+        block_index = cleaned.get("code_block_index")
+        line_start = cleaned.get("code_line_start")
+        line_end = cleaned.get("code_line_end") or line_start
+        if block_index is None or line_start is None:
+            return cleaned
+        block = self.code_blocks.get(block_index)
+        if block is None:
+            self.add_error("code_block_index", "Blok kode tidak ditemukan pada artikel ini.")
+            return cleaned
+        if line_start > block["line_count"]:
+            self.add_error("code_line_start", "Nomor baris melebihi panjang blok kode.")
+            return cleaned
+        if line_end < line_start or line_end > block["line_count"]:
+            self.add_error("code_line_end", "Rentang baris tidak valid untuk blok kode ini.")
+            return cleaned
+        cleaned["code_line_end"] = line_end
+        self.selected_block = block
+        return cleaned

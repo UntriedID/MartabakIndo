@@ -3,7 +3,7 @@ from hashlib import sha256
 
 from django.core.exceptions import ValidationError
 
-from .markdown import MAX_MARKDOWN_LENGTH, markdown_headings
+from .markdown import MAX_MARKDOWN_LENGTH, markdown_code_blocks, markdown_headings
 from .models import StudyPost
 
 
@@ -44,6 +44,16 @@ def resolve_heading(source: str, headings: list[dict], title: str, fingerprint: 
 
 def article_headings(note: StudyPost) -> list[dict]:
     return markdown_headings(note.content) if has_markdown_sections(note) else []
+
+
+def article_code_blocks(note: StudyPost) -> list[dict]:
+    return markdown_code_blocks(note.content) if has_markdown_sections(note) else []
+
+
+def code_block_excerpt(block: dict, line_start: int, line_end: int) -> str:
+    """Extract a clean capped snippet of the selected 1-based line range from a code block."""
+    selected = block["lines"][line_start - 1 : line_end]
+    return "\n".join(selected)[:600]
 
 
 def _section_text(text: str) -> str:

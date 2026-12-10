@@ -19,10 +19,24 @@ from django.views.generic import CreateView, DeleteView, DetailView, ListView, U
 from articles.markdown import markdown_excerpt, render_markdown, render_markdown_with_toc
 from articles.models import Notification, StudyPost
 from articles.permissions import can_read_note
-from articles.sections import article_headings, heading_fingerprint
+from articles.sections import (
+    article_code_blocks,
+    article_headings,
+    code_block_excerpt,
+    has_markdown_sections,
+    heading_fingerprint,
+)
 
 from .discussions import can_read_thread, heading_discussions, readable_threads
-from .forms import LINKABLE_NOTES, BountyReviewForm, BountySubmissionForm, CommentForm, ReplyForm, ThreadForm
+from .forms import (
+    LINKABLE_NOTES,
+    BountyReviewForm,
+    BountySubmissionForm,
+    CodeLineThreadForm,
+    CommentForm,
+    ReplyForm,
+    ThreadForm,
+)
 from .images import claim_forum_images
 from .models import BodyFormat, BountySubmission, Comment, Reply, ReplyVote, Thread, ThreadVote, VoteValue
 from .search import thread_matches
@@ -336,6 +350,52 @@ class SectionThreadCreate(DiscussionEditor, CreateView):
         return response
 
 
+@login_required
+@require_POST
+@transaction.atomic
+def create_code_line_thread(request, public_id):
+    note = get_object_or_404(
+        StudyPost.objects.select_for_update(),
+        public_id=public_id,
+        status=StudyPost.Status.PUBLISHED,
+    )
+    if not has_markdown_sections(note):
+        raise Http404
+
+    code_blocks = article_code_blocks(note)
+    form = CodeLineThreadForm(request.POST, code_blocks=code_blocks)
+    if not form.is_valid() or form.selected_block is None:
+        messages.error(request, "Diskusi baris kode belum terkirim. Periksa rentang baris, judul, dan isi.")
+        return redirect(note)
+
+    block = form.selected_block
+    line_start = form.cleaned_data["code_line_start"]
+    line_end = form.cleaned_data["code_line_end"]
+
+    thread = form.save(commit=False)
+    thread.author = request.user
+    thread.note = note
+    thread.heading_title = block["heading_title"]
+    thread.code_block_index = block["index"]
+    thread.code_line_start = line_start
+    thread.code_line_end = line_end
+    thread.code_excerpt = code_block_excerpt(block, line_start, line_end)
+    thread.code_block_fingerprint = block["fingerprint"]
+    thread.body_format = BodyFormat.MARKDOWN
+    thread.save()
+
+    target_url = f"{note.get_absolute_url()}#topik-{thread.public_id}"
+    if note.author_id != request.user.pk:
+        Notification.objects.create(
+            user=note.author,
+            note=note,
+            message=f"{request.user.get_username()} mengomentari {thread.code_line_label.lower()} kode pada artikelmu.",
+            target_url=target_url,
+        )
+    messages.success(request, f"Diskusi untuk {thread.code_line_label.lower()} berhasil ditambahkan.")
+    return redirect(target_url)
+
+
 class ThreadUpdate(OwnEntry, DiscussionEditor, UpdateView):
     model = Thread
     form_class = ThreadForm
@@ -368,14 +428,17 @@ class ReplyCreate(DiscussionEditor, CreateView):
     def dispatch(self, request, *args, **kwargs):
         if request.user.is_authenticated:
             self.thread = get_object_or_404(readable_threads(request.user).select_related("note"), public_id=kwargs["public_id"])
-            if self.thread.heading_anchor and self.thread.note.status != StudyPost.Status.PUBLISHED:
+            if self.thread.is_note_discussion and self.thread.note.status != StudyPost.Status.PUBLISHED:
                 raise Http404
         return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["reply_thread"] = self.thread
-        context["article_inline_reply"] = self.request.POST.get("article_inline_reply") == "1" and bool(self.thread.heading_anchor)
+        context["article_inline_reply"] = (
+            self.request.POST.get("article_inline_reply") == "1"
+            and self.thread.is_note_discussion
+        )
         anchor = self.request.POST.get("heading") if self.request.method == "POST" else self.request.GET.get("bagian")
         if anchor:
             _, headings = thread_content(self.thread)
@@ -384,7 +447,7 @@ class ReplyCreate(DiscussionEditor, CreateView):
 
     @transaction.atomic
     def form_valid(self, form):
-        if self.thread.heading_anchor:
+        if self.thread.is_note_discussion:
             get_object_or_404(StudyPost.objects.select_for_update(), pk=self.thread.note_id, status=StudyPost.Status.PUBLISHED)
         form.instance.author = self.request.user
         form.instance.thread = self.thread
@@ -401,15 +464,15 @@ class ReplyCreate(DiscussionEditor, CreateView):
         if self.thread.author_id != self.request.user.id:
             Notification.objects.create(
                 user=self.thread.author,
-                note=self.thread.note if self.thread.heading_anchor else None,
-                message=("Ada balasan baru pada topik bagianmu." if self.thread.heading_anchor else
+                note=self.thread.note if self.thread.is_note_discussion else None,
+                message=("Ada balasan baru pada topik bagianmu." if self.thread.is_note_discussion else
                          f"{self.request.user.get_username()} membalas topikmu: {self.thread.title[:80]}."),
                 target_url=self.thread_reply_url(),
             )
         return response
 
     def get_success_url(self):
-        if self.thread.heading_anchor and self.request.POST.get("article_inline_reply") == "1":
+        if self.thread.is_note_discussion and self.request.POST.get("article_inline_reply") == "1":
             return f"{self.thread.note.get_absolute_url()}#topik-{self.thread.public_id}"
         return self.thread_reply_url()
 
