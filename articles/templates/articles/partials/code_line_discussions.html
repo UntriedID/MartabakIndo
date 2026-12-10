@@ -1,0 +1,73 @@
+{% for group in code_line_groups %}
+  <div
+    id="{{ group.anchor }}"
+    class="code-line-discussion"
+    data-code-line-group
+    data-code-block="{{ group.block_index }}"
+    data-code-line-start="{{ group.line_start }}"
+    data-code-line-end="{{ group.line_end }}"
+    data-thread-count="{{ group.threads|length }}"
+  >
+    <details data-discussion-entries>
+      <summary class="code-line-discussion__summary" aria-label="Diskusi blok kode {{ group.block_index }} baris {{ group.line_end }}, {{ group.threads|length }} topik">
+        <span class="badge rounded-pill bg-body text-body border">Baris {{ group.line_end }}</span>
+        <span>Diskusi ({{ group.threads|length }})</span>
+        {% if post.status == "published" and user.is_authenticated %}
+          <span class="small text-secondary ms-auto">Klik nomor baris untuk tambah topik</span>
+        {% endif %}
+      </summary>
+      <div class="code-line-discussion__body">
+        {% for thread in group.threads %}
+          {% include "articles/partials/section_thread.html" with thread=thread code_inline=True %}
+        {% endfor %}
+      </div>
+    </details>
+  </div>
+{% endfor %}
+
+{% if post.status == "published" and article_code_blocks %}
+  <template id="code-line-composer-template">
+    <div class="code-line-composer" data-code-line-composer>
+      {% if user.is_authenticated %}
+        <form method="post" action="{% url 'forums:code_line_create' post.public_id %}" class="d-grid gap-2">
+          {% csrf_token %}
+          <input type="hidden" name="code_block_index" value="" data-composer-block>
+          <div class="code-line-composer__header d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <strong class="small" data-composer-heading>Diskusi baris kode</strong>
+            <button class="btn btn-sm btn-outline-secondary" type="button" data-composer-close>Batal</button>
+          </div>
+          <div class="row g-2">
+            <div class="col-6 col-sm-4">
+              <label class="form-label small mb-1" for="code-line-start-input">Dari baris</label>
+              <input id="code-line-start-input" class="form-control form-control-sm" type="number" name="code_line_start" min="1" step="1" required data-composer-start>
+            </div>
+            <div class="col-6 col-sm-4">
+              <label class="form-label small mb-1" for="code-line-end-input">Sampai baris</label>
+              <input id="code-line-end-input" class="form-control form-control-sm" type="number" name="code_line_end" min="1" step="1" required data-composer-end>
+            </div>
+          </div>
+          <div>
+            <label class="form-label small mb-1" for="code-line-title-input">Judul diskusi</label>
+            <input id="code-line-title-input" class="form-control form-control-sm" type="text" name="title" maxlength="200" placeholder="Pertanyaan atau catatan untuk baris ini (mendukung $...$)" required>
+          </div>
+          <div>
+            <label class="form-label small mb-1" for="code-line-body-input">Komentar / pertanyaan</label>
+            <textarea id="code-line-body-input" class="form-control form-control-sm" name="body" rows="3" maxlength="10000" placeholder="Tulis penjelasan atau pertanyaan dengan Markdown dan $...$" required></textarea>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-sm btn-primary" type="submit">Kirim diskusi</button>
+            <button class="btn btn-sm btn-outline-secondary" type="button" data-composer-close>Batal</button>
+          </div>
+        </form>
+      {% else %}
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+          <p class="small mb-0">
+            <a href="{% url 'account_login' %}?next={{ post.get_absolute_url|urlencode }}" data-composer-login>Masuk</a>
+            untuk membuka diskusi pada <span data-composer-heading>baris kode ini</span>.
+          </p>
+          <button class="btn btn-sm btn-outline-secondary" type="button" data-composer-close>Tutup</button>
+        </div>
+      {% endif %}
+    </div>
+  </template>
+{% endif %}

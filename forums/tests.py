@@ -678,3 +678,102 @@ class ForumTests(TestCase):
             self.client.get(reverse("core:search_preview"), {"q": "Teorema"}).json(),
             {"results": []},
         )
+
+    def test_article_code_line_discussions_ranges_detach_and_visibility(self):
+        from articles.models import Notification
+
+        article = StudyPost.objects.create(
+            author=self.author,
+            title="Implementasi Binary Search",
+            content=(
+                "## Algoritma\n\n"
+                "```mermaid\nflowchart LR\n  A --> B\n```\n\n"
+                "```python\n"
+                "def bsearch(arr, target):\n"
+                "    lo, hi = 0, len(arr) - 1\n"
+                "    mid = (lo + hi) // 2\n"
+                "    return mid\n"
+                "```\n"
+            ),
+            status=StudyPost.Status.PUBLISHED,
+        )
+
+        create_url = reverse("forums:code_line_create", args=[article.public_id])
+        self.assertEqual(self.client.post(create_url).status_code, 302)
+
+        self.client.force_login(self.reader)
+        # Invalid line range is rejected without creating a thread.
+        rejected = self.client.post(
+            create_url,
+            {
+                "code_block_index": "1",
+                "code_line_start": "2",
+                "code_line_end": "99",
+                "title": "Baris tidak ada",
+                "body": "Seharusnya gagal",
+            },
+        )
+        self.assertRedirects(rejected, article.get_absolute_url())
+        self.assertFalse(Thread.objects.exists())
+
+        # Mermaid block is skipped so the Python block is index 1.
+        created = self.client.post(
+            create_url,
+            {
+                "code_block_index": "1",
+                "code_line_start": "2",
+                "code_line_end": "3",
+                "title": r"Apakah $lo + hi$ bisa overflow?",
+                "body": "Di C++ biasanya pakai `lo + (hi - lo) // 2`.",
+            },
+        )
+        thread = Thread.objects.get()
+        expected_url = f"{article.get_absolute_url()}#topik-{thread.public_id}"
+        self.assertRedirects(created, expected_url)
+        self.assertEqual(thread.code_block_index, 1)
+        self.assertEqual(thread.code_line_start, 2)
+        self.assertEqual(thread.code_line_end, 3)
+        self.assertEqual(thread.code_line_label, "Baris 2–3")
+        self.assertEqual(thread.heading_title, "Algoritma")
+        self.assertIn("lo, hi = 0, len(arr) - 1", thread.code_excerpt)
+        self.assertIn("mid = (lo + hi) // 2", thread.code_excerpt)
+        self.assertTrue(Notification.objects.filter(user=self.author, note=article).exists())
+
+        # Article detail renders code-line group & inline composer template.
+        detail = self.client.get(article.get_absolute_url())
+        self.assertContains(detail, 'data-code-discussions-enabled="1"')
+        self.assertContains(detail, 'data-code-line-group')
+        self.assertContains(detail, 'data-code-block="1"')
+        self.assertContains(detail, 'data-code-line-end="3"')
+        self.assertContains(detail, "Baris 2–3")
+        self.assertContains(detail, 'id="code-line-composer-template"')
+
+        # Forum detail shows line range badge, quoted code snippet, and link back to article.
+        thread_page = self.client.get(thread.get_absolute_url())
+        self.assertContains(thread_page, "Kode · Baris 2–3")
+        self.assertContains(thread_page, "mid = (lo + hi) // 2")
+        self.assertContains(thread_page, f'href="{expected_url}"')
+
+        # Inline quick reply redirects back to the article code-line thread.
+        reply_resp = self.client.post(
+            reverse("forums:reply", args=[thread.public_id]),
+            {"body": "Di Python int arbitrary precision, jadi aman.", "article_inline_reply": "1"},
+        )
+        self.assertRedirects(reply_resp, expected_url)
+
+        # If the code block is removed later, the thread stays readable in Bagian sebelumnya.
+        article.content = "## Algoritma\n\nKode dipindah."
+        article.save(update_fields=["content"])
+        updated_detail = self.client.get(article.get_absolute_url())
+        self.assertContains(updated_detail, "Bagian sebelumnya (1)")
+        self.assertContains(updated_detail, "mid = (lo + hi) // 2")
+
+        # Hiding the article hides its code-line discussions from non-owners and public search.
+        article.status = StudyPost.Status.HIDDEN
+        article.save(update_fields=["status"])
+        self.assertEqual(self.client.get(thread.get_absolute_url()).status_code, 404)
+        self.assertNotContains(self.client.get(reverse("forums:list")), thread.title)
+        self.assertEqual(
+            self.client.get(reverse("core:search_preview"), {"q": "overflow"}).json(),
+            {"results": []},
+        )

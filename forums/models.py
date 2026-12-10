@@ -71,13 +71,30 @@ class Thread(DiscussionEntry):
     heading_anchor = models.TextField(blank=True)
     heading_title = models.TextField(blank=True)
     heading_fingerprint = models.CharField(max_length=64, blank=True)
+    code_block_index = models.PositiveIntegerField("Blok kode", blank=True, null=True)
+    code_line_start = models.PositiveIntegerField("Baris kode awal", blank=True, null=True)
+    code_line_end = models.PositiveIntegerField("Baris kode akhir", blank=True, null=True)
+    code_excerpt = models.TextField("Cuplikan kode", max_length=600, blank=True)
+    code_block_fingerprint = models.CharField(max_length=64, blank=True)
 
     class Meta:
         ordering = ("-created_at", "-pk")
 
     @property
     def is_note_discussion(self) -> bool:
-        return bool(self.heading_anchor or self.pdf_page is not None)
+        return bool(
+            self.heading_anchor
+            or self.pdf_page is not None
+            or self.code_line_start is not None
+        )
+
+    @property
+    def code_line_label(self) -> str:
+        if self.code_line_start is None:
+            return ""
+        if self.code_line_end and self.code_line_end > self.code_line_start:
+            return f"Baris {self.code_line_start}–{self.code_line_end}"
+        return f"Baris {self.code_line_start}"
 
     def __str__(self) -> str:
         return self.title

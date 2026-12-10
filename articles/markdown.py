@@ -1,6 +1,7 @@
 """Render author Markdown into an HTML fragment suitable for Django templates."""
 
 import re
+from hashlib import sha256
 from inspect import isclass
 from itertools import pairwise
 
@@ -217,6 +218,55 @@ def _heading_tokens(source: str, tokens: list[Token], namespace: str) -> list[di
 
 def markdown_headings(source: str) -> list[dict]:
     return _heading_tokens(source, PARSER.parse(source), "")
+
+
+def markdown_code_blocks(source: str) -> list[dict]:
+    """Return 1-indexed non-mermaid code blocks with line lists and fingerprints."""
+    tokens = PARSER.parse(source)
+    headings_by_token: dict[int, dict] = {}
+    headings = _heading_tokens(source, tokens, "")
+    heading_iter = iter(headings)
+    for index, token in enumerate(tokens):
+        if token.type != "heading_open":
+            continue
+        children = tokens[index + 1].children or ()
+        title = " ".join("".join(
+            child.content for child in children
+            if child.type in {"text", "code_inline", "math_inline", "image"}
+        ).split())
+        if title:
+            headings_by_token[index] = next(heading_iter)
+
+    blocks = []
+    current_heading: dict | None = None
+    block_index = 0
+    for index, token in enumerate(tokens):
+        if index in headings_by_token:
+            current_heading = headings_by_token[index]
+            continue
+        if token.type not in {"fence", "code_block"}:
+            continue
+        info = (token.info or "").strip().split()
+        language = info[0] if info else ""
+        if language.lower() == "mermaid":
+            continue
+        raw = token.content.replace("\r\n", "\n").replace("\r", "\n")
+        if raw.endswith("\n"):
+            raw = raw[:-1]
+        lines = raw.split("\n")
+        block_index += 1
+        blocks.append(
+            {
+                "index": block_index,
+                "language": language,
+                "lines": lines,
+                "line_count": len(lines),
+                "heading_anchor": current_heading["anchor"] if current_heading else "",
+                "heading_title": current_heading["title"] if current_heading else "",
+                "fingerprint": sha256("\n".join(lines).encode()).hexdigest(),
+            }
+        )
+    return blocks
 
 
 def render_markdown_with_toc(source: str, *, namespace: str = "") -> tuple[str, list[dict]]:

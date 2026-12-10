@@ -19,13 +19,20 @@ from django.views.generic import CreateView, DeleteView, DetailView, ListView, U
 from articles.markdown import markdown_excerpt, render_markdown, render_markdown_with_toc
 from articles.models import Notification, StudyPost
 from articles.permissions import can_read_note
-from articles.sections import article_headings, heading_fingerprint
+from articles.sections import (
+    article_code_blocks,
+    article_headings,
+    code_block_excerpt,
+    has_markdown_sections,
+    heading_fingerprint,
+)
 
 from .discussions import can_read_thread, heading_discussions, readable_threads
 from .forms import (
     LINKABLE_NOTES,
     BountyReviewForm,
     BountySubmissionForm,
+    CodeLineThreadForm,
     CommentForm,
     PdfPartThreadForm,
     ReplyForm,
@@ -381,6 +388,52 @@ def create_pdf_thread(request, public_id):
             target_url=target_url,
         )
     messages.success(request, f"Diskusi untuk halaman {thread.pdf_page} berhasil ditambahkan.")
+    return redirect(target_url)
+
+
+@login_required
+@require_POST
+@transaction.atomic
+def create_code_line_thread(request, public_id):
+    note = get_object_or_404(
+        StudyPost.objects.select_for_update(),
+        public_id=public_id,
+        status=StudyPost.Status.PUBLISHED,
+    )
+    if not has_markdown_sections(note):
+        raise Http404
+
+    code_blocks = article_code_blocks(note)
+    form = CodeLineThreadForm(request.POST, code_blocks=code_blocks)
+    if not form.is_valid() or form.selected_block is None:
+        messages.error(request, "Diskusi baris kode belum terkirim. Periksa rentang baris, judul, dan isi.")
+        return redirect(note)
+
+    block = form.selected_block
+    line_start = form.cleaned_data["code_line_start"]
+    line_end = form.cleaned_data["code_line_end"]
+
+    thread = form.save(commit=False)
+    thread.author = request.user
+    thread.note = note
+    thread.heading_title = block["heading_title"]
+    thread.code_block_index = block["index"]
+    thread.code_line_start = line_start
+    thread.code_line_end = line_end
+    thread.code_excerpt = code_block_excerpt(block, line_start, line_end)
+    thread.code_block_fingerprint = block["fingerprint"]
+    thread.body_format = BodyFormat.MARKDOWN
+    thread.save()
+
+    target_url = f"{note.get_absolute_url()}#topik-{thread.public_id}"
+    if note.author_id != request.user.pk:
+        Notification.objects.create(
+            user=note.author,
+            note=note,
+            message=f"{request.user.get_username()} mengomentari {thread.code_line_label.lower()} kode pada artikelmu.",
+            target_url=target_url,
+        )
+    messages.success(request, f"Diskusi untuk {thread.code_line_label.lower()} berhasil ditambahkan.")
     return redirect(target_url)
 
 

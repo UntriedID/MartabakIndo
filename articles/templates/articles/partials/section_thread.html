@@ -1,19 +1,20 @@
 {% load study_format %}
-<article id="topik-{{ thread.public_id }}" class="article-section-thread border-t border-line py-3" data-section-thread>
-  {% if detached %}<p class="mb-2 text-muted">{{ thread.heading_title }}</p>{% endif %}
+<article id="topik-{{ thread.public_id }}" class="article-section-thread border-t border-line py-3" data-section-thread{% if thread.code_line_start %} data-thread-line-start="{{ thread.code_line_start }}" data-thread-line-end="{{ thread.code_line_end|default:thread.code_line_start }}"{% endif %}>
+  {% if detached and thread.heading_title %}<p class="mb-2 text-muted">{{ thread.heading_title }}{% if thread.code_line_label %} · {{ thread.code_line_label }}{% endif %}</p>{% elif thread.code_line_label %}<p class="mb-2"><span class="badge rounded-pill bg-body-tertiary text-body-secondary border">{{ thread.code_line_label }}</span></p>{% endif %}
+  {% if detached and thread.code_excerpt %}<pre class="code-excerpt-box mb-2"><code>{{ thread.code_excerpt }}</code></pre>{% endif %}
   <p class="mb-2"><a class="font-semibold" href="{{ thread.get_absolute_url }}">{{ thread.title|inline_latex }}</a></p>
   {% if thread.excerpt %}<p class="mb-2">{{ thread.excerpt|truncatewords:38|inline_latex }}</p>{% endif %}
   <p class="{% if thread.recent_replies or user.is_authenticated and post.status == 'published' %}mb-3{% else %}mb-0{% endif %} text-muted">{{ thread.author.username }} · {{ thread.vote_score|default:0 }} poin · {{ thread.reply_count }} balasan</p>
   {% if thread.recent_replies %}
-    <ul class="mb-3 list-none space-y-2 border-s border-line ps-3">
+    <ul class="article-thread-replies mb-3 list-none space-y-2">
       {% for reply in thread.recent_replies reversed %}
         <li><strong>{{ reply.author.username }}</strong>{% if reply.excerpt %} · {{ reply.excerpt|truncatewords:28|inline_latex }}{% endif %}</li>
       {% endfor %}
     </ul>
   {% endif %}
   {% if user.is_authenticated and post.status == "published" %}
-    <details>
-      <summary class="text-muted">Balas<span class="sr-only"> topik {{ thread.title }}</span></summary>
+    <details class="article-thread-reply-box">
+      <summary class="article-thread-reply-trigger">Balas<span class="sr-only"> topik {{ thread.title }}</span></summary>
       <form method="post" action="{% url 'forums:reply' thread.public_id %}" class="mt-3 grid gap-3">
         {% csrf_token %}
         <input type="hidden" name="article_inline_reply" value="1">

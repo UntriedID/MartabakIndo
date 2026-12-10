@@ -18,7 +18,12 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_POST, require_safe
 
-from forums.discussions import article_thread_panels, heading_discussions, pdf_thread_panels
+from forums.discussions import (
+    article_code_thread_panels,
+    article_thread_panels,
+    heading_discussions,
+    pdf_thread_panels,
+)
 from forums.forms import PdfPartThreadForm
 
 from .forms import (
@@ -52,7 +57,7 @@ from .models import (
 )
 from .permissions import can_read_note
 from .search import note_matches
-from .sections import article_headings, has_markdown_sections, section_source
+from .sections import article_code_blocks, article_headings, has_markdown_sections, section_source
 from .validators import MAX_SUMMARY_WORDS, MAX_TITLE_WORDS, count_words
 
 
@@ -723,12 +728,18 @@ def post_detail(request, public_id):
         "rating_count": note.ratings.count(),
     }
     headings = []
+    code_blocks = []
     if has_markdown_sections(note):
         body, headings = render_markdown_with_toc(note.content)
+        code_blocks = article_code_blocks(note)
         context["article_body"] = body
         context["article_toc"] = headings
+        context["article_code_blocks"] = code_blocks
         context["inline_sections"], context["comments"] = heading_discussions(headings, context["comments"])
-    threads, context["previous_section_threads"] = article_thread_panels(note, headings)
+    threads, detached_heading_threads = article_thread_panels(note, headings)
+    code_line_groups, detached_code_threads = article_code_thread_panels(note, code_blocks)
+    context["code_line_groups"] = code_line_groups
+    context["previous_section_threads"] = [*detached_heading_threads, *detached_code_threads]
     article_section_threads = []
     for section in context.get("inline_sections", []):
         section["threads"] = threads[section["anchor"]]

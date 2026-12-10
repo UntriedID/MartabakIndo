@@ -49,10 +49,14 @@
                 {% if thread.note.semester %}<span class="badge bg-body-tertiary text-body-secondary border">{{ thread.note.semester }}</span>{% endif %}
                 {% if thread.heading_anchor %}<span class="badge bg-body-tertiary text-body-secondary border">Bagian {{ thread.heading_title }}</span>{% endif %}
                 {% if thread.pdf_page %}<span class="badge bg-body-tertiary text-body-secondary border">Hal. {{ thread.pdf_page }}{% if thread.pdf_part %} · {{ thread.pdf_part }}{% endif %}</span>{% endif %}
+                {% if thread.code_line_label %}<span class="badge bg-body-tertiary text-body-secondary border">Kode · {{ thread.code_line_label }}</span>{% endif %}
               </div>
               <h2 class="h5 mb-1">
-                <a class="stretched-link text-decoration-none text-body" href="{% if thread.heading_anchor %}{{ thread.note.get_absolute_url }}#topik-{{ thread.public_id }}{% elif thread.pdf_page %}{{ thread.note.get_absolute_url }}?{% if thread.note_file %}file={{ thread.note_file.public_id }}&amp;{% endif %}page={{ thread.pdf_page }}#topik-{{ thread.public_id }}{% else %}{% url 'articles:detail' thread.note.public_id %}{% endif %}">{{ thread.note.title|inline_latex }}</a>
+                <a class="stretched-link text-decoration-none text-body" href="{% if thread.pdf_page %}{{ thread.note.get_absolute_url }}?{% if thread.note_file %}file={{ thread.note_file.public_id }}&amp;{% endif %}page={{ thread.pdf_page }}#topik-{{ thread.public_id }}{% elif thread.is_note_discussion %}{{ thread.note.get_absolute_url }}#topik-{{ thread.public_id }}{% else %}{% url 'articles:detail' thread.note.public_id %}{% endif %}">{{ thread.note.title|inline_latex }}</a>
               </h2>
+              {% if thread.code_excerpt %}
+                <pre class="code-excerpt-box my-2"><code>{{ thread.code_excerpt }}</code></pre>
+              {% endif %}
               {% if thread.note.course or thread.note.subject %}
                 <p class="text-secondary small mb-2">{% if thread.note.course %}{{ thread.note.course.code }} · {{ thread.note.course.name }}{% else %}{{ thread.note.subject }}{% endif %}</p>
               {% endif %}
