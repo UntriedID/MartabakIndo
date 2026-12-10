@@ -2,5 +2,43 @@
   <summary class="font-semibold">Daftar isi</summary>
   <ul class="mt-2 list-none"></ul>
 </details>
-<div class="text-sm text-muted" role="status" data-image-upload-url="{{ upload_url }}"></div>
+<div
+  class="text-sm text-muted"
+  role="status"
+  data-image-upload-url="{{ upload_url }}"
+  data-embed-search-url="{% url 'articles:embed_note_search' %}"
+  data-embed-sections-template="{% url 'articles:embed_note_sections' '00000000-0000-0000-0000-000000000000' %}"
+></div>
 <div class="catetpacil-editor rounded border border-line" data-editor-surface hidden></div>
+<template data-embed-picker-template>
+  <dialog class="global-search-dialog" aria-labelledby="embed-picker-heading">
+    <div class="p-4 sm:p-5">
+      <header class="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <h2 class="mb-0" id="embed-picker-heading">Sematkan catatan atau bagian</h2>
+        <form method="dialog"><button class="button button-small" type="submit">Tutup</button></form>
+      </header>
+      <div class="mb-3">
+        <label class="field-label" for="embed-picker-query">Cari catatan publik</label>
+        <input class="field" id="embed-picker-query" type="search" maxlength="100"
+          placeholder="Ketik judul, mata kuliah, atau tag…" autocomplete="off" data-embed-picker-query>
+        <p class="mt-2 mb-0 text-sm text-muted" role="status" aria-atomic="true" data-embed-picker-status></p>
+      </div>
+      <ul class="mb-3 max-h-56 list-none divide-y divide-line overflow-y-auto rounded border border-line p-0"
+        aria-label="Daftar catatan publik" data-embed-picker-results hidden></ul>
+      <div class="rounded border border-line bg-surface p-3" data-embed-picker-selected hidden>
+        <p class="mb-2 text-sm font-semibold" data-embed-picker-selected-title></p>
+        <div class="mb-3" data-embed-picker-section-wrap hidden>
+          <label class="field-label" for="embed-picker-section">Bagian yang disematkan</label>
+          <select class="field" id="embed-picker-section" data-embed-picker-section>
+            <option value="">Seluruh catatan</option>
+          </select>
+        </div>
+        <p class="mb-3 text-xs text-muted">Sintaks: <code data-embed-picker-syntax></code></p>
+        <div class="flex flex-wrap gap-2">
+          <button class="button button-small button-solid" type="button" data-embed-picker-confirm>Sisipkan</button>
+          <button class="button button-small" type="button" data-embed-picker-reset>Pilih catatan lain</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+</template>

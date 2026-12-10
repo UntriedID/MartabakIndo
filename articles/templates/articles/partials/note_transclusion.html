@@ -1,0 +1,38 @@
+<aside class="note-transclusion" data-note-transclusion>
+  {% if target %}
+    <div class="note-transclusion__header">
+      <div class="note-transclusion__meta">
+        <span class="badge bg-body-tertiary text-body-secondary border">{{ target.get_post_type_display }}</span>
+        <a class="note-transclusion__title" href="{{ target_url }}">
+          {% if custom_label %}
+            {{ custom_label }}
+          {% else %}
+            {{ target_title_html }}{% if heading %} · {{ heading.title }}{% endif %}
+          {% endif %}
+        </a>
+      </div>
+      <a class="note-transclusion__source" href="{{ target_url }}">Buka sumber ↗</a>
+    </div>
+    <div class="note-transclusion__body">
+      {% if error_message %}
+        <p class="text-secondary small mb-0">{{ error_message }}</p>
+      {% elif body_html %}
+        <div class="note-transclusion__content">{{ body_html }}</div>
+      {% elif preview_url %}
+        {% if summary_html %}<p class="small text-secondary mb-2">{{ summary_html }}</p>{% endif %}
+        <p class="small mb-2"><strong>Berkas:</strong> {{ preview_name }}</p>
+        <div class="pdf-viewer pdf-viewer--transclusion border rounded overflow-hidden bg-surface">
+          <iframe class="block w-full border-0" src="{{ preview_url }}" title="Pratinjau PDF {{ target.title }}"></iframe>
+        </div>
+      {% elif summary_html %}
+        <p class="small mb-0">{{ summary_html }}</p>
+      {% else %}
+        <p class="text-secondary small mb-0">Catatan ini belum memiliki isi untuk ditampilkan.</p>
+      {% endif %}
+    </div>
+  {% else %}
+    <div class="note-transclusion__body">
+      <p class="text-secondary small mb-0">{{ error_message }}</p>
+    </div>
+  {% endif %}
+</aside>

@@ -7,9 +7,10 @@ import "@milkdown/crepe/theme/frame.css";
 import "./editor.pcss";
 
 import { configureImageUploads } from "./images";
-import { insertActions } from "./commands";
+import { createInsertActions } from "./commands";
 import { updateTableOfContents } from "./contents";
 import { renderDiagram } from "./preview";
+import { createNoteEmbedPicker } from "./transclusion";
 
 async function mountEditor(root: HTMLElement) {
   const form = root.closest("form");
@@ -22,6 +23,7 @@ async function mountEditor(root: HTMLElement) {
   const initial = source.value;
   const label = source.labels?.[0]?.id;
   const images = configureImageUploads(form, status, status.dataset.imageUploadUrl);
+  const insertActions = createInsertActions(createNoteEmbedPicker(root));
   const editor = new Crepe({
     root: visual,
     defaultValue: initial,
