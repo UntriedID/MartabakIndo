@@ -1,10 +1,10 @@
 # CatetPacil
 
-CatetPacil membantu mahasiswa Fasilkom UI menemukan dan berbagi catatan kuliah. Catatan dapat berupa artikel Markdown atau PDF. Pengunjung dapat membaca catatan publik dan forum. Masuk dengan akun CatetPacil atau SSO UI untuk menerbitkan catatan, berdiskusi, dan memberi saran edit.
+CatetPacil adalah aplikasi web berbasis Django untuk mahasiswa Fasilkom UI berbagi, menemukan, dan mendiskusikan catatan kuliah. Catatan dapat berupa artikel Markdown kaya format atau berkas PDF. Pengunjung dapat membaca catatan publik dan forum secara terbuka; pengguna yang masuk lewat akun CatetPacil mandiri atau SSO UI dapat menerbitkan catatan, menyematkan catatan lain ala Obsidian, berdiskusi per bagian/halaman PDF/baris kode, memberi upvote, serta mengusulkan saran edit.
 
 ## Jalankan di komputer sendiri
 
-Pasang [uv](https://docs.astral.sh/uv/getting-started/installation/) dan Node.js 24 beserta npm. `uv` memakai Python 3.12.7 dari `.python-version`. Dari direktori repositori, jalankan langkah berikut.
+Pasang [uv](https://docs.astral.sh/uv/getting-started/installation/) dan Node.js 24 beserta npm. `uv` memakai Python 3.12.7 dari `.python-version`. Dari direktori repositori, jalankan:
 
 ```sh
 uv sync --locked
@@ -13,24 +13,24 @@ uv run python manage.py migrate
 uv run python manage.py runserver localhost:8000
 ```
 
-Buka [CatetPacil lokal](http://localhost:8000/). `runserver` membangun aset frontend sebelum mulai. Gunakan `npm run build` untuk memperbarui aset saat server berjalan. Jika build gagal, periksa keluaran npm di terminal. Hentikan server dengan `Ctrl+C`.
+Buka [http://localhost:8000/](http://localhost:8000/). Perintah `runserver` otomatis menjalankan `npm run build` sebelum server mulai. Jika mengubah berkas di `frontend/` saat server sudah berjalan, jalankan `npm run build` untuk memperbarui bundle. Hentikan server dengan `Ctrl+C`.
 
-Untuk checkout yang sudah pernah dijalankan, jalankan kembali `uv run python manage.py migrate` setelah mengambil perubahan skema. SQLite menyimpan data lokal di `db.sqlite3` dan berkas unggahan berada di `media/`. Salin `.env.example` ke `.env` jika perlu mengubah pengaturan. Di Windows Command Prompt, gunakan `npm.cmd ci` jika `npm ci` tidak dapat dijalankan.
+SQLite menyimpan data lokal di `db.sqlite3` dan berkas unggahan di `media/`. Salin `.env.example` ke `.env` untuk menyesuaikan pengaturan lokal atau koneksi PostgreSQL. Di Windows Command Prompt, gunakan `npm.cmd ci` bila `npm ci` tidak dikenali.
 
-## Gunakan CatetPacil
+## Fitur & cara pakai
 
-| Tujuan | Langkah |
+| Fitur | Cara penggunaan |
 | --- | --- |
-| **Masuk** | Pilih **Masuk**. Daftar akun CatetPacil untuk pengembangan lokal. SSO UI memerlukan akun yang dipetakan dan callback yang disetujui. [Panduan SSO UI](docs/cas-sso-setup.md) |
-| **Cari** | Pilih **Cari** di navigasi dan ketik minimal dua karakter untuk melihat hasil awal dari catatan dan forum publik. Pencarian membantu menemukan judul dengan typo ringan. Tekan Enter untuk membuka hasil lengkap. **Jelajahi catatan** menyediakan filter semester, jenis, tahun ajaran, dan rating. |
-| **Bagikan catatan** | Pilih **Buat**, tulis di editor visual atau unggah PDF hingga 50 MB per berkas, lalu simpan draf atau publikasikan. Semester boleh kosong atau diisi bilangan bulat, misalnya `3`. Pilih tag yang sudah dipakai dengan Tab saat saran tersedia, atau ketik koma untuk menambahkan tag ke kotak tag. |
-| **Format artikel** | Gunakan judul Markdown untuk mengisi **Daftar isi**. Pilih **Sisipkan** atau ketik `/` di awal baris untuk memilih blok seperti diagram Mermaid dan catatan kaki. JPEG, PNG, dan WebP statis hingga 5 MB dapat ditempel atau diseret ke editor. |
-| **Diskusi** | Di artikel Markdown publik, buka **Diskusi** di bawah judul bagian untuk membuat topik atau memberi balasan. Judul topik membuka percakapan yang sama di forum. Komentar bagian lama tetap terbaca dan komentar umum tersedia di akhir catatan. |
-| **Sarankan edit** | Buka **Diskusi → Sarankan edit**, ubah isi bagian di editor Markdown, dan isi alasan. Buka **Saran edit** dari halaman catatan untuk melihat status. Penulis atau staff bisa melihat perubahan, menerapkan, atau menolak saran. Pengusul bisa menarik saran yang masih menunggu. |
-| **Forum dan bounty** | Buat topik di **Forum**. Cari dan pilih **Catatan terkait** jika diperlukan. Di **Papan bounty**, pengguna dapat meminta catatan dan mengirim catatan publik miliknya sebagai jawaban. |
-| **Kelola catatan** | Gunakan **Dashboard** untuk melihat draf, catatan sendiri, catatan tersimpan, koleksi, dan statistik. |
-
-Catatan PDF memakai penampil bawaan browser dan menyediakan satu tombol unduh per berkas. Pilihan tema sistem, terang, gelap monokrom, dan Catppuccin Mocha disimpan di browser.
+| **Masuk & akun** | Pilih **Masuk** (`/akun/masuk/`). Tersedia login akun CatetPacil mandiri dan tombol **Masuk dengan SSO UI** (CAS v2 dengan isolasi `CASIdentity` agar tidak bentrok dengan akun lokal). [Panduan SSO UI](docs/cas-sso-setup.md) |
+| **Beranda & pencarian** | Kolom pencarian di beranda dan tombol **Cari** di navigasi mendukung pencarian langsung (*live fuzzy search*) untuk catatan dan forum publik, toleran terhadap typo ringan. Halaman **Jelajahi catatan** (`/jelajahi/`) mendukung filter multi-tag ber-chip, mata kuliah, topik mata kuliah, dosen pengampu, semester, jenis, tahun ajaran, rating, dan pengurutan. |
+| **Buat & kelola catatan** | Pilih **Buat** (`/upload/`) untuk wizard 3 langkah: pilih jenis (Artikel Markdown atau PDF hingga 50 MB/berkas), tulis/unggah konten, lalu lengkapi metadata. Kolom **Mata kuliah**, **Topik mata kuliah**, **Dosen pengampu**, dan **Tag** berupa search box dengan saran dari database yang otomatis menambahkan entri baru jika belum ada. |
+| **Editor Markdown & LaTeX** | Editor visual Milkdown Crepe mendukung judul (otomatis mengisi **Daftar isi**), tabel, daftar tugas, catatan kaki, blok kode ber-syntax highlight (`FiraCode Nerd Font Mono` dengan ligatures), LaTeX sebaris & blok (`$...$`, `$$...$$`), diagram Mermaid (Pele), unggah/tempel gambar JPEG/PNG/WebP hingga 5 MB, serta autosave draf. Judul, deskripsi, dan komentar juga mendukung LaTeX sebaris dengan pratinjau langsung. |
+| **Sematkan catatan (ala Obsidian)** | Di editor, pilih **Sisipkan → Sematkan catatan** (atau ketik `/` → **Sematkan catatan**, atau ketik manual `![[Judul Catatan#Nama Heading]]`). Dialog picker menampilkan pratinjau langsung catatan penuh maupun heading spesifik (termasuk sub-heading di bawahnya). Setelah disisipkan, catatan tampil sebagai **pratinjau inline langsung di dalam editor** dengan tombol **Edit** dan **Hapus**. |
+| **Tampilan berdampingan** | Catatan PDF tampil otomatis dalam mode berdampingan (viewer PDF dengan pemilih berkas & lompat halaman di kiri; tab **Diskusi PDF** & **Sematkan catatan** di kanan). Artikel Markdown juga memiliki tombol **Tampilan berdampingan** untuk membuka catatan/PDF lain di sisi kanan sambil membaca. |
+| **Diskusi per bagian, baris kode, & PDF** | Pada artikel Markdown publik: buka **Diskusi** di bawah heading, atau klik **nomor baris** pada blok kode (`Shift+klik` untuk memilih rentang baris) untuk membuka diskusi khusus baris kode. Pada PDF: buat diskusi tertaut ke nomor halaman & bagian tertentu. Semua diskusi tampil dalam kontainer kartu terpisah dan tersinkronisasi dengan halaman Forum. |
+| **Saran edit** | Buka **Diskusi → Sarankan edit** pada suatu bagian artikel, ubah isi Markdown, dan tulis alasan. Penulis atau staff meninjau diff pada halaman **Saran edit** untuk menerima (diterapkan secara atomik), menolak, atau pengusul menarik usulannya. |
+| **Forum, upvote, & bounty** | Buat topik di **Forum** (`/forum/`) dengan pemilih **Catatan terkait** (tampil sebagai kartu), lakukan upvote/downvote ala Reddit pada topik maupun balasan, atau buka **Papan bounty** (`/forum/bounty/`) untuk meminta dan mengirim catatan. |
+| **Dashboard, tema, & admin** | Gunakan menu akun di kanan atas untuk membuka **Dashboard** (draf, catatan sendiri, simpanan, folder koleksi, notifikasi, statistik) dan tombol tema (Sistem, Terang, Gelap monokrom, Catppuccin Mocha). Panel moderasi memakai **django-unfold** di `/admin/`. |
 
 ## Verifikasi
 
@@ -41,11 +41,18 @@ uv run python manage.py test
 npm run build
 ```
 
-Untuk akses moderasi di `/admin/`, buat akun admin lokal dengan `uv run python manage.py createsuperuser`.
+Untuk menguji panel moderasi **django-unfold** di `/admin/`, buat akun superuser lokal:
+
+```sh
+uv run python manage.py createsuperuser
+```
 
 ## Deployment
 
-Atur `DEBUG=False`, `SECRET_KEY`, `ALLOWED_HOSTS`, dan origin HTTPS di `CSRF_TRUSTED_ORIGINS`. SQLite dipakai secara default. Gunakan variabel `DB_*` di `.env.example` jika deployment memakai PostgreSQL. Sajikan unggahan melalui rute yang menerapkan hak akses Django.
+Sebelum deploy ke produksi:
+1. Atur `.env` produksi: `DEBUG=False`, `SECRET_KEY` acak panjang, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` (HTTPS), `USE_X_FORWARDED_PROTO=True` (bila di belakang reverse proxy), serta kredensial PostgreSQL (`DB_ENGINE`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`).
+2. Pastikan `CAS_VERIFY_SSL_CERTIFICATE = True` dan konfigurasi `MAILERS` memakai backend SMTP di `config/settings.py` (jangan gunakan `console.EmailBackend` di produksi).
+3. Sajikan aplikasi melalui server WSGI (misalnya `gunicorn`) dan layani `STATIC_ROOT` (`staticfiles/`) lewat Nginx/Caddy atau WhiteNoise; pastikan `media/` tetap dilindungi izin Django.
 
 ```sh
 uv sync --locked
@@ -53,11 +60,14 @@ npm ci
 npm run build
 uv run python manage.py migrate
 uv run python manage.py collectstatic --noinput
+uv run python manage.py check --deploy
 ```
 
-## Dokumentasi
+## Dokumentasi Lengkap
 
-- [Arsitektur CatetPacil](project_rules_architecture.md) menjelaskan batas aplikasi, visibilitas data, dan pipeline frontend.
-- [Wireframe dan alur layar](docs/catetpacil-wireframes.md) memetakan pengalaman membaca, mencari, dan berkontribusi.
-- [Penyiapan SSO UI](docs/cas-sso-setup.md) menjelaskan callback, pemetaan akun, dan pemeriksaan saat login gagal.
-- [Panduan kerja repositori](AGENTS.md) merangkum standar pengembangan dan verifikasi.
+- [Panduan kerja repositori (AGENTS.md)](AGENTS.md) — standar pengembangan, batas app, dan aturan verifikasi.
+- [Arsitektur CatetPacil](project_rules_architecture.md) — batas aplikasi, sistem rendering, visibilitas data, dan kriteria penerimaan.
+- [Skema Database & Relasi ORM](docs/database-schema.md) — ERD lengkap 23 model aplikasi (+ `User`), kolom, constraint, indeks, dan sejarah migrasi.
+- [Alur Data, Logika Bisnis, & Referensi Endpoint](docs/data-flows-and-logic.md) — daftar lengkap seluruh rute/API, pipeline sanitasi Markdown/LaTeX/Obsidian embed, fuzzy search, diskusi anchor, dan grafik modul frontend.
+- [Wireframe & Alur Layar](docs/catetpacil-wireframes.md) — tata letak antarmuka terbaru dari beranda hingga panel admin.
+- [Penyiapan SSO UI](docs/cas-sso-setup.md) — konfigurasi CAS v2, `CatetPacilCASBackend`, isolasi akun `CASIdentity`, dan troubleshooting.
