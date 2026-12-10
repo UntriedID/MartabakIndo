@@ -1,0 +1,7 @@
+{% extends "core/base.html" %}
+
+{% block title %}Permintaan tidak valid (400) · CatetPacil{% endblock %}
+
+{% block content %}
+  {% include "core/partials/error_card.html" with status_code="400" heading="Permintaan tidak dapat diproses" message="Permintaan yang dikirim browser tidak valid atau tidak lengkap. Coba muat ulang halaman atau kembali ke beranda." %}
+{% endblock %}

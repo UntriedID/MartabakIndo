@@ -1,0 +1,17 @@
+<div class="mx-auto max-w-2xl py-4">
+  <section class="panel bg-body" aria-labelledby="error-page-heading">
+    <div class="panel-content p-4 p-sm-5">
+      <p class="mb-2"><span class="badge bg-body-tertiary text-body-secondary border font-mono">Error {{ status_code }}</span></p>
+      <h1 id="error-page-heading" class="h2 fw-bold mb-2">{{ heading }}</h1>
+      <p class="text-secondary max-w-prose mb-4">{{ message }}</p>
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-primary" href="{% url 'core:home' %}">Kembali ke beranda</a>
+        <a class="btn btn-outline-secondary" href="{% url 'articles:list' %}">Jelajahi catatan</a>
+        <a class="btn btn-outline-secondary" href="{% url 'forums:list' %}">Buka forum</a>
+        {% if show_login and not user.is_authenticated %}
+          <a class="btn btn-outline-primary" href="{% url 'account_login' %}?next={{ request.get_full_path|urlencode }}">Masuk</a>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+</div>

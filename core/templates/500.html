@@ -3,60 +3,150 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kesalahan server · CatetPacil</title>
+  <title>Gangguan server (500) · CatetPacil</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("catetpacil-theme");
+        if (saved === "light" || saved === "dark" || saved === "mocha" || saved === "system") {
+          document.documentElement.dataset.theme = saved;
+        }
+      } catch (e) {}
+    })();
+  </script>
   <style>
+    :root {
+      color-scheme: light dark;
+      --paper: light-dark(#fcfcfc, #161616);
+      --surface: light-dark(#f1f1f1, #222222);
+      --ink: light-dark(#171717, #f4f4f4);
+      --muted: light-dark(#525252, #b6b6b6);
+      --line: light-dark(#d4d4d4, #454545);
+      --accent: var(--ink);
+    }
+    :root[data-theme="light"] { color-scheme: light; }
+    :root[data-theme="dark"] { color-scheme: dark; }
+    :root[data-theme="mocha"] {
+      color-scheme: dark;
+      --paper: #1e1e2e;
+      --surface: #313244;
+      --ink: #cdd6f4;
+      --muted: #bac2de;
+      --line: #585b70;
+      --accent: #cba6f7;
+    }
+    * { box-sizing: border-box; }
     body {
       margin: 0;
-      min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 1.5rem;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #f8f9fa;
-      color: #171717;
+      flex-direction: column;
+      background: var(--surface);
+      color: var(--ink);
+      font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+      line-height: 1.6;
+    }
+    header {
+      background: var(--paper);
+      border-bottom: 1px solid var(--line);
+      padding: .9rem 1.25rem;
+    }
+    .brand {
+      max-width: 72rem;
+      margin: 0 auto;
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--ink);
+      text-decoration: none;
     }
     main {
-      max-width: 32rem;
-      background: #ffffff;
-      border: 1px solid #dee2e6;
-      border-radius: 0.75rem;
-      padding: 2rem;
-      text-align: center;
+      flex: 1 0 auto;
+      width: 100%;
+      max-width: 42rem;
+      margin: 0 auto;
+      padding: 3rem 1.25rem;
     }
-    .code {
-      font-size: 0.875rem;
+    .card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: .5rem;
+      padding: 2rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: .2rem .55rem;
+      border: 1px solid var(--line);
+      border-radius: .35rem;
+      background: var(--surface);
+      color: var(--muted);
+      font-family: ui-monospace, "Liberation Mono", monospace;
+      font-size: .78rem;
       font-weight: 600;
-      letter-spacing: 0.05em;
-      color: #525252;
-      margin: 0 0 0.5rem;
+      margin-bottom: .85rem;
     }
     h1 {
-      font-size: 1.5rem;
-      margin: 0 0 0.75rem;
+      margin: 0 0 .5rem;
+      font-size: 1.6rem;
+      font-weight: 700;
+      line-height: 1.25;
+      letter-spacing: -.01em;
     }
     p {
-      color: #525252;
-      line-height: 1.5;
       margin: 0 0 1.5rem;
+      max-width: 58ch;
+      color: var(--muted);
+      font-size: .95rem;
     }
-    a {
-      display: inline-block;
-      padding: 0.5rem 1rem;
-      border-radius: 0.375rem;
-      background: #171717;
-      color: #ffffff;
-      text-decoration: none;
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .6rem;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      padding: .5rem .95rem;
+      border: 1px solid var(--line);
+      border-radius: .375rem;
+      background: var(--paper);
+      color: var(--ink);
+      font-size: .875rem;
       font-weight: 600;
+      text-decoration: none;
+    }
+    .btn:hover { background: var(--surface); }
+    .btn-primary {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: var(--paper);
+    }
+    .btn-primary:hover { opacity: .88; background: var(--accent); }
+    footer {
+      border-top: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--muted);
+      font-size: .82rem;
+      padding: 1rem 1.25rem;
+      text-align: center;
     }
   </style>
 </head>
 <body>
+  <header>
+    <a class="brand" href="/">CatetPacil</a>
+  </header>
   <main>
-    <p class="code">500</p>
-    <h1>Terjadi kesalahan pada server</h1>
-    <p>Permintaanmu belum dapat diproses saat ini. Silakan coba lagi beberapa saat lagi.</p>
-    <a href="/">Kembali ke beranda</a>
+    <section class="card" aria-labelledby="error-500-heading">
+      <span class="badge">Error 500</span>
+      <h1 id="error-500-heading">Terjadi kesalahan pada server</h1>
+      <p>Permintaanmu belum bisa diselesaikan saat ini karena ada kendala di sistem kami. Coba muat ulang halaman beberapa saat lagi atau kembali ke beranda.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="/">Kembali ke beranda</a>
+        <a class="btn" href="/jelajahi/">Jelajahi catatan</a>
+        <a class="btn" href="/forum/">Buka forum</a>
+      </div>
+    </section>
   </main>
+  <footer>&copy; 2026 CatetPacil · Catatan kuliah Fasilkom UI</footer>
 </body>
 </html>

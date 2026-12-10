@@ -167,8 +167,11 @@ class ErrorPageTests(TestCase):
         self.assertTemplateUsed(response, "404.html")
         self.assertContains(response, "Halaman tidak ditemukan", status_code=404)
 
-    def test_403_and_500_templates_render_cleanly(self):
+    def test_400_403_and_500_templates_render_cleanly(self):
         request = RequestFactory().get("/")
+        rendered_400 = render_to_string("400.html", {}, request=request)
+        self.assertIn("Permintaan tidak dapat diproses", rendered_400)
+
         rendered_403 = render_to_string("403.html", {}, request=request)
         self.assertIn("Akses ditolak", rendered_403)
 
