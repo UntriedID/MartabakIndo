@@ -12,24 +12,50 @@ class Semester(models.Model):
 
     class Meta:
         ordering = ("number",)
+        verbose_name = "semester"
+        verbose_name_plural = "semester"
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name or f"Semester {self.number}"
 
 
 class Course(models.Model):
     semester = models.ForeignKey(
-        Semester, on_delete=models.CASCADE, related_name="courses"
+        Semester,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="courses",
+        verbose_name="Semester",
     )
     code = models.CharField("Kode mata kuliah", max_length=20, blank=True)
     name = models.CharField("Mata kuliah", max_length=120)
 
     class Meta:
         ordering = ("semester__number", "name")
-        unique_together = (("semester", "name"),)
+        verbose_name = "mata kuliah"
+        verbose_name_plural = "mata kuliah"
+        constraints = [
+            models.UniqueConstraint(
+                fields=("semester", "name"),
+                condition=models.Q(semester__isnull=False),
+                name="unique_course_per_semester",
+            ),
+            models.UniqueConstraint(
+                fields=("name",),
+                condition=models.Q(semester__isnull=True),
+                name="unique_course_without_semester",
+            ),
+        ]
 
-    def __str__(self):
-        return f"{self.name} · {self.semester}"
+    @property
+    def display_name(self) -> str:
+        return f"{self.code} · {self.name}" if self.code else self.name
+
+    def __str__(self) -> str:
+        if self.semester_id:
+            return f"{self.display_name} ({self.semester})"
+        return self.display_name
 
 
 class Tag(models.Model):
@@ -38,8 +64,10 @@ class Tag(models.Model):
 
     class Meta:
         ordering = ("name",)
+        verbose_name = "tag"
+        verbose_name_plural = "tag"
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name
 
 
@@ -74,10 +102,15 @@ class StudyPost(models.Model):
         choices=PostType.choices,
         default=PostType.ARTICLE,
     )
-    subject = models.CharField("Mata pelajaran atau topik", max_length=100, blank=True)
+    subject = models.CharField("Topik / mata kuliah lain", max_length=100, blank=True)
     semester = models.CharField("Semester", max_length=80, blank=True)
     course = models.ForeignKey(
-        Course, on_delete=models.SET_NULL, null=True, blank=True, related_name="notes"
+        Course,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="notes",
+        verbose_name="Mata kuliah",
     )
     academic_year = models.CharField("Tahun ajaran", max_length=20, blank=True)
     lecturer = models.CharField("Dosen", max_length=120, blank=True)
@@ -99,12 +132,22 @@ class StudyPost(models.Model):
         ordering = ("-updated_at", "-created_at")
         verbose_name = "catatan"
         verbose_name_plural = "catatan"
+        indexes = [
+            models.Index(fields=("status", "-created_at"), name="studypost_status_created_idx"),
+            models.Index(fields=("status", "course"), name="studypost_status_course_idx"),
+        ]
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.title
 
     def get_absolute_url(self) -> str:
         return reverse("articles:detail", args=[self.public_id])
+
+    @property
+    def course_label(self) -> str:
+        if self.course_id:
+            return self.course.display_name
+        return self.subject
 
     @property
     def average_rating(self):
@@ -138,6 +181,8 @@ class EditSuggestion(models.Model):
 
     class Meta:
         ordering = ("-created_at", "-pk")
+        verbose_name = "saran edit"
+        verbose_name_plural = "saran edit"
 
     def __str__(self) -> str:
         return f"Saran edit · {self.heading_title}"
@@ -156,8 +201,10 @@ class NoteFile(models.Model):
 
     class Meta:
         ordering = ("position", "id")
+        verbose_name = "berkas catatan"
+        verbose_name_plural = "berkas catatan"
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.original_name
 
 
@@ -171,6 +218,10 @@ class ArticleImage(models.Model):
     is_embedded = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "gambar artikel"
+        verbose_name_plural = "gambar artikel"
 
     def __str__(self) -> str:
         return str(self.id)
@@ -189,9 +240,18 @@ class Rating(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        verbose_name = "rating"
+        verbose_name_plural = "rating"
         constraints = [
-            models.UniqueConstraint(fields=("note", "author"), name="one_rating_per_note")
+            models.UniqueConstraint(fields=("note", "author"), name="one_rating_per_note"),
+            models.CheckConstraint(
+                condition=models.Q(value__gte=1, value__lte=5),
+                name="valid_rating_value",
+            ),
         ]
+
+    def __str__(self) -> str:
+        return f"{self.author} → {self.note} ({self.value}★)"
 
 
 class Bookmark(models.Model):
@@ -204,10 +264,15 @@ class Bookmark(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        verbose_name = "simpanan"
+        verbose_name_plural = "simpanan"
         constraints = [
             models.UniqueConstraint(fields=("note", "user"), name="one_bookmark_per_note")
         ]
         ordering = ("-created_at",)
+
+    def __str__(self) -> str:
+        return f"{self.user} menyimpan {self.note}"
 
 
 class Collection(models.Model):
@@ -221,11 +286,13 @@ class Collection(models.Model):
 
     class Meta:
         ordering = ("name",)
+        verbose_name = "koleksi"
+        verbose_name_plural = "koleksi"
         constraints = [
             models.UniqueConstraint(fields=("user", "name"), name="unique_user_collection")
         ]
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name
 
 
@@ -239,11 +306,16 @@ class CollectionItem(models.Model):
     added_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        verbose_name = "isi koleksi"
+        verbose_name_plural = "isi koleksi"
         constraints = [
             models.UniqueConstraint(
                 fields=("collection", "note"), name="one_note_per_collection"
             )
         ]
+
+    def __str__(self) -> str:
+        return f"{self.collection} · {self.note}"
 
 
 class Report(models.Model):
@@ -267,8 +339,10 @@ class Report(models.Model):
 
     class Meta:
         ordering = ("is_resolved", "-created_at")
+        verbose_name = "laporan"
+        verbose_name_plural = "laporan"
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.get_reason_display()}: {self.note}"
 
 
@@ -286,6 +360,11 @@ class Notification(models.Model):
 
     class Meta:
         ordering = ("-created_at",)
+        verbose_name = "notifikasi"
+        verbose_name_plural = "notifikasi"
+        indexes = [
+            models.Index(fields=("user", "is_read", "-created_at"), name="notification_user_read_idx"),
+        ]
 
     def __str__(self) -> str:
         return f"Notifikasi untuk {self.user}: {self.message[:40]}"

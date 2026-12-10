@@ -79,6 +79,29 @@ class Thread(DiscussionEntry):
 
     class Meta:
         ordering = ("-created_at", "-pk")
+        verbose_name = "topik forum"
+        verbose_name_plural = "topik forum"
+        indexes = [
+            models.Index(fields=("note", "-created_at"), name="thread_note_created_idx"),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(pdf_page__isnull=True) | models.Q(pdf_page__gte=1),
+                name="valid_thread_pdf_page",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(code_line_start__isnull=True) | models.Q(code_line_start__gte=1),
+                name="valid_thread_code_line_start",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(code_line_start__isnull=True)
+                    | models.Q(code_line_end__isnull=True)
+                    | models.Q(code_line_end__gte=models.F("code_line_start"))
+                ),
+                name="valid_thread_code_line_range",
+            ),
+        ]
 
     @property
     def is_note_discussion(self) -> bool:
@@ -110,6 +133,8 @@ class Reply(DiscussionEntry):
 
     class Meta:
         ordering = ("created_at", "pk")
+        verbose_name = "balasan"
+        verbose_name_plural = "balasan"
 
     def __str__(self) -> str:
         return f"Balasan oleh {self.author}"
@@ -134,6 +159,8 @@ class BountySubmission(models.Model):
 
     class Meta:
         ordering = ("created_at", "pk")
+        verbose_name = "tanggapan bounty"
+        verbose_name_plural = "tanggapan bounty"
         constraints = [
             models.UniqueConstraint(fields=("thread", "note"), name="unique_bounty_submission"),
         ]
@@ -152,6 +179,8 @@ class ForumImage(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        verbose_name = "gambar forum"
+        verbose_name_plural = "gambar forum"
         constraints = [
             models.CheckConstraint(
                 condition=models.Q(thread__isnull=True) | models.Q(reply__isnull=True),
@@ -173,6 +202,8 @@ class ThreadVote(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        verbose_name = "vote topik"
+        verbose_name_plural = "vote topik"
         constraints = [
             models.UniqueConstraint(fields=("thread", "user"), name="unique_thread_vote"),
             models.CheckConstraint(
@@ -195,6 +226,8 @@ class ReplyVote(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        verbose_name = "vote balasan"
+        verbose_name_plural = "vote balasan"
         constraints = [
             models.UniqueConstraint(fields=("reply", "user"), name="unique_reply_vote"),
             models.CheckConstraint(

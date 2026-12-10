@@ -7,6 +7,7 @@ from .models import (
     ArticleImage,
     Bookmark,
     Collection,
+    CollectionItem,
     Course,
     EditSuggestion,
     NoteFile,
@@ -35,6 +36,7 @@ def resolve_reports(modeladmin, request, queryset):
 @admin.register(Report)
 class ReportAdmin(ModelAdmin):
     list_display = ("note", "reason", "reporter", "created_at", "is_resolved")
+    list_select_related = ("note", "reporter")
     list_filter = ("is_resolved", "reason", "created_at")
     search_fields = ("note__title", "reporter__username", "details")
     actions = (hide_reported_notes, resolve_reports)
@@ -49,13 +51,15 @@ class StudyPostAdmin(ModelAdmin):
         "post_type",
         "course",
         "semester",
+        "lecturer",
         "author",
         "status",
         "view_count",
         "download_count",
     )
+    list_select_related = ("course", "course__semester", "author")
     list_filter = ("post_type", "status", "course", "academic_year")
-    search_fields = ("title", "summary", "content", "author__username", "lecturer")
+    search_fields = ("title", "summary", "content", "subject", "course__name", "course__code", "author__username", "lecturer")
     readonly_fields = ("created_at", "updated_at", "view_count", "download_count")
     actions = ("publish_notes", "hide_notes")
 
@@ -75,6 +79,7 @@ class StudyPostAdmin(ModelAdmin):
 @admin.register(EditSuggestion)
 class EditSuggestionAdmin(ModelAdmin):
     list_display = ("note", "heading_title", "author", "status", "reviewer", "created_at")
+    list_select_related = ("note", "author", "reviewer")
     list_filter = ("status", "created_at")
     search_fields = ("note__title", "heading_title", "author__username", "reason")
     readonly_fields = ("public_id", "resolved_at", "created_at", "updated_at")
@@ -83,6 +88,7 @@ class EditSuggestionAdmin(ModelAdmin):
 @admin.register(Course)
 class CourseAdmin(ModelAdmin):
     list_display = ("code", "name", "semester")
+    list_select_related = ("semester",)
     list_filter = ("semester",)
     search_fields = ("code", "name")
 
@@ -90,6 +96,7 @@ class CourseAdmin(ModelAdmin):
 @admin.register(ArticleImage)
 class ArticleImageAdmin(ModelAdmin):
     list_display = ("id", "uploader", "note", "is_embedded", "created_at")
+    list_select_related = ("uploader", "note")
     list_filter = ("is_embedded", "created_at")
     readonly_fields = ("created_at", "updated_at")
 
@@ -97,6 +104,7 @@ class ArticleImageAdmin(ModelAdmin):
 @admin.register(Notification)
 class NotificationAdmin(ModelAdmin):
     list_display = ("user", "note", "message", "is_read", "created_at")
+    list_select_related = ("user", "note")
     list_filter = ("is_read", "created_at")
     search_fields = ("user__username", "message")
     readonly_fields = ("created_at",)
@@ -117,6 +125,7 @@ class TagAdmin(ModelAdmin):
 @admin.register(NoteFile)
 class NoteFileAdmin(ModelAdmin):
     list_display = ("original_name", "note", "position", "uploaded_at")
+    list_select_related = ("note",)
     search_fields = ("original_name", "note__title")
     readonly_fields = ("public_id", "uploaded_at")
 
@@ -124,6 +133,7 @@ class NoteFileAdmin(ModelAdmin):
 @admin.register(Rating)
 class RatingAdmin(ModelAdmin):
     list_display = ("note", "author", "value", "created_at")
+    list_select_related = ("note", "author")
     list_filter = ("value", "created_at")
     readonly_fields = ("created_at",)
 
@@ -131,11 +141,21 @@ class RatingAdmin(ModelAdmin):
 @admin.register(Bookmark)
 class BookmarkAdmin(ModelAdmin):
     list_display = ("note", "user", "created_at")
+    list_select_related = ("note", "user")
     readonly_fields = ("created_at",)
 
 
 @admin.register(Collection)
 class CollectionAdmin(ModelAdmin):
     list_display = ("name", "user", "created_at")
+    list_select_related = ("user",)
     search_fields = ("name", "user__username")
     readonly_fields = ("public_id", "created_at")
+
+
+@admin.register(CollectionItem)
+class CollectionItemAdmin(ModelAdmin):
+    list_display = ("collection", "note", "added_at")
+    list_select_related = ("collection", "note")
+    search_fields = ("collection__name", "note__title")
+    readonly_fields = ("added_at",)

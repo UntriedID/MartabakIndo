@@ -14,5 +14,9 @@ class CASIdentity(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    class Meta:
+        verbose_name = "identitas SSO UI"
+        verbose_name_plural = "identitas SSO UI"
+
     def __str__(self) -> str:
         return self.user.get_username()
