@@ -1,4 +1,4 @@
-import { createNoteEmbedPicker } from "../editor/transclusion";
+import { createNoteEmbedPicker, mountLiveEmbedPreview } from "../editor/transclusion";
 
 export function mountWritingTools(form: HTMLFormElement) {
   for (const counter of form.querySelectorAll<HTMLElement>("[data-word-count-for]")) {
@@ -31,6 +31,12 @@ export function mountWritingTools(form: HTMLFormElement) {
 
   const field = form.querySelector<HTMLTextAreaElement>("textarea[name=content]");
   if (!field) return;
+  const openEmbed = createNoteEmbedPicker(form);
+  const liveEmbedPreview = mountLiveEmbedPreview(form);
+  if (liveEmbedPreview) {
+    field.addEventListener("input", () => liveEmbedPreview.schedule(field.value));
+    liveEmbedPreview.schedule(field.value);
+  }
   for (const button of form.querySelectorAll<HTMLButtonElement>("[data-source-tools] button")) {
     button.addEventListener("click", () => {
       const { wrap, prefix, block } = button.dataset;
@@ -48,7 +54,6 @@ export function mountWritingTools(form: HTMLFormElement) {
         field.setRangeText(`${block}\n${body}\n${block}`, start, end);
         field.setSelectionRange(start + block.length + 1, end + block.length + 1);
       } else if (button.hasAttribute("data-insert-note-embed")) {
-        const openEmbed = createNoteEmbedPicker(form);
         if (!openEmbed) return;
         openEmbed((token) => {
           const insertText = `\n${token}\n`;

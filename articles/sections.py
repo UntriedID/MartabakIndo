@@ -18,6 +18,12 @@ def section_source(source: str, heading: dict) -> str:
     return source[heading["source_start"]:heading["source_end"]]
 
 
+def heading_embed_source(source: str, heading: dict) -> str:
+    """Return the heading body including nested subheadings up to the next equal/higher heading."""
+    end = heading.get("subtree_end", heading["source_end"])
+    return source[heading["source_start"]:end]
+
+
 def _fingerprint(source: str, heading: dict) -> str | None:
     if "source_start" not in heading:
         return None

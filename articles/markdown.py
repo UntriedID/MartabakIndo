@@ -186,6 +186,13 @@ def _heading_tokens(source: str, tokens: list[Token], namespace: str) -> list[di
     line_offsets = [0, *(match.end() for match in re.finditer(r"\r\n|\r|\n", source)), len(source)]
     roots = [token for token in tokens if token.type == "heading_open" and token.level == 0 and token.map]
     section_ends = {id(first): line_offsets[second.map[0]] for first, second in pairwise(roots)}
+    subtree_ends: dict[int, int] = {}
+    for root_index, current in enumerate(roots):
+        current_level = int(current.tag[1:])
+        for following in roots[root_index + 1 :]:
+            if int(following.tag[1:]) <= current_level:
+                subtree_ends[id(current)] = line_offsets[following.map[0]]
+                break
     headings = []
     used = set()
     suffixes = {}
@@ -212,6 +219,7 @@ def _heading_tokens(source: str, tokens: list[Token], namespace: str) -> list[di
         if token.level == 0 and token.map:
             heading["source_start"] = line_offsets[token.map[1]]
             heading["source_end"] = section_ends.get(id(token), len(source))
+            heading["subtree_end"] = subtree_ends.get(id(token), len(source))
         headings.append(heading)
     return headings
 

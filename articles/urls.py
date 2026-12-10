@@ -26,6 +26,7 @@ urlpatterns = [
     path("dashboard/notifikasi/<int:notification_id>/dibaca/", views.mark_notification_read, name="notification_read"),
     path("dashboard/notifikasi/dibaca-semua/", views.mark_all_notifications_read, name="notifications_read_all"),
     path("catatan/api/sematkan/", views.embed_note_search, name="embed_note_search"),
+    path("catatan/api/sematkan/pratinjau/", views.embed_note_preview, name="embed_note_preview"),
     path("catatan/api/sematkan/<uuid:public_id>/", views.embed_note_content, name="embed_note_content"),
     path("catatan/api/sematkan/<uuid:public_id>/bagian/", views.embed_note_sections, name="embed_note_sections"),
     path("catatan/<uuid:public_id>/", views.post_detail, name="detail"),

@@ -20,19 +20,19 @@
         <span class="small text-secondary" data-embed-meta>{% if embedded_note %}{{ embedded_note.author }}{% if embedded_note.course %} · {{ embedded_note.course }}{% endif %}{% endif %}</span>
       </div>
       <h3 class="h6 mb-0">
-        <a class="text-decoration-none" href="{{ embedded_note.url|default:'#' }}" data-embed-link>{% if embedded_note %}{{ embedded_note.title_html|safe }}{% endif %}</a>
+        <a class="discussion-card__title-link" href="{{ embedded_note.url|default:'#' }}" data-embed-link>{% if embedded_note %}{{ embedded_note.title_html|safe }}{% endif %}</a>
       </h3>
     </div>
     <button class="btn btn-sm btn-outline-secondary" type="button" data-embed-clear>Tutup</button>
   </div>
 
   <div class="mb-3" data-embed-section-wrap {% if not embedded_note or not embedded_note.headings %}hidden{% endif %}>
-    <label class="form-label small text-secondary mb-1" for="embed-section-select">Bagian catatan</label>
+    <label class="form-label small text-secondary mb-1" for="embed-section-select">Bagian / heading catatan</label>
     <select id="embed-section-select" class="form-select form-select-sm" data-embed-section-select>
       <option value="">Seluruh catatan</option>
       {% if embedded_note %}
         {% for heading in embedded_note.headings %}
-          <option value="{{ heading.anchor }}" {% if heading.anchor == embedded_note.selected_section %}selected{% endif %}>{{ heading.title }}</option>
+          <option value="{{ heading.anchor }}" {% if heading.anchor == embedded_note.selected_section %}selected{% endif %}>H{{ heading.level }} · {{ heading.title }}</option>
         {% endfor %}
       {% endif %}
     </select>

@@ -10,7 +10,7 @@ import { configureImageUploads } from "./images";
 import { createInsertActions } from "./commands";
 import { updateTableOfContents } from "./contents";
 import { renderDiagram } from "./preview";
-import { createNoteEmbedPicker } from "./transclusion";
+import { createNoteEmbedPicker, mountLiveEmbedPreview } from "./transclusion";
 
 async function mountEditor(root: HTMLElement) {
   const form = root.closest("form");
@@ -106,11 +106,14 @@ async function mountEditor(root: HTMLElement) {
     return;
   }
 
+  const liveEmbedPreview = mountLiveEmbedPreview(root);
   const sync = (markdown: string) => {
+    liveEmbedPreview?.schedule(markdown);
     if (source.value === markdown) return;
     source.value = markdown;
     source.dispatchEvent(new Event("input", { bubbles: true }));
   };
+  liveEmbedPreview?.schedule(initial);
   editor.on((listener) => listener.markdownUpdated((_ctx, markdown) => sync(markdown)));
   const view = editor.editor.action((ctx) => ctx.get(editorViewCtx));
   // Refresh the toolbar now that Crepe can resolve labels against the ready editor.

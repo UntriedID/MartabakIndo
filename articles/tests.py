@@ -1005,3 +1005,106 @@ class ArticleTests(TestCase):
         thread_page = self.client.get(thread.get_absolute_url())
         self.assertContains(thread_page, "data-note-transclusion")
         self.assertContains(thread_page, "Operasi baris elementer")
+
+    def test_specific_heading_subtree_embedding_and_live_preview_api(self):
+        structured_note = StudyPost.objects.create(
+            author=self.other,
+            title="Struktur Algoritma",
+            content=(
+                "## Algoritma Greedy\n\n"
+                "Pengantar greedy.\n\n"
+                "### Contoh Coin Change\n\n"
+                "Pilih koin terbesar $c_i$ terlebih dahulu.\n\n"
+                "### Analisis Kompleksitas\n\n"
+                "Kompleksitas waktu $O(n \\log n)$.\n\n"
+                "## Pemrograman Dinamis\n\n"
+                "Submasalah tumpang tindih.\n"
+            ),
+            status=StudyPost.Status.PUBLISHED,
+        )
+        private_draft = StudyPost.objects.create(
+            author=self.other,
+            title="Draf Privat",
+            content="## Rahasia\n\nTidak boleh bocor.",
+            status=StudyPost.Status.DRAFT,
+        )
+
+        # Sections API returns integer levels for all headings.
+        sections_resp = self.client.get(
+            reverse("articles:embed_note_sections", args=[structured_note.public_id])
+        )
+        self.assertEqual(sections_resp.status_code, 200)
+        headings = sections_resp.json()["headings"]
+        self.assertEqual(
+            [(h["level"], h["title"]) for h in headings],
+            [
+                (2, "Algoritma Greedy"),
+                (3, "Contoh Coin Change"),
+                (3, "Analisis Kompleksitas"),
+                (2, "Pemrograman Dinamis"),
+            ],
+        )
+
+        # Content API for H2 includes its H3 children and stops before the next H2.
+        greedy_anchor = headings[0]["anchor"]
+        coin_anchor = headings[1]["anchor"]
+        content_url = reverse("articles:embed_note_content", args=[structured_note.public_id])
+
+        h2_payload = self.client.get(content_url, {"bagian": greedy_anchor}).json()
+        self.assertIn("Pengantar greedy.", h2_payload["body_html"])
+        self.assertIn("Contoh Coin Change", h2_payload["body_html"])
+        self.assertIn("Analisis Kompleksitas", h2_payload["body_html"])
+        self.assertNotIn("Submasalah tumpang tindih", h2_payload["body_html"])
+
+        # Content API for a specific H3 includes only that H3 section.
+        h3_payload = self.client.get(content_url, {"bagian": coin_anchor}).json()
+        self.assertIn("Pilih koin terbesar", h3_payload["body_html"])
+        self.assertNotIn("Analisis Kompleksitas", h3_payload["body_html"])
+        self.assertNotIn("Submasalah tumpang tindih", h3_payload["body_html"])
+
+        # Preview API requires login.
+        preview_url = reverse("articles:embed_note_preview")
+        anon_resp = self.client.post(preview_url, {"source": "![[Struktur Algoritma#Contoh Coin Change]]"})
+        self.assertEqual(anon_resp.status_code, 302)
+
+        # Authenticated preview resolves specific heading by title, slug without prefix, and Milkdown-escaped token.
+        self.client.force_login(self.author)
+        create_page = self.client.get(reverse("articles:create"))
+        self.assertContains(create_page, "data-embed-content-template")
+        self.assertContains(create_page, "data-embed-preview-url")
+        self.assertContains(create_page, "data-embed-picker-preview")
+        self.assertContains(create_page, "data-embed-live-preview")
+
+        preview_resp = self.client.post(
+            preview_url,
+            {
+                "source": (
+                    "Teks biasa.\n\n"
+                    r"!\[\[Struktur Algoritma#contoh-coin-change\]\]" "\n\n"
+                    f"![[note:{private_draft.public_id}]]"
+                ),
+            },
+        )
+        self.assertEqual(preview_resp.status_code, 200)
+        preview_data = preview_resp.json()
+        self.assertEqual(preview_data["count"], 2)
+        self.assertIn("Pilih koin terbesar", preview_data["html"])
+        self.assertNotIn("Analisis Kompleksitas", preview_data["html"])
+        self.assertIn("Catatan yang disematkan tidak tersedia atau bersifat privat.", preview_data["html"])
+        self.assertNotIn("Tidak boleh bocor", preview_data["html"])
+
+        # Preview API detects self-embedding when host_id matches the embedded note.
+        self_resp = self.client.post(
+            preview_url,
+            {
+                "source": f"![[note:{structured_note.public_id}#{coin_anchor}]]",
+                "host_id": str(structured_note.public_id),
+            },
+        )
+        self.assertEqual(self_resp.status_code, 200)
+        self.assertIn("Referensi berulang tidak dapat disematkan lagi di sini.", self_resp.json()["html"])
+
+        # Plain text without embeds returns count 0 and empty HTML.
+        empty_resp = self.client.post(preview_url, {"source": "## Judul biasa\n\nTanpa sematan."})
+        self.assertEqual(empty_resp.status_code, 200)
+        self.assertEqual(empty_resp.json(), {"count": 0, "html": ""})

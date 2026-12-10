@@ -26,7 +26,7 @@ from forums.discussions import (
 )
 from forums.forms import PdfPartThreadForm
 
-from .embeds import render_markdown_with_embeds
+from .embeds import preview_note_transclusions, render_markdown_with_embeds
 from .forms import (
     CollectionForm,
     RatingForm,
@@ -58,7 +58,7 @@ from .models import (
 )
 from .permissions import can_read_note
 from .search import note_matches
-from .sections import article_code_blocks, article_headings, has_markdown_sections, section_source
+from .sections import article_code_blocks, article_headings, has_markdown_sections, heading_embed_source
 from .validators import MAX_SUMMARY_WORDS, MAX_TITLE_WORDS, count_words
 
 
@@ -413,11 +413,32 @@ def embed_note_sections(request, public_id):
             "post_type": note.post_type,
             "post_type_label": note.get_post_type_display(),
             "headings": [
-                {"anchor": item["anchor"], "title": item["title"], "level": item["level"]}
+                {"anchor": item["anchor"], "title": item["title"], "level": int(item["level"])}
                 for item in headings
             ],
         }
     )
+
+
+@login_required
+@require_POST
+def embed_note_preview(request):
+    source = request.POST.get("source", "")
+    if len(source) > MAX_MARKDOWN_LENGTH:
+        return JsonResponse({"message": "Teks terlalu panjang untuk dipratinjau."}, status=400)
+    host_pk = None
+    raw_host_id = request.POST.get("host_id", "").strip()
+    if raw_host_id:
+        try:
+            host_uuid = UUID(raw_host_id)
+        except ValueError:
+            host_uuid = None
+        if host_uuid is not None:
+            host_pk = StudyPost.objects.filter(public_id=host_uuid).values_list("pk", flat=True).first()
+    count, html = preview_note_transclusions(source, request.user, host_note_id=host_pk)
+    response = JsonResponse({"count": count, "html": html})
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 @login_required
@@ -590,7 +611,7 @@ def _build_note_embed_payload(note: StudyPost, section_anchor: str = "", embed_p
         if selected_heading is not None and "source_start" in selected_heading:
             body_html = str(
                 render_markdown(
-                    section_source(note.content, selected_heading),
+                    heading_embed_source(note.content, selected_heading),
                     namespace=f"semat-{note.pk}",
                 )
             )
@@ -624,7 +645,7 @@ def _build_note_embed_payload(note: StudyPost, section_anchor: str = "", embed_p
         "course": note.course.name if note.course else note.subject,
         "summary_html": str(render_inline_latex(note.summary)) if note.summary else "",
         "headings": [
-            {"anchor": item["anchor"], "title": item["title"], "level": item["level"]}
+            {"anchor": item["anchor"], "title": item["title"], "level": int(item["level"])}
             for item in headings
         ],
         "selected_section": selected_heading["anchor"] if selected_heading else "",

@@ -7,14 +7,25 @@
   role="status"
   data-image-upload-url="{{ upload_url }}"
   data-embed-search-url="{% url 'articles:embed_note_search' %}"
+  data-embed-content-template="{% url 'articles:embed_note_content' '00000000-0000-0000-0000-000000000000' %}"
   data-embed-sections-template="{% url 'articles:embed_note_sections' '00000000-0000-0000-0000-000000000000' %}"
+  data-embed-preview-url="{% url 'articles:embed_note_preview' %}"
+  data-embed-host-id="{{ host_note_id|default:'' }}"
 ></div>
 <div class="catetpacil-editor rounded border border-line" data-editor-surface hidden></div>
+<details class="embed-live-preview mt-3" data-embed-live-preview hidden open>
+  <summary class="embed-live-preview__summary">
+    <span>Pratinjau catatan disematkan</span>
+    <span class="badge rounded-pill bg-body text-body border" data-embed-live-count>0</span>
+    <span class="ms-auto text-xs text-muted fw-normal" data-embed-live-status aria-live="polite"></span>
+  </summary>
+  <div class="embed-live-preview__body article-preview" data-embed-live-body></div>
+</details>
 <template data-embed-picker-template>
-  <dialog class="global-search-dialog" aria-labelledby="embed-picker-heading">
+  <dialog class="global-search-dialog embed-picker-dialog" aria-labelledby="embed-picker-heading">
     <div class="p-4 sm:p-5">
       <header class="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 class="mb-0" id="embed-picker-heading">Sematkan catatan atau bagian</h2>
+        <h2 class="mb-0" id="embed-picker-heading">Sematkan catatan atau heading</h2>
         <form method="dialog"><button class="button button-small" type="submit">Tutup</button></form>
       </header>
       <div class="mb-3">
@@ -26,17 +37,32 @@
       <ul class="mb-3 max-h-56 list-none divide-y divide-line overflow-y-auto rounded border border-line p-0"
         aria-label="Daftar catatan publik" data-embed-picker-results hidden></ul>
       <div class="rounded border border-line bg-surface p-3" data-embed-picker-selected hidden>
-        <p class="mb-2 text-sm font-semibold" data-embed-picker-selected-title></p>
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <p class="mb-0 text-sm font-semibold" data-embed-picker-selected-title></p>
+          <button class="button button-small" type="button" data-embed-picker-reset>Pilih catatan lain</button>
+        </div>
         <div class="mb-3" data-embed-picker-section-wrap hidden>
-          <label class="field-label" for="embed-picker-section">Bagian yang disematkan</label>
+          <label class="field-label" for="embed-picker-section">Target sematan (catatan penuh atau heading tertentu)</label>
           <select class="field" id="embed-picker-section" data-embed-picker-section>
             <option value="">Seluruh catatan</option>
           </select>
+          <p class="field-help mb-0">Memilih heading akan menyertakan isi beserta sub-heading di bawahnya.</p>
+        </div>
+        <div class="mb-3">
+          <label class="field-label" for="embed-picker-label">Label tampilan (opsional)</label>
+          <input class="field" id="embed-picker-label" type="text" maxlength="140"
+            placeholder="Kosongkan untuk memakai judul catatan / heading" autocomplete="off" data-embed-picker-label>
+        </div>
+        <div class="embed-picker-preview-wrap mb-3" data-embed-picker-preview-wrap>
+          <div class="embed-picker-preview-header">
+            <span class="text-xs font-semibold text-ink">Pratinjau isi yang akan disematkan</span>
+            <span class="text-xs text-muted" data-embed-picker-preview-status aria-live="polite"></span>
+          </div>
+          <div class="embed-picker-preview article-preview" data-embed-picker-preview></div>
         </div>
         <p class="mb-3 text-xs text-muted">Sintaks: <code data-embed-picker-syntax></code></p>
         <div class="flex flex-wrap gap-2">
-          <button class="button button-small button-solid" type="button" data-embed-picker-confirm>Sisipkan</button>
-          <button class="button button-small" type="button" data-embed-picker-reset>Pilih catatan lain</button>
+          <button class="button button-small button-solid" type="button" data-embed-picker-confirm>Sisipkan ke tulisan</button>
         </div>
       </div>
     </div>

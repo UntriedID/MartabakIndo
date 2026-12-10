@@ -8,11 +8,12 @@ from django.db.models import Case, When
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.safestring import mark_safe
+from django.utils.text import slugify
 
 from .markdown import render_inline_latex, render_markdown, render_markdown_with_toc
 from .models import StudyPost
 from .permissions import can_read_note
-from .sections import article_headings, section_source
+from .sections import article_headings, heading_embed_source
 
 MAX_EMBED_DEPTH = 2
 MAX_EMBEDS_PER_DOC = 10
@@ -55,8 +56,16 @@ def _find_target_heading(note: StudyPost, section_ref: str) -> dict | None:
         return None
     headings = article_headings(note)
     folded = cleaned.casefold()
+    cleaned_slug = slugify(cleaned, allow_unicode=True)
     for heading in headings:
-        if heading["anchor"] == cleaned or heading["title"].casefold() == folded:
+        anchor = heading["anchor"]
+        short_anchor = anchor.removeprefix("bagian-")
+        if (
+            anchor == cleaned
+            or short_anchor == cleaned
+            or heading["title"].casefold() == folded
+            or (cleaned_slug and short_anchor == cleaned_slug)
+        ):
             return heading
     return None
 
@@ -149,7 +158,7 @@ def resolve_note_transclusions(
                 if heading is None or "source_start" not in heading:
                     error_message = "Bagian yang dirujuk tidak ditemukan pada catatan sumber."
                 else:
-                    raw_slice = section_source(target.content, heading)
+                    raw_slice = heading_embed_source(target.content, heading)
                     rendered = str(render_markdown(raw_slice, namespace=nested_namespace))
                     body_html = str(
                         resolve_note_transclusions(
@@ -216,3 +225,30 @@ def render_markdown_with_embeds(
         namespace_prefix=f"{namespace}-semat" if namespace else "semat",
     )
     return resolved, headings
+
+
+def preview_note_transclusions(
+    source: str,
+    viewer,
+    *,
+    host_note_id: int | None = None,
+) -> tuple[int, str]:
+    """Render sanitized transclusion cards for standalone ![[...]] paragraphs in Markdown source."""
+    if not source or ("![[" not in source and r"!\[\[" not in source and r"\!\[\[" not in source):
+        return 0, ""
+    rendered_html = str(render_markdown(source, namespace="pratinjau"))
+    matches = list(TRANSCLUSION_PARAGRAPH.finditer(rendered_html))
+    if not matches:
+        return 0, ""
+    only_embeds = "\n".join(match.group(0) for match in matches)
+    visited = frozenset({host_note_id}) if host_note_id is not None else frozenset()
+    cards_html = str(
+        resolve_note_transclusions(
+            only_embeds,
+            viewer,
+            visited_ids=visited,
+            depth=0,
+            namespace_prefix="pratinjau-semat",
+        )
+    )
+    return min(len(matches), MAX_EMBEDS_PER_DOC), cards_html

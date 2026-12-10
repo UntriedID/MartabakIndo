@@ -298,8 +298,9 @@ export function mountNoteWorkspace(root: HTMLElement): void {
       if (payload.headings.length > 0) {
         const options = [new Option("Seluruh catatan", "")];
         for (const heading of payload.headings) {
-          const indent = heading.level > 2 ? `${"— ".repeat(Math.min(heading.level - 2, 3))}` : "";
-          options.push(new Option(`${indent}${heading.title}`, heading.anchor));
+          const level = Math.max(1, Math.min(6, Number(heading.level) || 2));
+          const indent = level > 1 ? "\u00A0\u00A0".repeat(level - 1) : "";
+          options.push(new Option(`${indent}H${level} · ${heading.title}`, heading.anchor));
         }
         embedSectionSelect.replaceChildren(...options);
         embedSectionSelect.value = payload.selected_section;

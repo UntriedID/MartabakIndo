@@ -76,7 +76,7 @@
           </div>
           {% if form.instance.content_format == "markdown" %}
             {% url 'articles:upload_image' as upload_url %}
-            {% include "core/editor_surface.html" with upload_url=upload_url only %}
+            {% include "core/editor_surface.html" with upload_url=upload_url host_note_id=form.instance.public_id only %}
           {% endif %}
           <div data-source-tools>
             <div class="flex flex-wrap gap-2 mb-2" role="toolbar" aria-label="Pemformatan tulisan">
