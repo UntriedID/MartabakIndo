@@ -232,23 +232,37 @@ def preview_note_transclusions(
     viewer,
     *,
     host_note_id: int | None = None,
-) -> tuple[int, str]:
+) -> tuple[int, str, list[dict[str, str]]]:
     """Render sanitized transclusion cards for standalone ![[...]] paragraphs in Markdown source."""
     if not source or ("![[" not in source and r"!\[\[" not in source and r"\!\[\[" not in source):
-        return 0, ""
+        return 0, "", []
     rendered_html = str(render_markdown(source, namespace="pratinjau"))
     matches = list(TRANSCLUSION_PARAGRAPH.finditer(rendered_html))
     if not matches:
-        return 0, ""
-    only_embeds = "\n".join(match.group(0) for match in matches)
+        return 0, "", []
     visited = frozenset({host_note_id}) if host_note_id is not None else frozenset()
-    cards_html = str(
-        resolve_note_transclusions(
-            only_embeds,
-            viewer,
-            visited_ids=visited,
-            depth=0,
-            namespace_prefix="pratinjau-semat",
+    items: list[dict[str, str]] = []
+    for idx, match in enumerate(matches[:MAX_EMBEDS_PER_DOC], start=1):
+        paragraph = match.group(0)
+        token_text = unescape(paragraph[3:-4])
+        card_html = str(
+            resolve_note_transclusions(
+                paragraph,
+                viewer,
+                visited_ids=visited,
+                depth=0,
+                namespace_prefix=f"pratinjau-semat-{idx}",
+            )
         )
-    )
-    return min(len(matches), MAX_EMBEDS_PER_DOC), cards_html
+        items.append({"token": token_text, "html": card_html})
+    if len(matches) > MAX_EMBEDS_PER_DOC:
+        items.append(
+            {
+                "token": "",
+                "html": _render_transclusion_card(
+                    error_message="Batas maksimum catatan disematkan pada halaman ini telah tercapai.",
+                ),
+            }
+        )
+    cards_html = "\n".join(item["html"] for item in items)
+    return min(len(matches), MAX_EMBEDS_PER_DOC), cards_html, items

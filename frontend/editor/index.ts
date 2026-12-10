@@ -9,6 +9,7 @@ import "./editor.pcss";
 import { configureImageUploads } from "./images";
 import { createInsertActions } from "./commands";
 import { updateTableOfContents } from "./contents";
+import { createInlineEmbedPreviewPlugin } from "./inline-embed-plugin";
 import { renderDiagram } from "./preview";
 import { createNoteEmbedPicker, mountLiveEmbedPreview } from "./transclusion";
 
@@ -94,11 +95,14 @@ async function mountEditor(root: HTMLElement) {
     }));
     ctx.update(uploadConfig.key, (options) => ({ ...options, uploader: images.insertFiles }));
   });
+  editor.editor.use(createInlineEmbedPreviewPlugin(root));
 
   try {
     await editor.create();
   } catch {
     visual.replaceChildren();
+    const fallbackPreview = mountLiveEmbedPreview(root);
+    fallbackPreview?.schedule(source.value);
     return;
   }
   if (source.value !== initial) {
@@ -106,14 +110,14 @@ async function mountEditor(root: HTMLElement) {
     return;
   }
 
-  const liveEmbedPreview = mountLiveEmbedPreview(root);
+  const fallbackPreviewEl = root.querySelector<HTMLElement>("[data-embed-live-preview]");
+  if (fallbackPreviewEl) fallbackPreviewEl.hidden = true;
+
   const sync = (markdown: string) => {
-    liveEmbedPreview?.schedule(markdown);
     if (source.value === markdown) return;
     source.value = markdown;
     source.dispatchEvent(new Event("input", { bubbles: true }));
   };
-  liveEmbedPreview?.schedule(initial);
   editor.on((listener) => listener.markdownUpdated((_ctx, markdown) => sync(markdown)));
   const view = editor.editor.action((ctx) => ctx.get(editorViewCtx));
   // Refresh the toolbar now that Crepe can resolve labels against the ready editor.

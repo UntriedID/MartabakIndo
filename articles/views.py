@@ -435,8 +435,8 @@ def embed_note_preview(request):
             host_uuid = None
         if host_uuid is not None:
             host_pk = StudyPost.objects.filter(public_id=host_uuid).values_list("pk", flat=True).first()
-    count, html = preview_note_transclusions(source, request.user, host_note_id=host_pk)
-    response = JsonResponse({"count": count, "html": html})
+    count, html, items = preview_note_transclusions(source, request.user, host_note_id=host_pk)
+    response = JsonResponse({"count": count, "html": html, "items": items})
     response["Cache-Control"] = "no-store"
     return response
 

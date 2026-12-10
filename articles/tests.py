@@ -1088,6 +1088,9 @@ class ArticleTests(TestCase):
         self.assertEqual(preview_resp.status_code, 200)
         preview_data = preview_resp.json()
         self.assertEqual(preview_data["count"], 2)
+        self.assertEqual(len(preview_data["items"]), 2)
+        self.assertEqual(preview_data["items"][0]["token"], "![[Struktur Algoritma#contoh-coin-change]]")
+        self.assertIn("Pilih koin terbesar", preview_data["items"][0]["html"])
         self.assertIn("Pilih koin terbesar", preview_data["html"])
         self.assertNotIn("Analisis Kompleksitas", preview_data["html"])
         self.assertIn("Catatan yang disematkan tidak tersedia atau bersifat privat.", preview_data["html"])
@@ -1107,4 +1110,4 @@ class ArticleTests(TestCase):
         # Plain text without embeds returns count 0 and empty HTML.
         empty_resp = self.client.post(preview_url, {"source": "## Judul biasa\n\nTanpa sematan."})
         self.assertEqual(empty_resp.status_code, 200)
-        self.assertEqual(empty_resp.json(), {"count": 0, "html": ""})
+        self.assertEqual(empty_resp.json(), {"count": 0, "html": "", "items": []})

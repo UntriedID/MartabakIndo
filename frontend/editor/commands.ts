@@ -43,14 +43,16 @@ function insertFootnote(view: EditorView) {
 export function insertTransclusionParagraph(view: EditorView, token: string) {
   const { state } = view;
   const { $to } = state.selection;
-  const block = state.schema.nodes.paragraph.create(null, state.schema.text(token));
+  const paragraphType = state.schema.nodes.paragraph;
+  const block = paragraphType.create(null, state.schema.text(token));
+  const trailing = paragraphType.create();
   const replaceEmptyParagraph = $to.depth === 1
-    && $to.parent.type === state.schema.nodes.paragraph
+    && $to.parent.type === paragraphType
     && !$to.parent.content.size;
   const end = $to.depth ? $to.after(1) : $to.pos;
   const position = replaceEmptyParagraph ? $to.before(1) : end;
-  const transaction = state.tr.replaceWith(position, end, block);
-  const cursor = Math.min(transaction.doc.content.size, position + block.nodeSize);
+  const transaction = state.tr.replaceWith(position, end, [block, trailing]);
+  const cursor = Math.min(transaction.doc.content.size, position + block.nodeSize + 1);
   view.dispatch(transaction.setSelection(TextSelection.near(transaction.doc.resolve(cursor))).scrollIntoView());
   view.focus();
 }
