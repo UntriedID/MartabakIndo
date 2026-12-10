@@ -1,0 +1,221 @@
+{% load study_format %}
+<section
+  class="pdf-workspace mb-4"
+  aria-label="Ruang baca PDF berdampingan"
+  data-note-workspace
+  data-pdf-workspace
+  data-note-type="pdf"
+  data-note-id="{{ post.public_id }}"
+  data-embed-search-url="{% url 'articles:embed_note_search' %}"
+  data-embed-content-template="{% url 'articles:embed_note_content' '00000000-0000-0000-0000-000000000000' %}"
+  data-initial-page="{{ initial_pdf_page }}"
+  data-initial-file="{{ active_pdf_file.public_id|default:'' }}"
+  data-initial-embed="{{ embedded_note.public_id|default:'' }}"
+  data-initial-embed-section="{{ embedded_note.selected_section|default:'' }}"
+  data-initial-embed-page="{{ embedded_note.embed_page|default:'1' }}"
+>
+  <div class="row g-3 align-items-start">
+    <div class="col-lg-7">
+      <div class="panel overflow-hidden">
+        <div class="pdf-toolbar d-flex flex-wrap align-items-center justify-content-between gap-2 px-3 py-2 border-bottom">
+          <div class="d-flex flex-wrap align-items-center gap-2 min-w-0">
+            {% if files|length > 1 %}
+              <label class="visually-hidden" for="pdf-file-select">Pilih berkas PDF</label>
+              <select id="pdf-file-select" class="form-select form-select-sm pdf-file-select" data-pdf-file-select>
+                {% for file in files %}
+                  <option
+                    value="{{ file.public_id }}"
+                    data-preview-url="{% url 'articles:preview' post.public_id file.public_id %}"
+                    {% if active_pdf_file and file.public_id == active_pdf_file.public_id %}selected{% endif %}
+                  >{{ file.original_name }}</option>
+                {% endfor %}
+              </select>
+            {% elif active_pdf_file %}
+              <span class="small fw-semibold text-truncate">{{ active_pdf_file.original_name }}</span>
+            {% endif %}
+          </div>
+          {% if active_pdf_file %}
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <form method="get" class="d-inline-flex align-items-center gap-1 mb-0" data-pdf-page-jump>
+                <label class="small text-secondary mb-0" for="pdf-page-input">Hal.</label>
+                <input id="pdf-page-input" class="form-control form-control-sm pdf-page-input" type="number" name="page" min="1" max="10000" step="1" value="{{ initial_pdf_page }}" data-pdf-page-input>
+                <button class="btn btn-sm btn-outline-secondary" type="submit">Buka</button>
+              </form>
+              <a
+                class="btn btn-sm btn-outline-secondary"
+                href="{% url 'articles:preview' post.public_id active_pdf_file.public_id %}#page={{ initial_pdf_page }}"
+                target="_blank"
+                rel="noopener"
+                data-pdf-open-new
+              >Tab baru ↗</a>
+            </div>
+          {% endif %}
+        </div>
+        {% if active_pdf_file %}
+          <div class="pdf-viewer pdf-viewer--split bg-surface">
+            <iframe
+              class="block w-full border-0"
+              src="{% url 'articles:preview' post.public_id active_pdf_file.public_id %}#page={{ initial_pdf_page }}"
+              title="Pratinjau PDF {{ post.title }}"
+              data-pdf-iframe
+              data-base-url="{% url 'articles:preview' post.public_id active_pdf_file.public_id %}"
+            ></iframe>
+          </div>
+        {% else %}
+          <div class="p-4">
+            <p class="text-secondary mb-0">PDF belum tersedia.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="panel pdf-side-panel d-flex flex-column">
+        <div class="pdf-side-tabs d-flex border-bottom px-2 pt-2 gap-1" role="tablist" aria-label="Panel pendamping PDF">
+          <button
+            id="pdf-tab-discussions"
+            class="pdf-side-tab{% if not embedded_note %} is-active{% endif %}"
+            type="button"
+            role="tab"
+            aria-selected="{% if not embedded_note %}true{% else %}false{% endif %}"
+            aria-controls="pdf-panel-discussions"
+            data-workspace-tab="discussions"
+          >Diskusi PDF ({{ pdf_threads|length }})</button>
+          <button
+            id="pdf-tab-embed"
+            class="pdf-side-tab{% if embedded_note %} is-active{% endif %}"
+            type="button"
+            role="tab"
+            aria-selected="{% if embedded_note %}true{% else %}false{% endif %}"
+            aria-controls="pdf-panel-embed"
+            data-workspace-tab="embed"
+          >Sematkan catatan</button>
+        </div>
+
+        <div
+          id="pdf-panel-discussions"
+          class="pdf-side-body p-3"
+          role="tabpanel"
+          aria-labelledby="pdf-tab-discussions"
+          data-workspace-panel="discussions"
+          {% if embedded_note %}hidden{% endif %}
+        >
+          {% if pdf_page_groups %}
+            <div class="d-flex flex-wrap gap-1 mb-3" role="group" aria-label="Filter diskusi berdasarkan halaman" data-pdf-page-filters>
+              <button class="badge rounded-pill bg-body-tertiary text-body border tag-link is-selected" type="button" data-filter-pdf-page="all">Semua ({{ pdf_threads|length }})</button>
+              {% for group in pdf_page_groups %}
+                <button class="badge rounded-pill bg-body-tertiary text-body-secondary border tag-link" type="button" data-filter-pdf-page="{{ group.page }}">Hal. {{ group.page }} ({{ group.count }})</button>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          {% if post.status == "published" %}
+            {% if user.is_authenticated %}
+              <details class="pdf-composer border rounded p-3 mb-3" data-pdf-composer>
+                <summary class="fw-semibold small">Tulis diskusi untuk bagian PDF</summary>
+                <form method="post" action="{% url 'forums:pdf_thread_create' post.public_id %}" class="mt-3 d-grid gap-2">
+                  {% csrf_token %}
+                  {% if files|length > 1 %}
+                    <div>
+                      <label class="form-label small mb-1" for="{{ pdf_thread_form.note_file.id_for_label }}">{{ pdf_thread_form.note_file.label }}</label>
+                      {{ pdf_thread_form.note_file }}
+                    </div>
+                  {% else %}
+                    {{ pdf_thread_form.note_file }}
+                  {% endif %}
+                  <div class="row g-2">
+                    <div class="col-4">
+                      <label class="form-label small mb-1" for="{{ pdf_thread_form.pdf_page.id_for_label }}">{{ pdf_thread_form.pdf_page.label }}</label>
+                      {{ pdf_thread_form.pdf_page }}
+                    </div>
+                    <div class="col-8">
+                      <label class="form-label small mb-1" for="{{ pdf_thread_form.pdf_part.id_for_label }}">{{ pdf_thread_form.pdf_part.label }}</label>
+                      {{ pdf_thread_form.pdf_part }}
+                    </div>
+                  </div>
+                  <div>
+                    <label class="form-label small mb-1" for="{{ pdf_thread_form.title.id_for_label }}">{{ pdf_thread_form.title.label }}</label>
+                    {{ pdf_thread_form.title }}
+                  </div>
+                  <div>
+                    <label class="form-label small mb-1" for="{{ pdf_thread_form.body.id_for_label }}">{{ pdf_thread_form.body.label }}</label>
+                    {{ pdf_thread_form.body }}
+                  </div>
+                  <div>
+                    <button class="btn btn-sm btn-primary" type="submit">Kirim diskusi</button>
+                  </div>
+                </form>
+              </details>
+            {% else %}
+              <p class="notice small mb-3">
+                <a href="{% url 'account_login' %}?next={{ request.get_full_path|urlencode }}">Masuk</a>
+                untuk membuka diskusi pada halaman PDF tertentu.
+              </p>
+            {% endif %}
+          {% endif %}
+
+          <div class="pdf-thread-list" data-pdf-thread-list>
+            {% for thread in pdf_threads %}
+              <article
+                id="topik-{{ thread.public_id }}"
+                class="pdf-thread-item border-top py-3"
+                data-pdf-thread
+                data-pdf-page="{{ thread.pdf_page }}"
+                data-pdf-file="{{ thread.note_file.public_id|default:'' }}"
+              >
+                <div class="d-flex flex-wrap align-items-center gap-1 mb-2">
+                  <button
+                    class="badge rounded-pill bg-body-tertiary text-body border tag-link"
+                    type="button"
+                    data-jump-pdf-page="{{ thread.pdf_page }}"
+                    data-jump-pdf-file="{{ thread.note_file.public_id|default:'' }}"
+                    title="Lompat ke halaman {{ thread.pdf_page }}"
+                  >Hal. {{ thread.pdf_page }}{% if thread.pdf_part %} · {{ thread.pdf_part }}{% endif %}</button>
+                  {% if files|length > 1 and thread.note_file %}
+                    <span class="badge rounded-pill bg-body-tertiary text-body-secondary border">{{ thread.note_file.original_name|truncatechars:24 }}</span>
+                  {% endif %}
+                </div>
+                <p class="mb-1"><a class="fw-semibold text-decoration-none" href="{{ thread.get_absolute_url }}">{{ thread.title|inline_latex }}</a></p>
+                {% if thread.excerpt %}<p class="small mb-2">{{ thread.excerpt|truncatewords:32|inline_latex }}</p>{% endif %}
+                <p class="small text-secondary mb-2">{{ thread.author.username }} · {{ thread.vote_score|default:0 }} poin · {{ thread.reply_count }} balasan</p>
+                {% if thread.recent_replies %}
+                  <ul class="mb-2 list-unstyled border-start ps-3 small d-grid gap-1">
+                    {% for reply in thread.recent_replies reversed %}
+                      <li><strong>{{ reply.author.username }}</strong>{% if reply.excerpt %} · {{ reply.excerpt|truncatewords:24|inline_latex }}{% endif %}</li>
+                    {% endfor %}
+                  </ul>
+                {% endif %}
+                {% if user.is_authenticated and post.status == "published" %}
+                  <details>
+                    <summary class="small text-secondary">Balas<span class="visually-hidden"> topik {{ thread.title }}</span></summary>
+                    <form method="post" action="{% url 'forums:reply' thread.public_id %}" class="mt-2 d-grid gap-2">
+                      {% csrf_token %}
+                      <input type="hidden" name="article_inline_reply" value="1">
+                      <label class="visually-hidden" for="pdf-reply-{{ thread.public_id }}">Balasan untuk {{ thread.title }}</label>
+                      <textarea class="form-control form-control-sm" id="pdf-reply-{{ thread.public_id }}" name="body" rows="2" maxlength="10000" data-inline-latex-preview="multiline" placeholder="Tulis balasan singkat..." required></textarea>
+                      <div><button class="btn btn-sm btn-outline-secondary" type="submit">Kirim balasan</button></div>
+                    </form>
+                  </details>
+                {% endif %}
+              </article>
+            {% empty %}
+              <p class="text-secondary small mb-0">Belum ada diskusi untuk bagian PDF ini. Pilih halaman dan mulai diskusi pertama di atas.</p>
+            {% endfor %}
+            <p class="text-secondary small mb-0" data-pdf-filter-empty hidden>Belum ada diskusi pada halaman yang dipilih.</p>
+          </div>
+        </div>
+
+        <div
+          id="pdf-panel-embed"
+          class="pdf-side-body p-3"
+          role="tabpanel"
+          aria-labelledby="pdf-tab-embed"
+          data-workspace-panel="embed"
+          {% if not embedded_note %}hidden{% endif %}
+        >
+          {% include "articles/partials/embed_note_panel.html" %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

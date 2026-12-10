@@ -39,7 +39,7 @@
       {% endif %}
       {% url 'forums:reply' thread.public_id as reply_url %}
       {% include "forums/inline_discussions.html" with sections=inline_sections reply_url=reply_url entry_template="forums/reply.html" action_label="Tulis balasan bagian ini" %}
-      {% if thread.heading_anchor or thread.note.status == "published" %}
+      {% if thread.is_note_discussion or thread.note.status == "published" %}
         <section class="mt-5" aria-label="Catatan terkait">
           <div class="card rounded-3 overflow-hidden note-card">
             <div class="card-body">
@@ -48,9 +48,10 @@
                 <span class="badge {% if thread.note.post_type == 'pdf' %}text-bg-danger{% else %}text-bg-primary{% endif %}">{{ thread.note.get_post_type_display }}</span>
                 {% if thread.note.semester %}<span class="badge bg-body-tertiary text-body-secondary border">{{ thread.note.semester }}</span>{% endif %}
                 {% if thread.heading_anchor %}<span class="badge bg-body-tertiary text-body-secondary border">Bagian {{ thread.heading_title }}</span>{% endif %}
+                {% if thread.pdf_page %}<span class="badge bg-body-tertiary text-body-secondary border">Hal. {{ thread.pdf_page }}{% if thread.pdf_part %} · {{ thread.pdf_part }}{% endif %}</span>{% endif %}
               </div>
               <h2 class="h5 mb-1">
-                <a class="stretched-link text-decoration-none text-body" href="{% if thread.heading_anchor %}{{ thread.note.get_absolute_url }}#topik-{{ thread.public_id }}{% else %}{% url 'articles:detail' thread.note.public_id %}{% endif %}">{{ thread.note.title|inline_latex }}</a>
+                <a class="stretched-link text-decoration-none text-body" href="{% if thread.heading_anchor %}{{ thread.note.get_absolute_url }}#topik-{{ thread.public_id }}{% elif thread.pdf_page %}{{ thread.note.get_absolute_url }}?{% if thread.note_file %}file={{ thread.note_file.public_id }}&amp;{% endif %}page={{ thread.pdf_page }}#topik-{{ thread.public_id }}{% else %}{% url 'articles:detail' thread.note.public_id %}{% endif %}">{{ thread.note.title|inline_latex }}</a>
               </h2>
               {% if thread.note.course or thread.note.subject %}
                 <p class="text-secondary small mb-2">{% if thread.note.course %}{{ thread.note.course.code }} · {{ thread.note.course.name }}{% else %}{{ thread.note.subject }}{% endif %}</p>

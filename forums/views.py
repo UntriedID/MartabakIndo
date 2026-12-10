@@ -22,7 +22,15 @@ from articles.permissions import can_read_note
 from articles.sections import article_headings, heading_fingerprint
 
 from .discussions import can_read_thread, heading_discussions, readable_threads
-from .forms import LINKABLE_NOTES, BountyReviewForm, BountySubmissionForm, CommentForm, ReplyForm, ThreadForm
+from .forms import (
+    LINKABLE_NOTES,
+    BountyReviewForm,
+    BountySubmissionForm,
+    CommentForm,
+    PdfPartThreadForm,
+    ReplyForm,
+    ThreadForm,
+)
 from .images import claim_forum_images
 from .models import BodyFormat, BountySubmission, Comment, Reply, ReplyVote, Thread, ThreadVote, VoteValue
 from .search import thread_matches
@@ -195,7 +203,7 @@ class ThreadDetail(DetailView):
     def get_queryset(self):
         return (
             readable_threads(self.request.user)
-            .select_related("author", "note", "note__author", "note__course")
+            .select_related("author", "note", "note__author", "note__course", "note_file")
             .prefetch_related("note__tags")
         )
 
@@ -336,6 +344,46 @@ class SectionThreadCreate(DiscussionEditor, CreateView):
         return response
 
 
+@login_required
+@require_POST
+@transaction.atomic
+def create_pdf_thread(request, public_id):
+    note = get_object_or_404(
+        StudyPost.objects.select_for_update(),
+        public_id=public_id,
+        status=StudyPost.Status.PUBLISHED,
+        post_type=StudyPost.PostType.PDF,
+    )
+    form = PdfPartThreadForm(request.POST, note=note)
+    if not form.is_valid():
+        messages.error(request, "Diskusi bagian PDF belum terkirim. Periksa halaman, judul, dan isi diskusi.")
+        return redirect(note)
+
+    thread = form.save(commit=False)
+    thread.author = request.user
+    thread.note = note
+    if thread.note_file_id is None:
+        thread.note_file = note.files.first()
+    thread.pdf_part = form.cleaned_data["pdf_part"].strip()
+    thread.body_format = BodyFormat.MARKDOWN
+    thread.save()
+
+    params = f"?page={thread.pdf_page}"
+    if thread.note_file_id:
+        params = f"?file={thread.note_file.public_id}&page={thread.pdf_page}"
+    target_url = f"{note.get_absolute_url()}{params}#topik-{thread.public_id}"
+
+    if note.author_id != request.user.pk:
+        Notification.objects.create(
+            user=note.author,
+            note=note,
+            message=f"{request.user.get_username()} membuka diskusi pada halaman {thread.pdf_page} PDF-mu.",
+            target_url=target_url,
+        )
+    messages.success(request, f"Diskusi untuk halaman {thread.pdf_page} berhasil ditambahkan.")
+    return redirect(target_url)
+
+
 class ThreadUpdate(OwnEntry, DiscussionEditor, UpdateView):
     model = Thread
     form_class = ThreadForm
@@ -367,15 +415,21 @@ class ReplyCreate(DiscussionEditor, CreateView):
 
     def dispatch(self, request, *args, **kwargs):
         if request.user.is_authenticated:
-            self.thread = get_object_or_404(readable_threads(request.user).select_related("note"), public_id=kwargs["public_id"])
-            if self.thread.heading_anchor and self.thread.note.status != StudyPost.Status.PUBLISHED:
+            self.thread = get_object_or_404(
+                readable_threads(request.user).select_related("note", "note_file"),
+                public_id=kwargs["public_id"],
+            )
+            if self.thread.is_note_discussion and self.thread.note.status != StudyPost.Status.PUBLISHED:
                 raise Http404
         return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["reply_thread"] = self.thread
-        context["article_inline_reply"] = self.request.POST.get("article_inline_reply") == "1" and bool(self.thread.heading_anchor)
+        context["article_inline_reply"] = (
+            self.request.POST.get("article_inline_reply") == "1"
+            and self.thread.is_note_discussion
+        )
         anchor = self.request.POST.get("heading") if self.request.method == "POST" else self.request.GET.get("bagian")
         if anchor:
             _, headings = thread_content(self.thread)
@@ -384,7 +438,7 @@ class ReplyCreate(DiscussionEditor, CreateView):
 
     @transaction.atomic
     def form_valid(self, form):
-        if self.thread.heading_anchor:
+        if self.thread.is_note_discussion:
             get_object_or_404(StudyPost.objects.select_for_update(), pk=self.thread.note_id, status=StudyPost.Status.PUBLISHED)
         form.instance.author = self.request.user
         form.instance.thread = self.thread
@@ -401,15 +455,20 @@ class ReplyCreate(DiscussionEditor, CreateView):
         if self.thread.author_id != self.request.user.id:
             Notification.objects.create(
                 user=self.thread.author,
-                note=self.thread.note if self.thread.heading_anchor else None,
-                message=("Ada balasan baru pada topik bagianmu." if self.thread.heading_anchor else
+                note=self.thread.note if self.thread.is_note_discussion else None,
+                message=("Ada balasan baru pada topik bagianmu." if self.thread.is_note_discussion else
                          f"{self.request.user.get_username()} membalas topikmu: {self.thread.title[:80]}."),
                 target_url=self.thread_reply_url(),
             )
         return response
 
     def get_success_url(self):
-        if self.thread.heading_anchor and self.request.POST.get("article_inline_reply") == "1":
+        if self.thread.is_note_discussion and self.request.POST.get("article_inline_reply") == "1":
+            if self.thread.pdf_page is not None:
+                params = f"?page={self.thread.pdf_page}"
+                if self.thread.note_file_id:
+                    params = f"?file={self.thread.note_file.public_id}&page={self.thread.pdf_page}"
+                return f"{self.thread.note.get_absolute_url()}{params}#topik-{self.thread.public_id}"
             return f"{self.thread.note.get_absolute_url()}#topik-{self.thread.public_id}"
         return self.thread_reply_url()
 

@@ -62,12 +62,22 @@ class Thread(DiscussionEntry):
         "articles.StudyPost", on_delete=models.SET_NULL, blank=True, null=True,
         verbose_name="Catatan terkait",
     )
+    note_file = models.ForeignKey(
+        "articles.NoteFile", on_delete=models.SET_NULL, blank=True, null=True,
+        related_name="threads", verbose_name="Berkas PDF terkait",
+    )
+    pdf_page = models.PositiveIntegerField("Halaman PDF", blank=True, null=True)
+    pdf_part = models.CharField("Bagian PDF", max_length=120, blank=True)
     heading_anchor = models.TextField(blank=True)
     heading_title = models.TextField(blank=True)
     heading_fingerprint = models.CharField(max_length=64, blank=True)
 
     class Meta:
         ordering = ("-created_at", "-pk")
+
+    @property
+    def is_note_discussion(self) -> bool:
+        return bool(self.heading_anchor or self.pdf_page is not None)
 
     def __str__(self) -> str:
         return self.title

@@ -6,14 +6,14 @@ from .models import BountySubmission, Comment, ForumImage, Reply, ReplyVote, Thr
 
 @admin.register(Thread)
 class ThreadAdmin(ModelAdmin):
-    list_display = ("title", "author", "is_bounty", "note", "created_at")
+    list_display = ("title", "author", "is_bounty", "note", "pdf_page", "created_at")
     list_filter = ("is_bounty", "body_format", "created_at")
-    search_fields = ("title", "body", "author__username")
+    search_fields = ("title", "body", "pdf_part", "author__username")
     readonly_fields = ("heading_anchor", "heading_title", "heading_fingerprint")
 
     def get_readonly_fields(self, request, obj=None):
-        if obj and obj.heading_anchor:
-            return (*self.readonly_fields, "note", "is_bounty")
+        if obj and obj.is_note_discussion:
+            return (*self.readonly_fields, "note", "note_file", "pdf_page", "is_bounty")
         return self.readonly_fields
 
 
