@@ -57,8 +57,8 @@
               {% if thread.code_excerpt %}
                 <pre class="code-excerpt-box my-2"><code>{{ thread.code_excerpt }}</code></pre>
               {% endif %}
-              {% if thread.note.course or thread.note.subject %}
-                <p class="text-secondary small mb-2">{% if thread.note.course %}{{ thread.note.course.code }} · {{ thread.note.course.name }}{% else %}{{ thread.note.subject }}{% endif %}</p>
+              {% if thread.note.course_label %}
+                <p class="text-secondary small mb-2">{{ thread.note.course_label }}</p>
               {% endif %}
               {% if thread.note.summary %}
                 <p class="card-text text-secondary small note-card-summary mb-2"><span>{{ thread.note.summary|striptags|truncatechars:140|inline_latex }}</span></p>

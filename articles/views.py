@@ -113,6 +113,13 @@ def explore(request):
         )
     semester_filter = SemesterFilterForm(request.GET)
     semester = semester_filter.cleaned_data["semester"] if semester_filter.is_valid() else None
+    course_param = request.GET.get("course", "").strip()
+    selected_course = (
+        Course.objects.select_related("semester").filter(pk=int(course_param)).first()
+        if course_param.isdigit()
+        else None
+    )
+    lecturer = request.GET.get("lecturer", "").strip()
     post_type = request.GET.get("type", "")
     academic_year = request.GET.get("year", "").strip()
     minimum_rating = request.GET.get("rating", "")
@@ -120,6 +127,10 @@ def explore(request):
 
     if query:
         posts = posts.filter(note_matches(query))
+    if selected_course is not None:
+        posts = posts.filter(course=selected_course)
+    if lecturer:
+        posts = posts.filter(lecturer__icontains=lecturer)
     if semester is not None:
         legacy_semester = str(semester)
         if semester >= 0:
@@ -146,8 +157,10 @@ def explore(request):
     query_params = request.GET.copy()
     query_params.pop("page", None)
     query_params.pop("major", None)
-    query_params.pop("course", None)
-    query_params.pop("lecturer", None)
+    if selected_course is None:
+        query_params.pop("course", None)
+    if not lecturer:
+        query_params.pop("lecturer", None)
     if selected_tags:
         query_params.setlist("tag", [",".join(item["value"] for item in selected_tags)])
     else:
@@ -183,6 +196,7 @@ def explore(request):
         if request.user.is_authenticated
         else set()
     )
+    courses = list(Course.objects.select_related("semester").all())
     return render(
         request,
         "articles/explore.html",
@@ -192,6 +206,9 @@ def explore(request):
             "query": query,
             "tag_input_value": ", ".join(item["label"] for item in selected_tags),
             "selected_tags": selected_tags,
+            "courses": courses,
+            "selected_course": selected_course,
+            "lecturer": lecturer,
             "semester_filter": semester_filter,
             "post_types": StudyPost.PostType.choices,
             "selected_type": post_type,
@@ -199,7 +216,9 @@ def explore(request):
             "minimum_rating": minimum_rating,
             "rating_options": (1, 2, 3, 4, 5),
             "sort": sort,
-            "has_active_filters": any((query, selected_tags, semester is not None, post_type, academic_year, minimum_rating)),
+            "has_active_filters": any(
+                (query, selected_tags, selected_course is not None, lecturer, semester is not None, post_type, academic_year, minimum_rating)
+            ),
             "saved_ids": saved_ids,
             "query_string": query_params.urlencode(),
             "search_suggestions": search_suggestions,
@@ -391,7 +410,7 @@ def embed_note_search(request):
                     "title": item.title,
                     "post_type": item.post_type,
                     "post_type_label": item.get_post_type_display(),
-                    "course": item.course.name if item.course else item.subject,
+                    "course": item.course_label,
                 }
                 for item in posts
             ]
@@ -642,7 +661,7 @@ def _build_note_embed_payload(note: StudyPost, section_anchor: str = "", embed_p
         "author": note.author.get_username(),
         "post_type": note.post_type,
         "post_type_label": note.get_post_type_display(),
-        "course": note.course.name if note.course else note.subject,
+        "course": note.course_label,
         "summary_html": str(render_inline_latex(note.summary)) if note.summary else "",
         "headings": [
             {"anchor": item["anchor"], "title": item["title"], "level": int(item["level"])}
@@ -756,7 +775,9 @@ def post_detail(request, public_id):
     related_posts = StudyPost.objects.filter(status=StudyPost.Status.PUBLISHED).exclude(
         pk=note.pk
     )
-    if note.semester:
+    if note.course_id:
+        related_posts = related_posts.filter(course_id=note.course_id)
+    elif note.semester:
         related_posts = related_posts.filter(semester__iexact=note.semester)
     related = (
         related_posts.select_related("author", "course")

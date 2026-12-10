@@ -111,11 +111,22 @@
           <div class="col-span-12 min-w-0"><label class="field-label" for="{{ form.title.id_for_label }}">Judul catatan</label>{{ form.title }}<div class="flex flex-wrap justify-between gap-2"><small class="field-help text-muted">{{ form.title.help_text }}</small><small class="field-help text-muted text-right block" data-word-count-for="{{ form.title.id_for_label }}" data-word-limit="25" aria-live="polite">0/25 kata</small></div>{% if form.title.errors %}<div class="form-error text-sm">{{ form.title.errors }}</div>{% endif %}</div>
           <div class="col-span-12 min-w-0"><label class="field-label" for="{{ form.summary.id_for_label }}">Deskripsi singkat</label>{{ form.summary }}<div class="flex flex-wrap justify-between gap-2"><small class="field-help text-muted">{{ form.summary.help_text }}</small><small class="field-help text-muted text-right block" data-word-count-for="{{ form.summary.id_for_label }}" data-word-limit="450" aria-live="polite">0/450 kata</small></div>{% if form.summary.errors %}<div class="form-error text-sm">{{ form.summary.errors }}</div>{% endif %}</div>
           <div class="col-span-12 min-w-0 md:col-span-6">
+            <label class="field-label" for="{{ form.course.id_for_label }}">{{ form.course.label }}</label>{{ form.course }}
+            {% if form.course.help_text %}<p class="field-help">{{ form.course.help_text }}</p>{% endif %}
+            {% if form.course.errors %}<div class="form-error text-sm">{{ form.course.errors }}</div>{% endif %}
+          </div>
+          <div class="col-span-12 min-w-0 md:col-span-6">
+            <label class="field-label" for="{{ form.subject.id_for_label }}">{{ form.subject.label }}</label>{{ form.subject }}
+            {% if form.subject.help_text %}<p class="field-help">{{ form.subject.help_text }}</p>{% endif %}
+            {% if form.subject.errors %}<div class="form-error text-sm">{{ form.subject.errors }}</div>{% endif %}
+          </div>
+          <div class="col-span-12 min-w-0 md:col-span-4">
             <label class="field-label" for="{{ form.semester.id_for_label }}">{{ form.semester.label }}</label>{{ form.semester }}
             {% if form.semester.help_text %}<p class="field-help" id="{{ form.semester.auto_id }}_helptext">{{ form.semester.help_text }}</p>{% endif %}
             {% if form.semester.errors %}<div class="form-error text-sm">{{ form.semester.errors }}</div>{% endif %}
           </div>
-          <div class="col-span-12 min-w-0 md:col-span-6"><label class="field-label" for="{{ form.academic_year.id_for_label }}">Tahun ajaran</label>{{ form.academic_year }}{% if form.academic_year.errors %}<div class="form-error text-sm">{{ form.academic_year.errors }}</div>{% endif %}</div>
+          <div class="col-span-12 min-w-0 md:col-span-4"><label class="field-label" for="{{ form.academic_year.id_for_label }}">Tahun ajaran</label>{{ form.academic_year }}{% if form.academic_year.errors %}<div class="form-error text-sm">{{ form.academic_year.errors }}</div>{% endif %}</div>
+          <div class="col-span-12 min-w-0 md:col-span-4"><label class="field-label" for="{{ form.lecturer.id_for_label }}">{{ form.lecturer.label }}</label>{{ form.lecturer }}{% if form.lecturer.errors %}<div class="form-error text-sm">{{ form.lecturer.errors }}</div>{% endif %}</div>
           <div class="col-span-12 min-w-0">
             {% include "articles/partials/tag_picker.html" with field=form.tags_text only %}
           </div>

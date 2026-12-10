@@ -5,7 +5,7 @@ from django import forms
 from django.utils.html import format_html
 
 from .markdown import MAX_MARKDOWN_LENGTH
-from .models import Collection, Rating, Report, StudyPost, Tag
+from .models import Collection, Course, Rating, Report, StudyPost, Tag
 from .validators import (
     MAX_SUMMARY_WORDS,
     MAX_TITLE_WORDS,
@@ -119,19 +119,27 @@ class StudyPostForm(StudyPostSemesterForm):
         fields = (
             "title",
             "post_type",
+            "course",
+            "subject",
             "semester",
             "academic_year",
+            "lecturer",
             "summary",
             "content",
         )
         labels = {
             "post_type": "Jenis catatan",
+            "course": "Mata kuliah",
+            "subject": "Topik / mata kuliah lain",
             "academic_year": "Tahun ajaran",
+            "lecturer": "Dosen pengampu",
             "summary": "Deskripsi singkat",
             "content": "Isi artikel",
         }
         help_texts = {
             "title": "Mendukung LaTeX sebaris dengan $...$.",
+            "course": "Pilih dari daftar mata kuliah jika tersedia.",
+            "subject": "Opsional — isi jika mata kuliah belum ada di daftar.",
             "summary": "Mendukung LaTeX sebaris dengan $...$.",
             "content": "Tulis isi artikel atau rangkuman catatan di sini.",
         }
@@ -145,8 +153,15 @@ class StudyPostForm(StudyPostSemesterForm):
                 }
             ),
             "post_type": forms.Select(attrs={"class": "field", "data-post-type": "true"}),
+            "course": forms.Select(attrs={"class": "field"}),
+            "subject": forms.TextInput(
+                attrs={"class": "field", "placeholder": "Contoh: Aljabar Linear"}
+            ),
             "academic_year": forms.TextInput(
                 attrs={"class": "field", "placeholder": "Contoh: 2026/2027"}
+            ),
+            "lecturer": forms.TextInput(
+                attrs={"class": "field", "placeholder": "Contoh: Dr. Budi Santoso"}
             ),
             "summary": forms.Textarea(
                 attrs={
@@ -171,6 +186,8 @@ class StudyPostForm(StudyPostSemesterForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["content"].strip = False
+        self.fields["course"].queryset = Course.objects.select_related("semester").all()
+        self.fields["course"].empty_label = "Pilih mata kuliah (opsional)"
         if self.instance and self.instance.pk:
             self.fields["tags_text"].initial = ", ".join(
                 self.instance.tags.values_list("name", flat=True)
@@ -204,6 +221,9 @@ class StudyPostForm(StudyPostSemesterForm):
 
     def clean(self):
         cleaned = super().clean()
+        course = cleaned.get("course")
+        if course is not None and course.semester_id and not cleaned.get("semester"):
+            cleaned["semester"] = str(course.semester.number)
         post_type = cleaned.get("post_type")
         content = cleaned.get("content") or ""
         files = cleaned.get("files", [])

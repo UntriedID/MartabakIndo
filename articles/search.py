@@ -11,7 +11,9 @@ def note_matches(query: str) -> Q:
         | Q(summary__icontains=query)
         | Q(content__icontains=query)
         | Q(subject__icontains=query)
+        | Q(lecturer__icontains=query)
         | Q(course__name__icontains=query)
+        | Q(course__code__icontains=query)
         | Q(tags__name__icontains=query)
     )
 

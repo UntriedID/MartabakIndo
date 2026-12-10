@@ -7,7 +7,7 @@
         {% if post.semester %}<span class="badge bg-body-tertiary text-body-secondary border">{{ post.semester }}</span>{% endif %}
       </div>
       <h3 class="h5"><a class="stretched-link text-decoration-none text-body" href="{% url 'articles:detail' post.public_id %}">{{ post.title|inline_latex }}</a></h3>
-      <p class="text-secondary small mb-2">{% if post.course %}{{ post.course.code }} · {{ post.course.name }}{% elif post.subject %}{{ post.subject }}{% else %}Catatan Pacil{% endif %}</p>
+      <p class="text-secondary small mb-2">{{ post.course_label|default:"Catatan Pacil" }}</p>
       <p class="card-text text-secondary note-card-summary"><span>{{ post.summary|default:post.content|striptags|truncatechars:110|inline_latex }}</span></p>
       {% if post.tags.all %}<div class="d-flex flex-wrap gap-2 mb-3">{% for tag in post.tags.all %}<a class="badge rounded-pill bg-body-tertiary text-body-secondary border text-decoration-none tag-link position-relative z-2" href="{% url 'articles:list' %}?tag={{ tag.slug|urlencode }}">#{{ tag.name }}</a>{% endfor %}</div>{% endif %}
       <div class="mt-auto pt-3 border-top d-flex justify-content-between gap-2 small text-secondary">

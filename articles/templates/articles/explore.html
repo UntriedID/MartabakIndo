@@ -34,9 +34,21 @@
             </div>
             <div id="filter-tag-help" class="form-text">Tekan Enter atau koma untuk menambah beberapa tag.</div>
           </div>
+          {% if courses %}
+            <div class="mb-3">
+              <label class="form-label" for="filter-course">Mata kuliah</label>
+              <select id="filter-course" name="course" class="form-select">
+                <option value="">Semua mata kuliah</option>
+                {% for course in courses %}
+                  <option value="{{ course.pk }}" {% if selected_course and selected_course.pk == course.pk %}selected{% endif %}>{{ course }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          {% endif %}
           {% with field=semester_filter.semester %}
             <div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>
           {% endwith %}
+          <div class="mb-3"><label class="form-label" for="filter-lecturer">Dosen</label><input id="filter-lecturer" name="lecturer" value="{{ lecturer }}" class="form-control" placeholder="Nama dosen"></div>
           <div class="mb-3"><label class="form-label" for="filter-type">Jenis catatan</label><select id="filter-type" name="type" class="form-select"><option value="">Semua jenis</option>{% for value,label in post_types %}<option value="{{ value }}" {% if selected_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
           <div class="mb-3"><label class="form-label" for="filter-year">Tahun ajaran</label><input id="filter-year" name="year" value="{{ academic_year }}" class="form-control" placeholder="Contoh: 2026/2027"></div>
           <div class="mb-3"><label class="form-label" for="filter-rating">Rating minimal</label><select id="filter-rating" name="rating" class="form-select"><option value="">Semua rating</option>{% for value in rating_options %}<option value="{{ value }}" {% if minimum_rating == value|stringformat:"s" %}selected{% endif %}>{{ value }} bintang ke atas</option>{% endfor %}</select></div>
@@ -60,6 +72,9 @@
               Catatan yang tersedia
             {% endif %}
           </p>
+          {% if selected_course %}
+            <span class="badge rounded-pill bg-body-tertiary text-body border">{{ selected_course.display_name }}</span>
+          {% endif %}
           {% for item in selected_tags %}
             <a class="badge rounded-pill bg-body-tertiary text-body border text-decoration-none tag-link" href="{% url 'articles:list' %}{% if item.remove_query_string %}?{{ item.remove_query_string }}{% endif %}" aria-label="Hapus filter tag {{ item.label }}">#{{ item.label }} ×</a>
           {% endfor %}

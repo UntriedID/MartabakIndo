@@ -1111,3 +1111,97 @@ class ArticleTests(TestCase):
         empty_resp = self.client.post(preview_url, {"source": "## Judul biasa\n\nTanpa sematan."})
         self.assertEqual(empty_resp.status_code, 200)
         self.assertEqual(empty_resp.json(), {"count": 0, "html": "", "items": []})
+
+    def test_course_subject_lecturer_wiring_and_model_constraints(self):
+        from django.db import IntegrityError, transaction
+        from .models import Course, Rating, Semester
+
+        sem3 = Semester.objects.create(number=3)
+        sda = Course.objects.create(semester=sem3, code="CSGE602040", name="Struktur Data dan Algoritma")
+        elective = Course.objects.create(name="Pemrograman Fungsional")
+
+        self.assertEqual(sda.display_name, "CSGE602040 · Struktur Data dan Algoritma")
+        self.assertEqual(elective.display_name, "Pemrograman Fungsional")
+        self.assertIn("CSGE602040", str(sda))
+
+        # UniqueConstraint prevents duplicate course names without semester.
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                Course.objects.create(name="Pemrograman Fungsional")
+
+        # Creating a note via upload form saves course, lecturer, and auto-fills semester from course.
+        self.client.force_login(self.author)
+        create_resp = self.client.post(
+            reverse("articles:create"),
+            {
+                "action": "publish",
+                "post_type": StudyPost.PostType.ARTICLE,
+                "title": "Rangkuman Tree dan Heap",
+                "course": sda.pk,
+                "subject": "",
+                "semester": "",
+                "academic_year": "2026/2027",
+                "lecturer": "Dr. Rahmat Hidayat",
+                "summary": "Catatan lengkap binary heap.",
+                "content": "## Binary Heap\n\nStruktur data pohon biner lengkap.",
+                "tags_text": "UTS",
+                "rights_confirmed": "on",
+            },
+        )
+        self.assertEqual(create_resp.status_code, 302)
+        created_note = StudyPost.objects.get(title="Rangkuman Tree dan Heap")
+        self.assertEqual(created_note.course, sda)
+        self.assertEqual(created_note.semester, "3")
+        self.assertEqual(created_note.lecturer, "Dr. Rahmat Hidayat")
+        self.assertEqual(created_note.course_label, "CSGE602040 · Struktur Data dan Algoritma")
+
+        # Another note in a different course + same course for related/filter verification.
+        same_course_note = StudyPost.objects.create(
+            author=self.other,
+            title="Latihan Graph BFS DFS",
+            course=sda,
+            lecturer="Dr. Siti Aminah",
+            content="Isi graph.",
+            status=StudyPost.Status.PUBLISHED,
+        )
+        other_course_note = StudyPost.objects.create(
+            author=self.other,
+            title="Catatan Lambda Calculus",
+            course=elective,
+            lecturer="Prof. Adi Wijaya",
+            content="Isi lambda.",
+            status=StudyPost.Status.PUBLISHED,
+        )
+
+        # Detail page displays course_label, lecturer, and prioritizes same-course related notes.
+        detail_resp = self.client.get(created_note.get_absolute_url())
+        self.assertContains(detail_resp, "CSGE602040 · Struktur Data dan Algoritma")
+        self.assertContains(detail_resp, "Dr. Rahmat Hidayat")
+        self.assertEqual(list(detail_resp.context["related"]), [same_course_note])
+
+        # Explore filters by course, lecturer, and searches by course code & lecturer.
+        by_course = self.client.get(reverse("articles:list"), {"course": str(sda.pk)})
+        self.assertEqual(
+            {p.pk for p in by_course.context["posts"]},
+            {created_note.pk, same_course_note.pk},
+        )
+        self.assertIn(f"course={sda.pk}", by_course.context["query_string"])
+
+        by_lecturer = self.client.get(reverse("articles:list"), {"lecturer": "Rahmat"})
+        self.assertEqual([p.pk for p in by_lecturer.context["posts"]], [created_note.pk])
+
+        by_code = self.client.get(reverse("articles:list"), {"q": "CSGE602040"})
+        self.assertEqual(
+            {p.pk for p in by_code.context["posts"]},
+            {created_note.pk, same_course_note.pk},
+        )
+
+        by_other_lecturer = self.client.get(reverse("articles:list"), {"q": "Adi Wijaya"})
+        self.assertEqual([p.pk for p in by_other_lecturer.context["posts"]], [other_course_note.pk])
+
+        # Informative __str__ and DB CheckConstraint on Rating.
+        rating = Rating.objects.create(note=created_note, author=self.other, value=5)
+        self.assertIn("5★", str(rating))
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                Rating.objects.create(note=other_course_note, author=self.other, value=9)

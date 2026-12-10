@@ -26,7 +26,7 @@
     <div class="row g-4 mt-1">
       <div class="col-12">
         <header class="mb-4 border-bottom pb-4">
-          <div class="d-flex flex-wrap gap-2 mb-3"><span class="tag">{{ post.get_post_type_display }}</span>{% if post.course %}<span class="tag">{{ post.course.code }} · {{ post.course.name }}</span>{% elif post.subject %}<span class="tag">{{ post.subject }}</span>{% endif %}{% if post.semester %}<span class="tag">{{ post.semester }}</span>{% endif %}{% if post.status == "draft" %}<span class="tag">Draf pribadi</span>{% elif post.status == "hidden" %}<span class="tag">Disembunyikan moderator</span>{% endif %}</div>
+          <div class="d-flex flex-wrap gap-2 mb-3"><span class="tag">{{ post.get_post_type_display }}</span>{% if post.course_label %}<span class="tag">{{ post.course_label }}</span>{% endif %}{% if post.semester %}<span class="tag">{{ post.semester }}</span>{% endif %}{% if post.status == "draft" %}<span class="tag">Draf pribadi</span>{% elif post.status == "hidden" %}<span class="tag">Disembunyikan moderator</span>{% endif %}</div>
           <h1 class="display-6 fw-bold text-break">{{ post.title|inline_latex }}</h1>
           {% if post.summary %}<p class="lead text-secondary max-w-prose">{{ post.summary|inline_latex_br }}</p>{% endif %}
           <p class="small text-secondary mb-2">{{ post.author.username }} · {{ post.created_at|date:"d M Y" }}{% if post.academic_year %} · {{ post.academic_year }}{% endif %}</p>
@@ -50,7 +50,7 @@
     >
       <article class="note-detail-main">
         <header class="mb-4 border-bottom pb-4">
-          <div class="d-flex flex-wrap gap-2 mb-3"><span class="tag">{{ post.get_post_type_display }}</span>{% if post.course %}<span class="tag">{{ post.course.code }} · {{ post.course.name }}</span>{% elif post.subject %}<span class="tag">{{ post.subject }}</span>{% endif %}{% if post.semester %}<span class="tag">{{ post.semester }}</span>{% endif %}{% if post.status == "draft" %}<span class="tag">Draf pribadi</span>{% elif post.status == "hidden" %}<span class="tag">Disembunyikan moderator</span>{% endif %}</div>
+          <div class="d-flex flex-wrap gap-2 mb-3"><span class="tag">{{ post.get_post_type_display }}</span>{% if post.course_label %}<span class="tag">{{ post.course_label }}</span>{% endif %}{% if post.semester %}<span class="tag">{{ post.semester }}</span>{% endif %}{% if post.status == "draft" %}<span class="tag">Draf pribadi</span>{% elif post.status == "hidden" %}<span class="tag">Disembunyikan moderator</span>{% endif %}</div>
           <h1 class="display-6 fw-bold text-break">{{ post.title|inline_latex }}</h1>
           {% if post.summary %}<p class="lead text-secondary max-w-prose">{{ post.summary|inline_latex_br }}</p>{% endif %}
           <p class="small text-secondary mb-2">{{ post.author.username }} · {{ post.created_at|date:"d M Y" }}{% if post.academic_year %} · {{ post.academic_year }}{% endif %}</p>
@@ -224,7 +224,7 @@
           {% if user == post.author or user.is_staff %}<a class="button w-full mt-2" href="{% url 'articles:edit' post.public_id %}">Edit catatan</a>{% endif %}
         </div>
       </div>
-      <div class="panel"><div class="panel-content"><h2 class="text-base font-semibold uppercase text-ink">Info materi</h2><dl class="grid grid-cols-12 mb-0 text-sm"><dt class="col-span-5 min-w-0 text-secondary">Semester</dt><dd class="col-span-7 min-w-0">{{ post.semester|default:"Belum diisi" }}</dd><dt class="col-span-5 min-w-0 text-secondary">Tahun ajaran</dt><dd class="col-span-7 min-w-0">{{ post.academic_year|default:"Belum diisi" }}</dd><dt class="col-span-5 min-w-0 text-secondary">Jenis</dt><dd class="col-span-7 min-w-0">{{ post.get_post_type_display }}</dd></dl></div></div>
+      <div class="panel"><div class="panel-content"><h2 class="text-base font-semibold uppercase text-ink">Info materi</h2><dl class="grid grid-cols-12 mb-0 text-sm"><dt class="col-span-5 min-w-0 text-secondary">Mata kuliah</dt><dd class="col-span-7 min-w-0">{{ post.course_label|default:"Belum diisi" }}</dd><dt class="col-span-5 min-w-0 text-secondary">Semester</dt><dd class="col-span-7 min-w-0">{{ post.semester|default:"Belum diisi" }}</dd><dt class="col-span-5 min-w-0 text-secondary">Tahun ajaran</dt><dd class="col-span-7 min-w-0">{{ post.academic_year|default:"Belum diisi" }}</dd><dt class="col-span-5 min-w-0 text-secondary">Dosen</dt><dd class="col-span-7 min-w-0">{{ post.lecturer|default:"Belum diisi" }}</dd><dt class="col-span-5 min-w-0 text-secondary">Jenis</dt><dd class="col-span-7 min-w-0">{{ post.get_post_type_display }}</dd></dl></div></div>
     </aside>
   </div>
 
