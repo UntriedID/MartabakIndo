@@ -14,8 +14,11 @@ if (blocks.length) {
 
 const discussions = Array.from(document.querySelectorAll<HTMLElement>("[data-inline-heading]"));
 for (const discussion of discussions) {
-  const heading = document.getElementById(discussion.dataset.inlineHeading ?? "");
-  if (!heading?.closest("[data-article-body], [data-markdown-body]")) continue;
+  const headingId = discussion.dataset.inlineHeading ?? "";
+  if (!headingId) continue;
+  const heading = Array.from(document.querySelectorAll<HTMLElement>("[data-article-body] [id], [data-markdown-body] [id]"))
+    .find((el) => el.id === headingId && !el.closest("[data-note-transclusion]"));
+  if (!heading) continue;
   heading.after(discussion);
 }
 
@@ -62,6 +65,7 @@ function enhanceArticleCodeBlocks(): void {
   const canComment = articleBody.dataset.canCommentCode === "1";
   const composerTemplate = document.querySelector<HTMLTemplateElement>("#code-line-composer-template");
   const preBlocks = Array.from(articleBody.querySelectorAll<HTMLPreElement>("pre")).filter((pre) => {
+    if (pre.closest("[data-note-transclusion]")) return false;
     const code = pre.querySelector(":scope > code");
     return Boolean(code && !code.classList.contains("language-mermaid"));
   });
