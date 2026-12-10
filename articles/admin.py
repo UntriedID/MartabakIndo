@@ -10,6 +10,7 @@ from .models import (
     CollectionItem,
     Course,
     EditSuggestion,
+    Lecturer,
     NoteFile,
     Notification,
     Rating,
@@ -17,6 +18,7 @@ from .models import (
     Semester,
     StudyPost,
     Tag,
+    Topic,
 )
 
 
@@ -91,6 +93,20 @@ class CourseAdmin(ModelAdmin):
     list_select_related = ("semester",)
     list_filter = ("semester",)
     search_fields = ("code", "name")
+
+
+@admin.register(Topic)
+class TopicAdmin(ModelAdmin):
+    list_display = ("name", "created_at", "updated_at")
+    search_fields = ("name",)
+    readonly_fields = ("created_at", "updated_at")
+
+
+@admin.register(Lecturer)
+class LecturerAdmin(ModelAdmin):
+    list_display = ("name", "created_at", "updated_at")
+    search_fields = ("name",)
+    readonly_fields = ("created_at", "updated_at")
 
 
 @admin.register(ArticleImage)

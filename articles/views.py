@@ -1,11 +1,12 @@
 from datetime import timedelta
 from pathlib import Path
+import re
 from uuid import UUID
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import DatabaseError, transaction
+from django.db import DatabaseError, IntegrityError, transaction
 from django.db.models import Avg, Count, F, Q, Sum
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -49,12 +50,15 @@ from .models import (
     CollectionItem,
     Course,
     EditSuggestion,
+    Lecturer,
     Notification,
     NoteFile,
     Rating,
     Report,
+    Semester,
     StudyPost,
     Tag,
+    Topic,
 )
 from .permissions import can_read_note
 from .search import note_matches
@@ -84,10 +88,146 @@ def _published_tag_names(query: str) -> list[str]:
     return list(tags.order_by("name").values_list("name", flat=True).distinct()[:10])
 
 
+def _split_course_input(raw: str) -> tuple[str, str]:
+    cleaned = " ".join(raw.split())
+    if not cleaned:
+        return "", ""
+    if "·" in cleaned:
+        left, _, right = cleaned.partition("·")
+        code = left.strip()[:20]
+        name = right.strip()[:120]
+        if name:
+            return code, name
+    return "", cleaned[:120]
+
+
+def _find_existing_course(raw: str) -> Course | None:
+    code, name = _split_course_input(raw)
+    if not name:
+        return None
+    if code:
+        match = (
+            Course.objects.select_related("semester")
+            .filter(code__iexact=code, name__iexact=name)
+            .first()
+        )
+        if match is not None:
+            return match
+    return (
+        Course.objects.select_related("semester")
+        .filter(Q(name__iexact=name) | Q(code__iexact=name))
+        .first()
+    )
+
+
+def _get_or_create_course(raw: str, semester_text: str = "") -> Course | None:
+    existing = _find_existing_course(raw)
+    if existing is not None:
+        return existing
+    code, name = _split_course_input(raw)
+    if not name:
+        return None
+    semester_obj = None
+    cleaned_sem = semester_text.strip()
+    if re.fullmatch(r"[0-9]+", cleaned_sem):
+        sem_num = int(cleaned_sem)
+        if 1 <= sem_num <= 20:
+            semester_obj, _ = Semester.objects.get_or_create(number=sem_num)
+    try:
+        with transaction.atomic():
+            return Course.objects.create(code=code, name=name, semester=semester_obj)
+    except IntegrityError:
+        return _find_existing_course(raw)
+
+
+def _get_or_create_topic(raw: str) -> Topic | None:
+    cleaned = " ".join(raw.split())[:100]
+    if not cleaned:
+        return None
+    existing = Topic.objects.filter(name__iexact=cleaned).first()
+    if existing is not None:
+        return existing
+    try:
+        with transaction.atomic():
+            return Topic.objects.create(name=cleaned)
+    except IntegrityError:
+        return Topic.objects.filter(name__iexact=cleaned).first()
+
+
+def _get_or_create_lecturer(raw: str) -> Lecturer | None:
+    cleaned = " ".join(raw.split())[:120]
+    if not cleaned:
+        return None
+    existing = Lecturer.objects.filter(name__iexact=cleaned).first()
+    if existing is not None:
+        return existing
+    try:
+        with transaction.atomic():
+            return Lecturer.objects.create(name=cleaned)
+    except IntegrityError:
+        return Lecturer.objects.filter(name__iexact=cleaned).first()
+
+
+def _course_suggestions(query: str, *, include_unused: bool = False) -> list[str]:
+    visibility = Q(notes__status=StudyPost.Status.PUBLISHED)
+    if include_unused:
+        visibility |= Q(notes__isnull=True)
+    qs = Course.objects.filter(visibility).distinct()
+    if query:
+        qs = qs.filter(Q(name__icontains=query) | Q(code__icontains=query))
+    return [item.display_name for item in qs.order_by("name", "code")[:10]]
+
+
+def _topic_suggestions(query: str, *, include_unused: bool = False) -> list[str]:
+    visibility = Q(notes__status=StudyPost.Status.PUBLISHED)
+    if include_unused:
+        visibility |= Q(notes__isnull=True)
+    qs = Topic.objects.filter(visibility).distinct()
+    if query:
+        qs = qs.filter(name__icontains=query)
+    names = list(qs.order_by("name").values_list("name", flat=True)[:10])
+    seen = {name.lower() for name in names}
+    if len(names) < 10:
+        legacy = StudyPost.objects.filter(status=StudyPost.Status.PUBLISHED).exclude(subject="")
+        if query:
+            legacy = legacy.filter(subject__icontains=query)
+        for value in legacy.order_by("subject").values_list("subject", flat=True).distinct()[:10]:
+            cleaned = value.strip()
+            if cleaned and cleaned.lower() not in seen:
+                seen.add(cleaned.lower())
+                names.append(cleaned)
+                if len(names) >= 10:
+                    break
+    return names
+
+
+def _lecturer_suggestions(query: str, *, include_unused: bool = False) -> list[str]:
+    visibility = Q(notes__status=StudyPost.Status.PUBLISHED)
+    if include_unused:
+        visibility |= Q(notes__isnull=True)
+    qs = Lecturer.objects.filter(visibility).distinct()
+    if query:
+        qs = qs.filter(name__icontains=query)
+    names = list(qs.order_by("name").values_list("name", flat=True)[:10])
+    seen = {name.lower() for name in names}
+    if len(names) < 10:
+        legacy = StudyPost.objects.filter(status=StudyPost.Status.PUBLISHED).exclude(lecturer="")
+        if query:
+            legacy = legacy.filter(lecturer__icontains=query)
+        for value in legacy.order_by("lecturer").values_list("lecturer", flat=True).distinct()[:10]:
+            cleaned = value.strip()
+            if cleaned and cleaned.lower() not in seen:
+                seen.add(cleaned.lower())
+                names.append(cleaned)
+                if len(names) >= 10:
+                    break
+    return names
+
+
 def explore(request):
     posts = (
         StudyPost.objects.filter(status=StudyPost.Status.PUBLISHED)
-        .select_related("author", "course")
+        .select_related("author", "course", "topic", "lecturer_profile")
         .prefetch_related("files", "tags")
         .annotate(rating_average=Avg("ratings__value"), rating_count=Count("ratings"))
     )
@@ -114,11 +254,15 @@ def explore(request):
     semester_filter = SemesterFilterForm(request.GET)
     semester = semester_filter.cleaned_data["semester"] if semester_filter.is_valid() else None
     course_param = request.GET.get("course", "").strip()
-    selected_course = (
-        Course.objects.select_related("semester").filter(pk=int(course_param)).first()
-        if course_param.isdigit()
-        else None
-    )
+    selected_course = None
+    course_query = ""
+    if course_param.isdigit():
+        selected_course = Course.objects.select_related("semester").filter(pk=int(course_param)).first()
+        course_query = selected_course.display_name if selected_course else ""
+    elif course_param:
+        selected_course = _find_existing_course(course_param)
+        course_query = selected_course.display_name if selected_course else course_param
+    topic_query = request.GET.get("topic", "").strip()
     lecturer = request.GET.get("lecturer", "").strip()
     post_type = request.GET.get("type", "")
     academic_year = request.GET.get("year", "").strip()
@@ -129,8 +273,18 @@ def explore(request):
         posts = posts.filter(note_matches(query))
     if selected_course is not None:
         posts = posts.filter(course=selected_course)
+    elif course_query:
+        code_part, name_part = _split_course_input(course_query)
+        course_q = Q(course__name__icontains=name_part) | Q(course__code__icontains=name_part)
+        if code_part:
+            course_q |= Q(course__code__icontains=code_part)
+        posts = posts.filter(course_q)
+    if topic_query:
+        posts = posts.filter(Q(topic__name__icontains=topic_query) | Q(subject__icontains=topic_query))
     if lecturer:
-        posts = posts.filter(lecturer__icontains=lecturer)
+        posts = posts.filter(
+            Q(lecturer_profile__name__icontains=lecturer) | Q(lecturer__icontains=lecturer)
+        )
     if semester is not None:
         legacy_semester = str(semester)
         if semester >= 0:
@@ -157,8 +311,10 @@ def explore(request):
     query_params = request.GET.copy()
     query_params.pop("page", None)
     query_params.pop("major", None)
-    if selected_course is None:
+    if not course_query:
         query_params.pop("course", None)
+    if not topic_query:
+        query_params.pop("topic", None)
     if not lecturer:
         query_params.pop("lecturer", None)
     if selected_tags:
@@ -196,7 +352,6 @@ def explore(request):
         if request.user.is_authenticated
         else set()
     )
-    courses = list(Course.objects.select_related("semester").all())
     return render(
         request,
         "articles/explore.html",
@@ -206,8 +361,9 @@ def explore(request):
             "query": query,
             "tag_input_value": ", ".join(item["label"] for item in selected_tags),
             "selected_tags": selected_tags,
-            "courses": courses,
+            "course_query": course_query,
             "selected_course": selected_course,
+            "topic_query": topic_query,
             "lecturer": lecturer,
             "semester_filter": semester_filter,
             "post_types": StudyPost.PostType.choices,
@@ -217,7 +373,7 @@ def explore(request):
             "rating_options": (1, 2, 3, 4, 5),
             "sort": sort,
             "has_active_filters": any(
-                (query, selected_tags, selected_course is not None, lecturer, semester is not None, post_type, academic_year, minimum_rating)
+                (query, selected_tags, course_query, topic_query, lecturer, semester is not None, post_type, academic_year, minimum_rating)
             ),
             "saved_ids": saved_ids,
             "query_string": query_params.urlencode(),
@@ -342,6 +498,17 @@ def save_note(form, user, action, *, revision=None):
         post.status = current.status
     if post.status != StudyPost.Status.HIDDEN or user.is_staff:
         post.status = StudyPost.Status.PUBLISHED if action == "publish" else StudyPost.Status.DRAFT
+    course = _get_or_create_course(
+        form.cleaned_data.get("course_text", ""),
+        form.cleaned_data.get("semester", ""),
+    )
+    topic = _get_or_create_topic(form.cleaned_data.get("subject", ""))
+    lecturer_obj = _get_or_create_lecturer(form.cleaned_data.get("lecturer", ""))
+    post.course = course
+    post.topic = topic
+    post.subject = topic.name if topic else ""
+    post.lecturer_profile = lecturer_obj
+    post.lecturer = lecturer_obj.name if lecturer_obj else ""
     post.save()
     sync_article_images(post, user)
     _save_tags(post, form.cleaned_data.get("tags_text", ""))
@@ -367,6 +534,51 @@ def search_tags(request):
 def public_tag_search(request):
     query = request.GET.get("q", "").strip()[:40]
     return JsonResponse({"results": _published_tag_names(query)})
+
+
+@never_cache
+@login_required
+@require_safe
+def search_courses(request):
+    query = request.GET.get("q", "").strip()[:120]
+    return JsonResponse({"results": _course_suggestions(query, include_unused=True)})
+
+
+@never_cache
+@require_safe
+def public_course_search(request):
+    query = request.GET.get("q", "").strip()[:120]
+    return JsonResponse({"results": _course_suggestions(query, include_unused=False)})
+
+
+@never_cache
+@login_required
+@require_safe
+def search_topics(request):
+    query = request.GET.get("q", "").strip()[:100]
+    return JsonResponse({"results": _topic_suggestions(query, include_unused=True)})
+
+
+@never_cache
+@require_safe
+def public_topic_search(request):
+    query = request.GET.get("q", "").strip()[:100]
+    return JsonResponse({"results": _topic_suggestions(query, include_unused=False)})
+
+
+@never_cache
+@login_required
+@require_safe
+def search_lecturers(request):
+    query = request.GET.get("q", "").strip()[:120]
+    return JsonResponse({"results": _lecturer_suggestions(query, include_unused=True)})
+
+
+@never_cache
+@require_safe
+def public_lecturer_search(request):
+    query = request.GET.get("q", "").strip()[:120]
+    return JsonResponse({"results": _lecturer_suggestions(query, include_unused=False)})
 
 
 @login_required
@@ -692,7 +904,10 @@ def embed_note_content(request, public_id):
 
 
 def post_detail(request, public_id):
-    note = get_object_or_404(StudyPost.objects.select_related("author", "course"), public_id=public_id)
+    note = get_object_or_404(
+        StudyPost.objects.select_related("author", "course", "topic", "lecturer_profile"),
+        public_id=public_id,
+    )
     if not can_read_note(request.user, note):
         raise Http404
     if request.method == "POST":

@@ -34,21 +34,63 @@
             </div>
             <div id="filter-tag-help" class="form-text">Tekan Enter atau koma untuk menambah beberapa tag.</div>
           </div>
-          {% if courses %}
-            <div class="mb-3">
-              <label class="form-label" for="filter-course">Mata kuliah</label>
-              <select id="filter-course" name="course" class="form-select">
-                <option value="">Semua mata kuliah</option>
-                {% for course in courses %}
-                  <option value="{{ course.pk }}" {% if selected_course and selected_course.pk == course.pk %}selected{% endif %}>{{ course }}</option>
-                {% endfor %}
-              </select>
+          <div class="mb-3" data-combo-picker data-search-url="{% url 'articles:public_course_search' %}" data-item-label="mata kuliah">
+            <label class="form-label" for="filter-course" data-combo-label>Mata kuliah</label>
+            <input id="filter-course" class="form-control" type="text" name="course" value="{{ course_query }}" placeholder="Cari mata kuliah" data-combo-value>
+            <div data-combo-ui hidden>
+              <div class="relative">
+                <div class="tag-picker-field" data-combo-field>
+                  <div class="contents" data-combo-chip></div>
+                  <input class="tag-picker-input" type="text" id="filter-course-query" autocomplete="off" placeholder="Cari mata kuliah"
+                    role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="filter-course-options" data-combo-query>
+                </div>
+                <div class="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-md border border-line bg-paper shadow-md" data-search-menu hidden>
+                  <p class="mb-0 px-3 py-2 text-sm text-muted" role="status" data-search-status></p>
+                  <ul class="mb-0 max-h-56 list-none divide-y divide-line overflow-y-auto" id="filter-course-options"
+                    role="listbox" aria-label="Saran mata kuliah" data-search-results></ul>
+                </div>
+              </div>
             </div>
-          {% endif %}
+          </div>
+          <div class="mb-3" data-combo-picker data-search-url="{% url 'articles:public_topic_search' %}" data-item-label="topik mata kuliah">
+            <label class="form-label" for="filter-topic" data-combo-label>Topik mata kuliah</label>
+            <input id="filter-topic" class="form-control" type="text" name="topic" value="{{ topic_query }}" placeholder="Cari topik mata kuliah" data-combo-value>
+            <div data-combo-ui hidden>
+              <div class="relative">
+                <div class="tag-picker-field" data-combo-field>
+                  <div class="contents" data-combo-chip></div>
+                  <input class="tag-picker-input" type="text" id="filter-topic-query" autocomplete="off" placeholder="Cari topik mata kuliah"
+                    role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="filter-topic-options" data-combo-query>
+                </div>
+                <div class="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-md border border-line bg-paper shadow-md" data-search-menu hidden>
+                  <p class="mb-0 px-3 py-2 text-sm text-muted" role="status" data-search-status></p>
+                  <ul class="mb-0 max-h-56 list-none divide-y divide-line overflow-y-auto" id="filter-topic-options"
+                    role="listbox" aria-label="Saran topik mata kuliah" data-search-results></ul>
+                </div>
+              </div>
+            </div>
+          </div>
           {% with field=semester_filter.semester %}
             <div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>
           {% endwith %}
-          <div class="mb-3"><label class="form-label" for="filter-lecturer">Dosen</label><input id="filter-lecturer" name="lecturer" value="{{ lecturer }}" class="form-control" placeholder="Nama dosen"></div>
+          <div class="mb-3" data-combo-picker data-search-url="{% url 'articles:public_lecturer_search' %}" data-item-label="dosen pengampu">
+            <label class="form-label" for="filter-lecturer" data-combo-label>Dosen pengampu</label>
+            <input id="filter-lecturer" class="form-control" type="text" name="lecturer" value="{{ lecturer }}" placeholder="Cari nama dosen" data-combo-value>
+            <div data-combo-ui hidden>
+              <div class="relative">
+                <div class="tag-picker-field" data-combo-field>
+                  <div class="contents" data-combo-chip></div>
+                  <input class="tag-picker-input" type="text" id="filter-lecturer-query" autocomplete="off" placeholder="Cari nama dosen"
+                    role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="filter-lecturer-options" data-combo-query>
+                </div>
+                <div class="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-md border border-line bg-paper shadow-md" data-search-menu hidden>
+                  <p class="mb-0 px-3 py-2 text-sm text-muted" role="status" data-search-status></p>
+                  <ul class="mb-0 max-h-56 list-none divide-y divide-line overflow-y-auto" id="filter-lecturer-options"
+                    role="listbox" aria-label="Saran dosen pengampu" data-search-results></ul>
+                </div>
+              </div>
+            </div>
+          </div>
           <div class="mb-3"><label class="form-label" for="filter-type">Jenis catatan</label><select id="filter-type" name="type" class="form-select"><option value="">Semua jenis</option>{% for value,label in post_types %}<option value="{{ value }}" {% if selected_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
           <div class="mb-3"><label class="form-label" for="filter-year">Tahun ajaran</label><input id="filter-year" name="year" value="{{ academic_year }}" class="form-control" placeholder="Contoh: 2026/2027"></div>
           <div class="mb-3"><label class="form-label" for="filter-rating">Rating minimal</label><select id="filter-rating" name="rating" class="form-select"><option value="">Semua rating</option>{% for value in rating_options %}<option value="{{ value }}" {% if minimum_rating == value|stringformat:"s" %}selected{% endif %}>{{ value }} bintang ke atas</option>{% endfor %}</select></div>
@@ -72,8 +114,14 @@
               Catatan yang tersedia
             {% endif %}
           </p>
-          {% if selected_course %}
-            <span class="badge rounded-pill bg-body-tertiary text-body border">{{ selected_course.display_name }}</span>
+          {% if course_query %}
+            <span class="badge rounded-pill bg-body-tertiary text-body border">{{ course_query }}</span>
+          {% endif %}
+          {% if topic_query %}
+            <span class="badge rounded-pill bg-body-tertiary text-body border">{{ topic_query }}</span>
+          {% endif %}
+          {% if lecturer %}
+            <span class="badge rounded-pill bg-body-tertiary text-body border">{{ lecturer }}</span>
           {% endif %}
           {% for item in selected_tags %}
             <a class="badge rounded-pill bg-body-tertiary text-body border text-decoration-none tag-link" href="{% url 'articles:list' %}{% if item.remove_query_string %}?{{ item.remove_query_string }}{% endif %}" aria-label="Hapus filter tag {{ item.label }}">#{{ item.label }} ×</a>

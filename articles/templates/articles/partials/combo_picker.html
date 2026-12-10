@@ -1,0 +1,23 @@
+<div data-combo-picker data-search-url="{{ search_url }}" data-item-label="{{ item_label }}"{% if allow_create %} data-allow-create="1"{% endif %}>
+  <label class="field-label" for="{{ field.id_for_label }}" data-combo-label>{{ field.label }}</label>
+  {{ field }}
+  <div data-combo-ui hidden>
+    <div class="relative">
+      <div class="tag-picker-field field" data-combo-field>
+        <div class="contents" data-combo-chip></div>
+        <input class="tag-picker-input" type="text" id="{{ field.auto_id }}_query" autocomplete="off"
+          placeholder="{{ placeholder|default:'Cari atau ketik baru' }}"
+          role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="{{ field.auto_id }}_options"
+          {% if field.help_text or field.errors %}aria-describedby="{% if field.help_text %}{{ field.auto_id }}_helptext{% endif %}{% if field.errors %} {{ field.auto_id }}_error{% endif %}"{% endif %}
+          {% if field.errors %}aria-invalid="true"{% endif %} data-combo-query>
+      </div>
+      <div class="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-md border border-line bg-paper shadow-md" data-search-menu hidden>
+        <p class="mb-0 px-3 py-2 text-sm text-muted" role="status" data-search-status></p>
+        <ul class="mb-0 max-h-56 list-none divide-y divide-line overflow-y-auto" id="{{ field.auto_id }}_options"
+          role="listbox" aria-label="Saran {{ item_label }}" data-search-results></ul>
+      </div>
+    </div>
+  </div>
+  {% if field.help_text %}<p class="field-help mb-0" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</p>{% endif %}
+  {% if field.errors %}<div class="form-error text-sm" id="{{ field.auto_id }}_error">{{ field.errors }}</div>{% endif %}
+</div>

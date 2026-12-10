@@ -3,6 +3,7 @@ interface SearchOptions<Result> {
   select: (result: Result) => void;
   initialQuery: () => string;
   filter?: (result: Result) => boolean;
+  createOption?: (query: string, matches: Result[]) => { value: Result; label: string } | null;
   loadingMessage: string;
   emptyMessage: string;
 }
@@ -76,17 +77,26 @@ export function mountSearchSuggestions<Result>(
       if (signal.aborted) return;
 
       const matches = options.filter ? results.filter(options.filter) : results;
-      items = matches.map((match, index) => {
+      const entries: Array<{ value: Result; label: string; isCreate?: boolean }> = matches.map((match) => ({
+        value: match,
+        label: options.label(match),
+      }));
+      const created = options.createOption?.(query, matches);
+      if (created) entries.push({ ...created, isCreate: true });
+
+      items = entries.map((entry, index) => {
         const item = document.createElement("li");
         item.id = `${list.id}-${index}`;
-        item.className = "cursor-pointer wrap-break-word px-3 py-2 text-sm hover:bg-surface aria-selected:bg-surface";
+        item.className = entry.isCreate
+          ? "cursor-pointer wrap-break-word px-3 py-2 text-sm font-medium text-ink hover:bg-surface aria-selected:bg-surface"
+          : "cursor-pointer wrap-break-word px-3 py-2 text-sm hover:bg-surface aria-selected:bg-surface";
         item.setAttribute("role", "option");
         item.setAttribute("aria-selected", "false");
-        item.textContent = options.label(match);
+        item.textContent = entry.label;
         item.addEventListener("mousedown", (event) => event.preventDefault());
         item.addEventListener("click", () => {
           close();
-          options.select(match);
+          options.select(entry.value);
         });
         return item;
       });

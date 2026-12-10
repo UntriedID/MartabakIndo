@@ -71,6 +71,34 @@ class Tag(models.Model):
         return self.name
 
 
+class Topic(models.Model):
+    name = models.CharField("Topik mata kuliah", max_length=100, unique=True)
+    created_at = models.DateTimeField("Dibuat", auto_now_add=True)
+    updated_at = models.DateTimeField("Diperbarui", auto_now=True)
+
+    class Meta:
+        ordering = ("name",)
+        verbose_name = "topik mata kuliah"
+        verbose_name_plural = "topik mata kuliah"
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class Lecturer(models.Model):
+    name = models.CharField("Dosen pengampu", max_length=120, unique=True)
+    created_at = models.DateTimeField("Dibuat", auto_now_add=True)
+    updated_at = models.DateTimeField("Diperbarui", auto_now=True)
+
+    class Meta:
+        ordering = ("name",)
+        verbose_name = "dosen"
+        verbose_name_plural = "dosen"
+
+    def __str__(self) -> str:
+        return self.name
+
+
 def note_file_upload_path(instance, filename):
     return f"notes/{instance.note_id}/{filename}"
 
@@ -102,7 +130,15 @@ class StudyPost(models.Model):
         choices=PostType.choices,
         default=PostType.ARTICLE,
     )
-    subject = models.CharField("Topik / mata kuliah lain", max_length=100, blank=True)
+    subject = models.CharField("Topik mata kuliah", max_length=100, blank=True)
+    topic = models.ForeignKey(
+        Topic,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="notes",
+        verbose_name="Topik mata kuliah (katalog)",
+    )
     semester = models.CharField("Semester", max_length=80, blank=True)
     course = models.ForeignKey(
         Course,
@@ -114,6 +150,14 @@ class StudyPost(models.Model):
     )
     academic_year = models.CharField("Tahun ajaran", max_length=20, blank=True)
     lecturer = models.CharField("Dosen", max_length=120, blank=True)
+    lecturer_profile = models.ForeignKey(
+        Lecturer,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="notes",
+        verbose_name="Dosen pengampu (katalog)",
+    )
     summary = models.TextField("Ringkasan", blank=True)
     content = models.TextField("Isi tulisan", blank=True)
     content_format = models.CharField(
@@ -147,7 +191,19 @@ class StudyPost(models.Model):
     def course_label(self) -> str:
         if self.course_id:
             return self.course.display_name
+        return self.topic_label
+
+    @property
+    def topic_label(self) -> str:
+        if self.topic_id:
+            return self.topic.name
         return self.subject
+
+    @property
+    def lecturer_label(self) -> str:
+        if self.lecturer_profile_id:
+            return self.lecturer_profile.name
+        return self.lecturer
 
     @property
     def average_rating(self):

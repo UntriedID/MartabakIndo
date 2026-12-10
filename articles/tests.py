@@ -1205,3 +1205,148 @@ class ArticleTests(TestCase):
         with self.assertRaises(IntegrityError):
             with transaction.atomic():
                 Rating.objects.create(note=other_course_note, author=self.other, value=9)
+
+    def test_course_topic_lecturer_search_boxes_auto_create_and_respect_privacy(self):
+        from .models import Course, Lecturer, Topic
+
+        self.client.force_login(self.author)
+        create_page = self.client.get(reverse("articles:create"))
+        self.assertContains(create_page, 'data-combo-picker')
+        self.assertContains(create_page, reverse("articles:course_search"))
+        self.assertContains(create_page, reverse("articles:topic_search"))
+        self.assertContains(create_page, reverse("articles:lecturer_search"))
+        self.assertContains(create_page, 'data-allow-create="1"')
+
+        # Creating a published note with brand-new course, topic, and lecturer adds them to DB.
+        resp = self.client.post(
+            reverse("articles:create"),
+            {
+                "action": "publish",
+                "post_type": StudyPost.PostType.ARTICLE,
+                "title": "Rangkuman Pemrograman Web",
+                "course_text": "CSGE602022 · Pemrograman Berbasis Platform",
+                "subject": "Django ORM & Migrasi",
+                "semester": "3",
+                "academic_year": "2026/2027",
+                "lecturer": "Dr. Anita Rahmawati",
+                "summary": "Ringkasan PBP.",
+                "content": "## ORM\n\nQuerySet dan migrasi Django.",
+                "tags_text": "PBP",
+                "rights_confirmed": "on",
+            },
+        )
+        self.assertEqual(resp.status_code, 302)
+        note = StudyPost.objects.select_related("course", "course__semester", "topic", "lecturer_profile").get(
+            title="Rangkuman Pemrograman Web"
+        )
+        self.assertIsNotNone(note.course)
+        self.assertEqual(note.course.code, "CSGE602022")
+        self.assertEqual(note.course.name, "Pemrograman Berbasis Platform")
+        self.assertEqual(note.course.semester.number, 3)
+        self.assertIsNotNone(note.topic)
+        self.assertEqual(note.topic.name, "Django ORM & Migrasi")
+        self.assertEqual(note.subject, "Django ORM & Migrasi")
+        self.assertIsNotNone(note.lecturer_profile)
+        self.assertEqual(note.lecturer_profile.name, "Dr. Anita Rahmawati")
+        self.assertEqual(note.lecturer, "Dr. Anita Rahmawati")
+
+        # Re-submitting same entries with different casing reuses existing DB rows (no duplicates).
+        resp2 = self.client.post(
+            reverse("articles:create"),
+            {
+                "action": "publish",
+                "post_type": StudyPost.PostType.ARTICLE,
+                "title": "Latihan PBP Pekan 4",
+                "course_text": "pemrograman berbasis platform",
+                "subject": "django orm & migrasi",
+                "semester": "",
+                "academic_year": "2026/2027",
+                "lecturer": "dr. anita rahmawati",
+                "summary": "Latihan.",
+                "content": "## Latihan\n\nContoh query.",
+                "tags_text": "PBP",
+                "rights_confirmed": "on",
+            },
+        )
+        self.assertEqual(resp2.status_code, 302)
+        note2 = StudyPost.objects.get(title="Latihan PBP Pekan 4")
+        self.assertEqual(note2.course_id, note.course_id)
+        self.assertEqual(note2.semester, "3")
+        self.assertEqual(note2.topic_id, note.topic_id)
+        self.assertEqual(note2.lecturer_profile_id, note.lecturer_profile_id)
+        self.assertEqual(Course.objects.filter(name__iexact="Pemrograman Berbasis Platform").count(), 1)
+        self.assertEqual(Topic.objects.filter(name__iexact="Django ORM & Migrasi").count(), 1)
+        self.assertEqual(Lecturer.objects.filter(name__iexact="Dr. Anita Rahmawati").count(), 1)
+
+        # Draft-only entries must NOT leak into public or upload suggestions.
+        self.client.post(
+            reverse("articles:create"),
+            {
+                "action": "draft",
+                "post_type": StudyPost.PostType.ARTICLE,
+                "title": "Draf Rahasia",
+                "course_text": "Mata Kuliah Rahasia",
+                "subject": "Topik Rahasia",
+                "semester": "5",
+                "academic_year": "2026/2027",
+                "lecturer": "Dosen Rahasia",
+                "summary": "Privat.",
+                "content": "## Privat\n\nBelum terbit.",
+                "tags_text": "",
+                "rights_confirmed": "on",
+            },
+        )
+
+        # Upload search APIs return published items & exclude draft-only items.
+        self.assertEqual(
+            self.client.get(reverse("articles:course_search"), {"q": "Platform"}).json()["results"],
+            ["CSGE602022 · Pemrograman Berbasis Platform"],
+        )
+        self.assertEqual(
+            self.client.get(reverse("articles:course_search"), {"q": "Rahasia"}).json()["results"],
+            [],
+        )
+        self.assertEqual(
+            self.client.get(reverse("articles:topic_search"), {"q": "Django"}).json()["results"],
+            ["Django ORM & Migrasi"],
+        )
+        self.assertEqual(
+            self.client.get(reverse("articles:topic_search"), {"q": "Rahasia"}).json()["results"],
+            [],
+        )
+        self.assertEqual(
+            self.client.get(reverse("articles:lecturer_search"), {"q": "Anita"}).json()["results"],
+            ["Dr. Anita Rahmawati"],
+        )
+        self.assertEqual(
+            self.client.get(reverse("articles:lecturer_search"), {"q": "Rahasia"}).json()["results"],
+            [],
+        )
+
+        # Public search APIs & explore text filters work for anonymous visitors without leaking drafts.
+        self.client.logout()
+        self.assertEqual(
+            self.client.get(reverse("articles:public_course_search"), {"q": "Platform"}).json()["results"],
+            ["CSGE602022 · Pemrograman Berbasis Platform"],
+        )
+        self.assertEqual(
+            self.client.get(reverse("articles:public_topic_search"), {"q": "Django"}).json()["results"],
+            ["Django ORM & Migrasi"],
+        )
+        self.assertEqual(
+            self.client.get(reverse("articles:public_lecturer_search"), {"q": "Anita"}).json()["results"],
+            ["Dr. Anita Rahmawati"],
+        )
+        self.assertEqual(
+            self.client.get(reverse("articles:public_course_search"), {"q": "Rahasia"}).json()["results"],
+            [],
+        )
+
+        explore_by_text = self.client.get(
+            reverse("articles:list"),
+            {"course": "CSGE602022 · Pemrograman Berbasis Platform", "topic": "Django ORM"},
+        )
+        self.assertContains(explore_by_text, reverse("articles:public_course_search"))
+        self.assertContains(explore_by_text, reverse("articles:public_topic_search"))
+        self.assertContains(explore_by_text, reverse("articles:public_lecturer_search"))
+        self.assertEqual({p.pk for p in explore_by_text.context["posts"]}, {note.pk, note2.pk})

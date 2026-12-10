@@ -2,6 +2,7 @@ import re
 from uuid import UUID
 
 from django import forms
+from django.db.models import Q
 from django.utils.html import format_html
 
 from .markdown import MAX_MARKDOWN_LENGTH
@@ -100,6 +101,19 @@ class StudyPostForm(StudyPostSemesterForm):
             }
         ),
     )
+    course_text = forms.CharField(
+        required=False,
+        label="Mata kuliah",
+        max_length=145,
+        help_text="Cari mata kuliah atau ketik nama baru untuk menambahkannya otomatis.",
+        widget=forms.TextInput(
+            attrs={
+                "class": "field",
+                "placeholder": "Contoh: CSGE602040 · Struktur Data dan Algoritma",
+                "data-combo-value": "",
+            }
+        ),
+    )
     tags_text = forms.CharField(
         required=False,
         label="Tag",
@@ -119,7 +133,6 @@ class StudyPostForm(StudyPostSemesterForm):
         fields = (
             "title",
             "post_type",
-            "course",
             "subject",
             "semester",
             "academic_year",
@@ -129,8 +142,7 @@ class StudyPostForm(StudyPostSemesterForm):
         )
         labels = {
             "post_type": "Jenis catatan",
-            "course": "Mata kuliah",
-            "subject": "Topik / mata kuliah lain",
+            "subject": "Topik mata kuliah",
             "academic_year": "Tahun ajaran",
             "lecturer": "Dosen pengampu",
             "summary": "Deskripsi singkat",
@@ -138,8 +150,8 @@ class StudyPostForm(StudyPostSemesterForm):
         }
         help_texts = {
             "title": "Mendukung LaTeX sebaris dengan $...$.",
-            "course": "Pilih dari daftar mata kuliah jika tersedia.",
-            "subject": "Opsional — isi jika mata kuliah belum ada di daftar.",
+            "subject": "Cari topik mata kuliah atau ketik topik baru.",
+            "lecturer": "Cari nama dosen pengampu atau ketik nama baru.",
             "summary": "Mendukung LaTeX sebaris dengan $...$.",
             "content": "Tulis isi artikel atau rangkuman catatan di sini.",
         }
@@ -153,15 +165,22 @@ class StudyPostForm(StudyPostSemesterForm):
                 }
             ),
             "post_type": forms.Select(attrs={"class": "field", "data-post-type": "true"}),
-            "course": forms.Select(attrs={"class": "field"}),
             "subject": forms.TextInput(
-                attrs={"class": "field", "placeholder": "Contoh: Aljabar Linear"}
+                attrs={
+                    "class": "field",
+                    "placeholder": "Contoh: Binary Heap, Eliminasi Gauss",
+                    "data-combo-value": "",
+                }
             ),
             "academic_year": forms.TextInput(
                 attrs={"class": "field", "placeholder": "Contoh: 2026/2027"}
             ),
             "lecturer": forms.TextInput(
-                attrs={"class": "field", "placeholder": "Contoh: Dr. Budi Santoso"}
+                attrs={
+                    "class": "field",
+                    "placeholder": "Contoh: Dr. Budi Santoso",
+                    "data-combo-value": "",
+                }
             ),
             "summary": forms.Textarea(
                 attrs={
@@ -186,12 +205,34 @@ class StudyPostForm(StudyPostSemesterForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["content"].strip = False
-        self.fields["course"].queryset = Course.objects.select_related("semester").all()
-        self.fields["course"].empty_label = "Pilih mata kuliah (opsional)"
         if self.instance and self.instance.pk:
+            if self.instance.course_id:
+                self.fields["course_text"].initial = self.instance.course.display_name
+            if self.instance.topic_id and not self.initial.get("subject"):
+                self.initial["subject"] = self.instance.topic.name
+            if self.instance.lecturer_profile_id and not self.initial.get("lecturer"):
+                self.initial["lecturer"] = self.instance.lecturer_profile.name
             self.fields["tags_text"].initial = ", ".join(
                 self.instance.tags.values_list("name", flat=True)
             )
+
+    def clean_course_text(self) -> str:
+        raw = " ".join(self.cleaned_data.get("course_text", "").split())
+        if not raw:
+            legacy_course = str(self.data.get("course", "")).strip()
+            if legacy_course.isdigit():
+                existing = Course.objects.filter(pk=int(legacy_course)).first()
+                if existing is not None:
+                    return existing.display_name
+            elif legacy_course:
+                raw = " ".join(legacy_course.split())[:145]
+        return raw
+
+    def clean_subject(self) -> str:
+        return " ".join(self.cleaned_data.get("subject", "").split())
+
+    def clean_lecturer(self) -> str:
+        return " ".join(self.cleaned_data.get("lecturer", "").split())
 
     def clean_title(self):
         title = self.cleaned_data["title"]
@@ -221,9 +262,26 @@ class StudyPostForm(StudyPostSemesterForm):
 
     def clean(self):
         cleaned = super().clean()
-        course = cleaned.get("course")
-        if course is not None and course.semester_id and not cleaned.get("semester"):
-            cleaned["semester"] = str(course.semester.number)
+        course_text = cleaned.get("course_text", "")
+        if course_text and not cleaned.get("semester"):
+            if "·" in course_text:
+                code_part, _, name_part = course_text.partition("·")
+                existing_course = (
+                    Course.objects.select_related("semester")
+                    .filter(code__iexact=code_part.strip(), name__iexact=name_part.strip())
+                    .first()
+                    or Course.objects.select_related("semester")
+                    .filter(name__iexact=name_part.strip())
+                    .first()
+                )
+            else:
+                existing_course = (
+                    Course.objects.select_related("semester")
+                    .filter(Q(name__iexact=course_text) | Q(code__iexact=course_text))
+                    .first()
+                )
+            if existing_course is not None and existing_course.semester_id:
+                cleaned["semester"] = str(existing_course.semester.number)
         post_type = cleaned.get("post_type")
         content = cleaned.get("content") or ""
         files = cleaned.get("files", [])

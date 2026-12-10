@@ -98,6 +98,15 @@ if (tagPickerForms.length > 0) {
   });
 }
 
+const comboPickerForms = Array.from(document.querySelectorAll<HTMLFormElement>("form")).filter(
+  (form) => !form.hasAttribute("data-upload-form") && form.querySelector("[data-combo-picker]"),
+);
+if (comboPickerForms.length > 0) {
+  void import("./upload/combo").then(({ mountComboPickers }) => {
+    for (const form of comboPickerForms) mountComboPickers(form);
+  });
+}
+
 const homeSearch = document.querySelector<HTMLElement>("[data-home-search]");
 if (homeSearch) {
   void import("./home-search").then(({ mountHomeSearch }) => {
