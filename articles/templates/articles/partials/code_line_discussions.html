@@ -9,8 +9,9 @@
     data-thread-count="{{ group.threads|length }}"
   >
     <details data-discussion-entries>
-      <summary aria-label="Diskusi blok kode {{ group.block_index }} baris {{ group.line_end }}, {{ group.threads|length }} topik">
-        <span>Diskusi baris {{ group.line_end }} ({{ group.threads|length }})</span>
+      <summary class="code-line-discussion__summary" aria-label="Diskusi blok kode {{ group.block_index }} baris {{ group.line_end }}, {{ group.threads|length }} topik">
+        <span class="badge rounded-pill bg-body text-body border">Baris {{ group.line_end }}</span>
+        <span>Diskusi ({{ group.threads|length }})</span>
         {% if post.status == "published" and user.is_authenticated %}
           <span class="small text-secondary ms-auto">Klik nomor baris untuk tambah topik</span>
         {% endif %}
@@ -31,7 +32,7 @@
         <form method="post" action="{% url 'forums:code_line_create' post.public_id %}" class="d-grid gap-2">
           {% csrf_token %}
           <input type="hidden" name="code_block_index" value="" data-composer-block>
-          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+          <div class="code-line-composer__header d-flex flex-wrap align-items-center justify-content-between gap-2">
             <strong class="small" data-composer-heading>Diskusi baris kode</strong>
             <button class="btn btn-sm btn-outline-secondary" type="button" data-composer-close>Batal</button>
           </div>

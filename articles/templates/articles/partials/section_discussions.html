@@ -1,15 +1,20 @@
 {% for section in sections %}
   <div id="diskusi-{{ section.anchor }}" class="article-section-discussion" data-inline-heading="{{ section.anchor }}">
-    <details data-discussion-entries>
-      <summary aria-label="Diskusi bagian {{ section.title }}{% if section.threads %}, {{ section.threads|length }} topik{% endif %}">Diskusi{% if section.threads %} ({{ section.threads|length }}){% endif %}</summary>
+    <details class="article-section-box" data-discussion-entries>
+      <summary class="article-section-summary" aria-label="Diskusi bagian {{ section.title }}{% if section.threads %}, {{ section.threads|length }} topik{% endif %}">
+        <span class="article-section-summary__label">Diskusi</span>
+        {% if section.threads %}
+          <span class="badge rounded-pill bg-body text-body border article-section-summary__count">{{ section.threads|length }}</span>
+        {% endif %}
+      </summary>
       <div class="article-section-comments">
         {% if post.status == "published" %}
-          <div class="flex flex-wrap gap-x-5 gap-y-2 py-3">
+          <div class="article-section-actions">
             {% if user.is_authenticated %}
-              <a href="{% url 'forums:section_create' post.public_id section.anchor %}">Buat topik</a>
-              {% if section.source_start != None %}<a href="{% url 'articles:suggestion_create' post.public_id section.anchor %}">Sarankan edit</a>{% endif %}
+              <a class="btn btn-sm btn-outline-primary" href="{% url 'forums:section_create' post.public_id section.anchor %}">Buat topik</a>
+              {% if section.source_start != None %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'articles:suggestion_create' post.public_id section.anchor %}">Sarankan edit</a>{% endif %}
             {% else %}
-              <a href="{% url 'account_login' %}?next={{ post.get_absolute_url|urlencode }}%23diskusi-{{ section.anchor|urlencode }}">Masuk untuk berdiskusi</a>
+              <a class="btn btn-sm btn-outline-primary" href="{% url 'account_login' %}?next={{ post.get_absolute_url|urlencode }}%23diskusi-{{ section.anchor|urlencode }}">Masuk untuk berdiskusi</a>
             {% endif %}
           </div>
         {% endif %}
