@@ -50,9 +50,9 @@ uv run python manage.py createsuperuser
 ## Deployment
 
 Sebelum deploy ke produksi:
-1. Atur `.env` produksi: `DEBUG=False`, `SECRET_KEY` acak panjang, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` (HTTPS), `USE_X_FORWARDED_PROTO=True` (bila di belakang reverse proxy), serta kredensial PostgreSQL (`DB_ENGINE`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`).
-2. Pastikan `CAS_VERIFY_SSL_CERTIFICATE = True` dan konfigurasi `MAILERS` memakai backend SMTP di `config/settings.py` (jangan gunakan `console.EmailBackend` di produksi).
-3. Sajikan aplikasi melalui server WSGI (misalnya `gunicorn`) dan layani `STATIC_ROOT` (`staticfiles/`) lewat Nginx/Caddy atau WhiteNoise; pastikan `media/` tetap dilindungi izin Django.
+1. Salin `.env.example` ke `.env` lalu isi variabel produksi: `DEBUG=False`, `SECRET_KEY` acak panjang (min. 50 karakter), `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` (HTTPS), `USE_X_FORWARDED_PROTO=True` (bila di belakang reverse proxy), kredensial PostgreSQL (`DB_*`), serta SMTP (`EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL`).
+2. Saat `DEBUG=False`, `config/settings.py` otomatis mengaktifkan `WhiteNoiseMiddleware` (`CompressedManifestStaticFilesStorage`), `CAS_VERIFY_SSL_CERTIFICATE = True`, `CAS_STORE_NEXT = True`, cookie & HSTS aman, dan backend email SMTP.
+3. Pastikan direktori `MEDIA_ROOT` (`media/` atau path volume permanen) persisten antar-deploy, dan jalankan aplikasi lewat Gunicorn:
 
 ```sh
 uv sync --locked
@@ -61,6 +61,7 @@ npm run build
 uv run python manage.py migrate
 uv run python manage.py collectstatic --noinput
 uv run python manage.py check --deploy
+uv run gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3
 ```
 
 ## Dokumentasi Lengkap

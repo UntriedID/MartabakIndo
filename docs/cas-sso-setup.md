@@ -31,7 +31,8 @@ Berbeda dari backend CAS standar yang mencocokkan langsung ke `User.username` (b
 | `CAS_LOCAL_NAME_FIELD` | `"cas_identity__subject"` | Menjaga konsistensi field pemetaan. |
 | `CAS_ADMIN_REDIRECT` | `False` | Login `/admin/` (Unfold) tetap memakai form login Django lokal. |
 | `CAS_REDIRECT_URL` | `"/"` | Tujuan default setelah login SSO. |
-| `CAS_VERIFY_SSL_CERTIFICATE` | `False` *(lokal)* | **Wajib diubah ke `True` di produksi** agar validasi sertifikat TLS aktif. Jika jaringan memakai CA internal, arahkan `REQUESTS_CA_BUNDLE` ke berkas CA tersebut. |
+| `CAS_VERIFY_SSL_CERTIFICATE` | `not DEBUG` (env-driven) | Otomatis `True` saat `DEBUG=False` di produksi agar validasi sertifikat TLS aktif. Jika jaringan memakai CA internal, arahkan `REQUESTS_CA_BUNDLE` ke berkas CA tersebut. |
+| `CAS_STORE_NEXT` | `not DEBUG` (env-driven) | Otomatis `True` saat `DEBUG=False` untuk callback tetap; bisa ditimpa di `.env`. |
 
 ---
 

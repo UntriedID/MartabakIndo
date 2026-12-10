@@ -41,6 +41,7 @@ CSRF_COOKIE_SECURE = not DEBUG
 SECURE_SSL_REDIRECT = config("SECURE_SSL_REDIRECT", default=not DEBUG, cast=bool)
 SECURE_HSTS_SECONDS = config("SECURE_HSTS_SECONDS", default=0 if DEBUG else 31536000, cast=int)
 SECURE_HSTS_INCLUDE_SUBDOMAINS = config("SECURE_HSTS_INCLUDE_SUBDOMAINS", default=not DEBUG, cast=bool)
+SECURE_HSTS_PRELOAD = config("SECURE_HSTS_PRELOAD", default=False, cast=bool)
 SECURE_CONTENT_TYPE_NOSNIFF = True
 if config("USE_X_FORWARDED_PROTO", default=False, cast=bool):
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
@@ -64,6 +65,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    *([] if DEBUG else ["whitenoise.middleware.WhiteNoiseMiddleware"]),
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -78,13 +80,14 @@ AUTHENTICATION_BACKENDS = [
     "accounts.backends.CatetPacilCASBackend",
 ]
 
-CAS_SERVER_URL = "https://sso.ui.ac.id/cas2/"
+CAS_SERVER_URL = config("CAS_SERVER_URL", default="https://sso.ui.ac.id/cas2/")
 CAS_VERSION = "2"
 # Match a verified UI username to a dedicated SSO account.
-CAS_CREATE_USER = True
+CAS_CREATE_USER = config("CAS_CREATE_USER", default=True, cast=bool)
 CAS_LOCAL_NAME_FIELD = "cas_identity__subject"
 CAS_ADMIN_REDIRECT = False
-CAS_VERIFY_SSL_CERTIFICATE = False
+CAS_VERIFY_SSL_CERTIFICATE = config("CAS_VERIFY_SSL_CERTIFICATE", default=not DEBUG, cast=bool)
+CAS_STORE_NEXT = config("CAS_STORE_NEXT", default=not DEBUG, cast=bool)
 CAS_CHECK_NEXT = False
 CAS_IGNORE_REFERER = True
 CAS_REDIRECT_URL = "/"
@@ -132,6 +135,7 @@ DATABASES = {
         "PASSWORD": config("DB_PASSWORD", default=""),
         "HOST": config("DB_HOST", default=""),
         "PORT": config("DB_PORT", default=""),
+        "CONN_MAX_AGE": config("DB_CONN_MAX_AGE", default=0 if DEBUG else 60, cast=int),
     }
 }
 
@@ -170,20 +174,55 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
-STATIC_URL = "static/"
-STATIC_ROOT = BASE_DIR / "staticfiles"
-MEDIA_URL = "media/"
-MEDIA_ROOT = BASE_DIR / "media"
+STATIC_URL = "/static/"
+STATIC_ROOT = Path(config("STATIC_ROOT", default=str(BASE_DIR / "staticfiles")))
+MEDIA_URL = "/media/"
+MEDIA_ROOT = Path(config("MEDIA_ROOT", default=str(BASE_DIR / "media")))
+
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": (
+            "django.contrib.staticfiles.storage.StaticFilesStorage"
+            if DEBUG
+            else "whitenoise.storage.CompressedManifestStaticFilesStorage"
+        ),
+    },
+}
 
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
+DEFAULT_EMAIL_BACKEND = config(
+    "EMAIL_BACKEND",
+    default=(
+        "django.core.mail.backends.console.EmailBackend"
+        if DEBUG
+        else "django.core.mail.backends.smtp.EmailBackend"
+    ),
+)
+DEFAULT_MAILER_OPTIONS = {}
+if DEFAULT_EMAIL_BACKEND == "django.core.mail.backends.smtp.EmailBackend":
+    DEFAULT_MAILER_OPTIONS = {
+        "host": config("EMAIL_HOST", default="localhost"),
+        "port": config("EMAIL_PORT", default=587, cast=int),
+        "username": config("EMAIL_HOST_USER", default=""),
+        "password": config("EMAIL_HOST_PASSWORD", default=""),
+        "use_tls": config("EMAIL_USE_TLS", default=True, cast=bool),
+        "use_ssl": config("EMAIL_USE_SSL", default=False, cast=bool),
+        "timeout": config("EMAIL_TIMEOUT", default=10, cast=int),
+    }
+
 MAILERS = {
     "default": {
-        "BACKEND": "django.core.mail.backends.console.EmailBackend",
+        "BACKEND": DEFAULT_EMAIL_BACKEND,
+        **({"OPTIONS": DEFAULT_MAILER_OPTIONS} if DEFAULT_MAILER_OPTIONS else {}),
     },
 }
+DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="noreply@catetpacil.local")
 
 UNFOLD = {
     "SITE_TITLE": "CatetPacil Admin",
